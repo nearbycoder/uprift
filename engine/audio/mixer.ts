@@ -16,6 +16,7 @@ export class Mixer {
   private settings:SoundSettings;
   private track=-1;
   private layers:Layer[]=[];
+  private changed=-30;
   private step=0;private lastMove=-1;private idle=true;
   private previous=0;
   private destroyed=false;
@@ -138,9 +139,9 @@ export class Mixer {
       b.air.frequency.setTargetAtTime(380+wind*820,t,0.16);
       this.previous=t;
     }
-    const high=r.flow>0.68||weather>0.82;
+    const high=r.flow>(this.track%2?0.32:0.68)||weather>0.82;
     const n=zone*2+(high?1:0);
-    if(tracks.length&&n%tracks.length!==this.track)this.play(n);
+    if(tracks.length&&n%tracks.length!==this.track&&(t-this.changed>12||floor(this.track/2)!==zone)){this.changed=t;this.play(n)}
     const step=floor(r.stride/Math.PI);
     if(step!==this.step){
       if(r.mode===STATE.GROUND&&r.speed>0.41)this.contact(r.surface,min(0.89,0.23+r.speed*0.068));
