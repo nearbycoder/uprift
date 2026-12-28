@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 826 224" fill="#101d30">
+  <title>UPRIFT</title>
+  <g transform="translate(47 3) skewX(-12)">
+    <path d="M1 0h54v149q0 20 14 20t14-20V0h54v151q0 65-68 65T1 151Z"/>
+    <path fill-rule="evenodd" d="M150 0h73q63 0 63 59v18q0 60-63 60h-19v76h-54Zm54 45v48h14q14 0 14-18V62q0-17-14-17Z"/>
+    <path fill-rule="evenodd" d="M295 0h75q62 0 62 58v15q0 35-26 49l32 91h-57l-24-80h-8v80h-54Zm54 45v47h14q15 0 15-18V61q0-16-15-16Z"/>
+    <path d="M447 0h54v213h-54ZM515 0h127v47h-73v41h62v45h-62v80h-54ZM651 0h127v47h-36v166h-55V47h-36Z"/>
+  </g>
+</svg>
