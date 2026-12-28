@@ -44,6 +44,7 @@ export class Run{
   started=false;
   done=false;
   best=false;
+  result?:RecordRow;
   failure='';
   stage=0;
   unlocked=0;
@@ -264,7 +265,10 @@ export class Run{
         if(o.mode==='ascent'&&p.resume&&bracket(p.resume.options)===bracket(o))p.resume=null;
         if(o.mode==='speed')p.metrics.speed=Math.min(p.metrics.speed||Infinity,this.elapsed);
       }
-      if(o.mode!=='free'&&o.mode!=='ghost')this.best=record(p,row);
+      if(o.mode!=='free'&&o.mode!=='ghost'){
+        this.best=record(p,row);
+        if(this.clean&&this.elapsed>0)this.result=row
+      }
       this.flush()
     }
     this.trace.capture(this.elapsed-this.elapsedAtStart,r,true);

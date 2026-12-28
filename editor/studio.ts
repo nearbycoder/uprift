@@ -7,6 +7,7 @@ import {Lens} from '../engine/rendering/lens.ts';
 import {compact,decode,encode,example,survey,tryJump,type Route} from './route.ts';
 import {button,tool,esc,label,download,readFile,el} from '../game/ui/dom.ts';
 import type {Trace} from '../engine/replay/trace.ts';
+import {routeDraft} from '../game/progression/exchange.ts';
 import {top} from '../game/ui/screens.ts';
 
 const kinds=Object.keys(KIND).map(label),motion=Object.keys(MOTION).map(label);
@@ -38,6 +39,7 @@ export class Studio{
  private trap=new T.LineBasicMaterial({color:'#ff344a',transparent:true,opacity:0.79});
  private analysis:ReturnType<typeof survey>;
  private info='';
+ private draft? : {body:string,url:string,copy:string};
  private display=true;
  constructor(view:View,sim:Simulation,check:Simulation,root:HTMLElement,toast:(message:string)=>void,start?:Route){
    this.view=view;this.root=root;this.sim=sim;this.check=check;this.toast=toast;
@@ -128,6 +130,11 @@ export class Studio{
    try{localStorage.setItem(projectKey,encode(this.route))}catch{}
  }
  private paint(){
+   if(this.draft&&this.draft.body!==encode(this.route))this.draft=undefined;
+   const draft=this.draft;
+   const share=draft?'<p>This route includes the title, start point and every obstacle. Posting makes it public under your GitHub name.</p>'+
+     (draft.copy?'<p>Copy this long draft and paste it into the issue description.</p><textarea aria-label="Challenge post" readonly>'+esc(draft.copy)+'</textarea>'+button('ed/copy-post','Copy draft','Copy','btn soft'):'')+
+     '<a class="btn soft" href="'+esc(draft.url)+'" target="_blank" rel="noopener noreferrer">Review on GitHub ↗</a>':button('ed/publish','Share a challenge','Users','btn soft');
    const b=this.sim.bodies[this.focus],a=this.analysis;
    const listing=this.sim.bodies.map((item,i)=>'#'+(i+1)+'  '+kinds[item.kind]+' · '+item.y.toFixed(1)+' m');
    const possible=a.edges.find(e=>e.from===this.focus+1&&e.to===this.destination+1);
@@ -145,7 +152,7 @@ export class Studio{
      '<div class="fieldgrid">'+fields.map((k,i)=>'<label>'+descriptors[i]+'<input type="number" data-ed="'+k+'" value="'+Number(b[k].toFixed(3))+'" step="'+(k==='tag'?1:k==='yaw'||k.startsWith('slope')?0.05:0.1)+'"></label>').join('')+'</div>'+
      '<small>Reachability</small><p>'+esc(a.info)+' '+a.reached.size+' / '+a.nodes.length+' candidate surfaces. Cyan marks nearby jumps. Red marks possible traps.</p>'+
      '<label>Jump to<select data-ed="to">'+options(listing,this.destination)+'</select></label><p>'+esc(msg)+'</p><div class="buttons">'+button('ed/jump','Test jump','Route','btn soft')+button('ed/edges',this.display?'Hide edges':'Show edges','Eye','bare')+'</div>'+
-     '<p class="hot">'+esc(this.info)+'</p></div>';
+     '<p class="hot">'+esc(this.info)+'</p><div class="share-run">'+share+'</div></div>';
    el<HTMLElement>('.studio',this.root).scrollTop=scroll;
  }
  change(name:string,value:string){
@@ -164,6 +171,19 @@ export class Studio{
  async action(act:string){
    const b=this.sim.bodies[this.focus];
    if(act==='file'){download(new Blob([encode(this.route)],{type:'application/json'}),'uprift.route.json');return}
+   if(act==='publish'){
+     const body=encode(this.route);
+     const post=routeDraft(this.route.title,await compact(decode(body)));
+     if(encode(this.route)===body){
+       this.draft={body,...post};this.paint();
+       el<HTMLElement>('.share-run a',this.root).focus()
+     }
+     return
+   }
+   if(act==='copy-post'&&this.draft?.copy){
+     await navigator.clipboard.writeText(this.draft.copy);
+     this.toast('Draft copied');return
+   }
    if(act==='link'){
      const url=new URL(location.href);
      url.search='';url.hash='route='+await compact(this.route);

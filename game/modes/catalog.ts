@@ -24,7 +24,7 @@ export function rules(raw:Partial<Options>,date=new Date()):Options{
   if(!validMode(o.mode))o.mode='ascent';
   if(!difficulties.includes(o.difficulty))o.difficulty='Adventure';
   o.stage=Math.min(9,Math.max(0,Math.floor(o.stage)||0));
-  o.threshold=Math.min(100,Math.max(4,Math.floor(o.threshold)||12));
+  o.threshold=o.mode==='iron'?Math.min(100,Math.max(4,Math.floor(o.threshold)||12)):defaults.threshold;
   o.assist=!!o.assist;
   if(['speed','iron'].includes(o.mode))o.difficulty='Merciless';
   if(['free','creator'].includes(o.mode))o.difficulty='Training';

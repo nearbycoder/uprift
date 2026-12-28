@@ -1,4 +1,4 @@
-import {cameraDefaults} from '../../engine/rendering/camera.ts';
+import {cameraDefaults} from '../../engine/rendering/settings.ts';
 import {inputDefaults,padLayout,validPad} from '../../engine/input/pad.ts';
 import {defaultKeys} from '../../engine/input/controls.ts';
 import {soundDefaults} from '../../engine/audio/mixer.ts';

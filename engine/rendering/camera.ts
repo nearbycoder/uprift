@@ -6,11 +6,8 @@ import type {Input} from '../input/controls.ts';
 const {min,max,abs,cos,sin,exp}=Math;
 const {lerp,clamp}=T.MathUtils;
 const focus=v(0,0,0),offset=v(0,0,0),look=v(0,0,0);
-export const cameraDefaults={
-  sensitivity:1,distance:4.85,fov:64,shake:0.35,dynamicFov:true,firstPerson:false,
-  steady:true,invert:false,side:1,shoulder:0.38,motionBlur:false
-};
-export type CameraSettings=typeof cameraDefaults;
+import {type CameraSettings} from './settings.ts';
+export {cameraDefaults,type CameraSettings} from './settings.ts';
 
 // Ray versus inflated box in each obstacle's own coordinates. Parameter t
 // runs from the player's shoulder (0) to the ideal camera location (1).

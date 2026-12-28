@@ -24,6 +24,7 @@ import {Hud,nextRoof} from './ui/hud.ts';
 import {button,esc,el,logo,download,readFile,show,tool} from './ui/dom.ts';
 import {anchor} from '../worlds/atlas.ts';
 import {Studio} from '../editor/studio.ts';
+import {challenge} from './modes/featured.ts';
 import {unpack,type Route} from '../editor/route.ts';
 import {Playback} from './replay.ts';
 import {ControllerPanel} from './ui/gamepad.ts';
@@ -228,19 +229,31 @@ class Game{
   async boot(){
     const p=this.profile,s=p.settings;
     const mode=query.get('mode')??'ascent';
+    if(query.has('courier')){
+      const courier=Number(query.get('courier')),shell=Number(query.get('shell'));
+      if(Number.isInteger(courier)&&cast[courier]){
+        const items=query.has('shell')&&Number.isInteger(shell)&&categories.shell.options[shell]&&cost('shell',shell)<=rank(p)?{shell}:{} as Record<string,number>;
+        p.dress={courier,items};
+        this.store()
+      }
+      const address=new URL(location.href);
+      address.searchParams.delete('courier');address.searchParams.delete('shell');
+      history.replaceState({},'',address)
+    }
     const level=query.get('difficulty');
     const difficulty=difficulties.find(d=>d.toLowerCase()===level?.toLowerCase())??(query.has('training')?'Training':s.difficulty);
     const route=new URLSearchParams(location.hash.slice(1)).get('route');
-    let o=rules({mode:validMode(mode)?mode:'ascent',seed:Number(query.get('seed')??26527),difficulty,assist:query.has('assist')?query.get('assist')!=='0':s.assist});
+    let o=rules({mode:validMode(mode)?mode:'ascent',seed:Number(query.get('seed')??26527),threshold:Number(query.get('threshold')??12),difficulty,assist:query.has('assist')?query.get('assist')!=='0':s.assist});
     try{
       const buf=await vault<ArrayBuffer>('last-ghost');
       if(buf)this.setGhost(Trace.parse(buf))
     }catch{}
-    if(route){
+    const featured=challenge(query.get('challenge')||'');
+    if(route||featured){
       try{
-        const custom=await unpack(route);this.file=custom;
+        const custom=route?await unpack(route):featured!;this.file=custom;
         this.start(rules({mode:'creator'}),{custom:custom.items,start:custom.start});
-        this.message(custom.title+' · Shared route')
+        this.message(custom.title+(route?' · Shared route':' · Studio challenge'))
       }catch(error){this.start(rules({}));this.error(error)}
     }else{
       if(!query.has('mode')&&!query.has('new')&&p.resume&&o.difficulty!=='Merciless'&&!level&&!query.has('training'))o=rules(p.resume.options);
@@ -252,6 +265,12 @@ class Game{
       if(o.mode==='creator')this.display('editor');
       else if(query.has('demo'))this.replay(true);
       else if(query.has('modes'))this.display('modes');
+      else if(query.has('controls')){
+        const scheme=query.get('controls');
+        this.tab='Controls';this.display('settings');
+        this.configDevice=scheme==='gamepad'||scheme==='touch'?scheme:'keyboard';
+        this.paint();
+      }
     }
     if(import.meta.env.DEV){
       const app=this;
