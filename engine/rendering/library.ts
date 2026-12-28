@@ -24,6 +24,7 @@ export class Library {
     const ps=this.list.get(name);
     if(!ps)throw Error('Missing Bloodshot module '+name);
     const gs:T.BufferGeometry[]=[];
+    if(hide.length===0&&['chest','head','hat'].includes(name))hide=['post','canister','duo','fringe','braids','curls','wool','bucket','band'];
     for(const {geometry,color,slot} of ps) {
       if(hide.includes(slot)) continue;
       const g=geometry.clone(),s=palette[slot]?new T.Color(palette[slot]):color;

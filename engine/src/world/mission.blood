@@ -1,0 +1,63 @@
+namespace uprift
+
+@export("up_contract")
+pub fn contract(mut t: Trial, zone: u32, seed: u32) {
+    let style = (zone*7+seed%8+zone/8)%8
+    let scale = lo(1.0,zone.to_f64()/119.0)
+    let threshold = if style == 0 { 38.0 - (scale*12.0).floor() }
+        else if style == 1 { 0.67 + scale*0.33 }
+        else if style == 2 { 6.0+(scale*8.0).floor() }
+        else if style == 3 { 2450.0+(scale*1740.0).floor() }
+        else if style == 4 { 0.0 }
+        else if style == 5 { 1.0 }
+        else if style == 6 { 17.0 }
+        else { 2.0+(scale*2.0).floor() }
+    t = Trial { zone:zone.to_f64(), objective:style.to_f64(), threshold }
+}
+
+@export("up_measure")
+pub fn measure(mut t: Trial, r: Runner, bodies: [Body]) {
+    if t.zone < 1.0 || t.finished == 1.0 { return }
+    if t.started == 0.0 {
+        if r.speed < 0.19 && r.ground != 0.0 { return }
+        t.started = 1.0
+        t.base_score = r.style
+        t.fall = r.falls
+        t.high = r.y
+    }
+    t.timer += DT
+    t.peak = hi(t.peak,r.flow)
+    t.high = hi(t.high,r.y)
+    if r.ground > 0.0 && t.previous != r.ground {
+        let tile = by_id(bodies,r.ground)
+        t.previous = tile.id
+        if tile.zone == t.zone {
+            t.route = hi(t.route,tile.route)
+            if tile.kind == KIND_ARCHIVE { t.secrets += 1.0 }
+            if tile.route == 0.0 && tile.tag > t.landed { t.pips += 1.0; t.landed = tile.tag }
+            if tile.tag == 20.0 && tile.route == 0.0 { t.finished = 1.0 }
+        }
+    }
+    if t.objective == 0.0 { t.meter = t.timer }
+    else if t.objective == 1.0 { t.meter = t.peak }
+    else if t.objective == 2.0 { t.meter = hi(t.meter,r.chain) }
+    else if t.objective == 3.0 { t.meter = r.style-t.base_score }
+    else if t.objective == 4.0 { t.meter = r.falls-t.fall }
+    else if t.objective == 5.0 { t.meter = t.secrets }
+    else if t.objective == 6.0 { t.meter = t.pips }
+    else if r.serial != 0.0 && r.event_age == 0.0 && r.trick_t >= 1.0 && r.event >= MOVE_FRONT_FLIP && r.event <= MOVE_TWIST {
+        t.meter += 1.0
+    }
+    if t.finished == 1.0 {
+        let ok = if t.objective == 0.0 || t.objective == 4.0 { t.meter <= t.threshold } else { t.meter >= t.threshold }
+        t.won = if ok { 1.0 } else { 0.0 }
+    }
+}
+
+test "a clean climb contract measures falls from its start" {
+    let t = Trial { zone:1.0, objective:4.0 }
+    let r = Runner { falls:3.0, speed:1.0, ground:7.0 }
+    let out = [Body { id:7.0, tag:20.0, zone:1.0 }]
+    measure(mut t,r,out)
+    assert t.finished == 1.0 && t.won == 1.0
+}

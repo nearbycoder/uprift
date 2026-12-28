@@ -346,3 +346,23 @@ export const Limb = {
   "b": 0
 };
 export type Limb = typeof Limb;
+export const Trial = {
+  "zone": 0,
+  "objective": 0,
+  "threshold": 0,
+  "timer": 0,
+  "meter": 0,
+  "started": 0,
+  "base_score": 0,
+  "fall": 0,
+  "peak": 0,
+  "high": 0,
+  "route": 0,
+  "secrets": 0,
+  "pips": 0,
+  "previous": 0,
+  "landed": 0,
+  "finished": 0,
+  "won": 0
+};
+export type Trial = typeof Trial;

@@ -1,4 +1,4 @@
-import { Body, Controls, Runner, Tuning, Posture, Limb } from './abi.ts';
+import { Body, Controls, Runner, Tuning, Posture, Limb, Trial } from './abi.ts';
 
 export const HZ = 120;
 export const STEP = 1 / HZ;
@@ -18,6 +18,8 @@ interface Exports {
   up_chart(index:number,biome:number,seed:number,world:number,n:number):number;
   up_pose(runner:number,out:number,bones:number,n:number):void;
   up_ik(bones:number,n:number):void;
+  up_contract(trial:number,zone:number,seed:number):void;
+  up_measure(trial:number,runner:number,world:number,n:number):void;
   up_tick(runner:number,controls:number,tuning:number,world:number,n:number):void;
 }
 
@@ -42,13 +44,15 @@ function bind<T extends Layout>(layout:T) {
   return {keys,stride,at};
 }
 
-const poseLayout=bind(Posture), limbLayout=bind(Limb);
+const trialLayout=bind(Trial),poseLayout=bind(Posture), limbLayout=bind(Limb);
 const playerLayout=bind(Runner), inputLayout=bind(Controls), tuningLayout=bind(Tuning), bodyLayout=bind(Body);
 
 export class Simulation {
   private wasm:Exports;
   private points:Float64Array;
   private staging:Slot<Runner>;
+  private task:Slot<Trial>;
+  readonly trial:Trial;
   private pose:Slot<Posture>;
   private arms:Slot<Limb>[]=[];
   readonly limbs:Limb[]=[];
@@ -69,9 +73,11 @@ export class Simulation {
     this.wasm=wasm;
     this.capacity=capacity;
     wasm.__wasm_call_ctors?.();
-    let ptr = wasm.blood_alloc(2048+2*playerLayout.stride + poseLayout.stride + limbLayout.stride*4 + inputLayout.stride + tuningLayout.stride + bodyLayout.stride*(capacity+128),16);
+    let ptr = wasm.blood_alloc(2048+trialLayout.stride+2*playerLayout.stride + poseLayout.stride + limbLayout.stride*4 + inputLayout.stride + tuningLayout.stride + bodyLayout.stride*(capacity+128),16);
     if(!ptr) throw Error('Could not reserve simulation memory');
     this.buffer=wasm.memory.buffer;
+    this.task=trialLayout.at(this.buffer,ptr);ptr+=trialLayout.stride;
+    this.trial=Object.assign(this.task.value,Trial);
     this.player=playerLayout.at(this.buffer,ptr); ptr+=playerLayout.stride;
     this.controls=inputLayout.at(this.buffer,ptr); ptr+=inputLayout.stride;
     this.tuning=tuningLayout.at(this.buffer,ptr); ptr+=tuningLayout.stride;
@@ -94,6 +100,8 @@ export class Simulation {
   private slot(j:number):Slot<Body> {
     return this.store[j]??=bodyLayout.at(this.buffer,this.start+j*bodyLayout.stride);
   }
+  contract(zone:number,seed:number){this.wasm.up_contract(this.task.ptr,zone,seed)}
+  measure(){this.wasm.up_measure(this.task.ptr,this.player.ptr,this.start,this.bodies.length)}
   sample(r:Runner) {
     if(r!==this.runner) Object.assign(this.staging.value,r);
     this.wasm.up_pose(r===this.runner ? this.player.ptr : this.staging.ptr,this.pose.ptr,this.arms[0].ptr,4);

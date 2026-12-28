@@ -1,24 +1,24 @@
 {
-  "source": "98cbd12911445316c3707a8548b321812b4a4e391acaf9c386a96a2df06d42d3",
+  "source": "665cf67aa983909ee232212a3ad27061af91fbcdaeb7d1a23d72bb3f3faa3789",
   "files": {
     "runner.glb": {
-      "bytes": 328184,
-      "hash": "27114127a1cfe20b005327e1d13f098d574a6965d1e24958ee7690a6aa6aa17b",
-      "triangles": 10896
+      "bytes": 477648,
+      "hash": "051008f131ae4189ea051f67d668397bd609c90eec4424d3465cfb32a18209d6",
+      "triangles": 17968
     },
     "runner-low.glb": {
-      "bytes": 158320,
-      "hash": "452af4ac3565b99aee8a888756bec42380aecd388f8ced11ed74ac973f639235",
-      "triangles": 5035
+      "bytes": 231716,
+      "hash": "642f018cea01cabc67fec759c6e8f9eaaa0ce3e69f9fd6a470d044211e1f0c16",
+      "triangles": 8203
     },
     "yard.glb": {
       "bytes": 464600,
-      "hash": "b68b1b01afe3e3ce52345e824d55d42bc8c6051f35a7ebed44cbc5d7a3ecbdc3",
+      "hash": "34d171c1f06d6a224f24a9ef552da5cf0ea9da5e0007197d22404bfdc8395fbd",
       "triangles": 17096
     },
     "yard-low.glb": {
       "bytes": 272932,
-      "hash": "726bb0fa53c5fee7e9157cb0733bcbccc24a2205406fe7ef44a47dfb25af7c97",
+      "hash": "7b9b0adb50857d317ff55d561e12775b233e9b55d861133e38359fee9423ab1e",
       "triangles": 8381
     }
   },
@@ -33,7 +33,9 @@
         "chest__shirt",
         "chest__pack",
         "chest__webbing",
-        "chest__badge"
+        "chest__badge",
+        "chest__canister",
+        "chest__post"
       ],
       "min": [
         -0.222,
@@ -43,7 +45,7 @@
       "max": [
         0.222,
         0.607,
-        0.265
+        0.26966
       ]
     },
     "hips": {
@@ -74,33 +76,40 @@
         "head__phones",
         "head__hair",
         "head__knot",
-        "head__tie"
+        "head__tie",
+        "head__braids",
+        "head__duo",
+        "head__curls",
+        "head__fringe"
       ],
       "min": [
-        -0.14,
-        -0.119,
-        -0.14507
+        -0.175,
+        -0.1974,
+        -0.15866
       ],
       "max": [
-        0.14,
+        0.175,
         0.241,
-        0.18829
+        0.22462
       ]
     },
     "hat": {
       "bundle": "runner",
       "parts": [
-        "hat__cap"
+        "hat__cap",
+        "hat__wool",
+        "hat__bucket",
+        "hat__band"
       ],
       "min": [
-        -0.138,
+        -0.201,
         -0.016,
-        -0.21
+        -0.21507
       ],
       "max": [
-        0.138,
-        0.2,
-        0.163
+        0.201,
+        0.205,
+        0.21507
       ]
     },
     "armL": {

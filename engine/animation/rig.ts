@@ -76,6 +76,7 @@ export class Athlete {
     this.outfit=outfit;
     this.trim.color.set(outfit.trail||outfit.colors.shell||'#ff480d');
     const hidden=outfit.hide??[];
+    this.scarf.visible=!hidden.includes('streamer');
     for(const n of nodes) {
       const m=this.mesh[n];
       m.geometry.dispose();
