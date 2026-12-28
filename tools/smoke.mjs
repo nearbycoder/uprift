@@ -31,5 +31,10 @@ await browse(async(browser,url)=>{
   await page.keyboard.press('Escape');
   await page.locator('[data-screen=moves]').waitFor();
   assert.deepEqual(errors,[])
- }catch(e){console.log((await page.locator('body').innerText()).slice(0,450));await shot(page,name+'fail');throw e}
+ }catch(e){
+   console.error(e);
+   await page.locator('body').innerText().then(content=>console.log(content.slice(0,450))).catch(()=>{});
+   await shot(page,name+'fail').catch(()=>{});
+   throw e
+ }
 })

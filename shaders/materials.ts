@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu';
-import {color,dot,normalView,positionViewDirection,float,pow,clamp,texture,uv,vec3,vec2,mix,uniform,reflector,screenUV,positionWorld,abs,sin,smoothstep} from 'three/tsl';
+import {color,dot,normalWorld,attribute,vertexColor,normalView,positionViewDirection,float,pow,clamp,texture,uv,vec3,vec2,mix,uniform,reflector,screenUV,positionWorld,abs,sin,smoothstep} from 'three/tsl';
 import type {Body} from '../engine/abi.ts';
 import {KIND} from '../engine/abi.ts';
 
@@ -30,10 +30,30 @@ export function leafMaterial(){
 }
 
 export function sportswear(ghost:boolean){
-  const mat=new T.MeshStandardNodeMaterial({vertexColors:true,transparent:ghost,opacity:ghost?0.46:1,depthWrite:!ghost,metalness:0.012,roughness:0.76});
-  const grazing=pow(float(1).sub(clamp(dot(normalView,positionViewDirection),0,1)),3.15);
-  const rim=ghost?vec3(0.22,1.34,1.57):vec3(0.28,0.19,0.117);
-  mat.emissiveNode=rim.mul(grazing).add(ghost?vec3(0.01,0.47,0.68):vec3(0.004,0.005,0.008));
+  // The joint mesh carries linear dye and three surface channels. Keep
+  // fabric matte, brighten the painted safety patches and scatter warm light
+  // through skin. Broad bands of cool fill and sunlight break up the folds.
+  const mat=new T.MeshSSSNodeMaterial({vertexColors:true,transparent:ghost,opacity:ghost?0.46:1,depthWrite:!ghost,metalness:0.012,roughness:0.76});
+  const material=attribute('finish','vec3');
+  const paint=vertexColor().rgb;
+  const skin=float(1).sub(smoothstep(0.05,0.24,abs(material.g.sub(1))));
+  const hair=float(1).sub(smoothstep(0.06,0.22,abs(material.g.sub(2))));
+  const flash=smoothstep(2.62,2.94,material.g);
+  const glint=smoothstep(3.4,3.99,material.g);
+  const tone=dot(normalWorld,vec3(0.46,0.831,0.311));
+  const fill=smoothstep(-0.31,-0.16,tone).mul(0.17).add(0.77);
+  const lit=smoothstep(0.41,0.54,tone).mul(0.18).add(fill);
+  const grazing=pow(float(1).sub(clamp(dot(normalView,positionViewDirection),0,1)),3.93);
+  const edge=smoothstep(0.12,0.68,grazing).mul(smoothstep(-0.43,0.72,tone));
+  const rim=vec3(0.86,0.51,0.235).mul(edge).add(vec3(0.093,0.17,0.32).mul(grazing));
+  const glimmer=pow(tone.max(0),7.6).mul(hair).mul(vec3(0.064,0.069,0.126));
+  mat.thicknessColorNode=skin.mul(paint).mul(vec3(0.26,0.059,0.028));
+  mat.thicknessDistortionNode=float(0.38);mat.thicknessPowerNode=float(3.4);
+  mat.thicknessScaleNode=float(0.62);mat.thicknessAttenuationNode=float(0.51);
+  mat.roughnessNode=material.r;
+  mat.colorNode=vec3(lit.add(skin.mul(0.14)));
+  const light=vec3(0.1,0.115,0.169).add(vec3(0.163,0.079,0.026).mul(skin)).add(flash.mul(0.47)).add(glint.mul(1.14));
+  mat.emissiveNode=ghost?vec3(0.22,1.34,1.57).mul(grazing).add(vec3(0.01,0.47,0.68)):rim.add(glimmer).mul(material.b).add(light.mul(paint));
   return mat;
 }
 

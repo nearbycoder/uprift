@@ -1,24 +1,24 @@
 {
-  "source": "665cf67aa983909ee232212a3ad27061af91fbcdaeb7d1a23d72bb3f3faa3789",
+  "source": "79c8564f5e344b9c8a34aad686d1737a972b7277a5975f27f41c24ebd3fe1296",
   "files": {
     "runner.glb": {
-      "bytes": 477648,
-      "hash": "051008f131ae4189ea051f67d668397bd609c90eec4424d3465cfb32a18209d6",
-      "triangles": 17968
+      "bytes": 3419644,
+      "hash": "1e5d8d37b2fb4423d4ae6957603760d93f5dc920d62beffcac7551c9e7fd5992",
+      "triangles": 136036
     },
     "runner-low.glb": {
-      "bytes": 231716,
-      "hash": "642f018cea01cabc67fec759c6e8f9eaaa0ce3e69f9fd6a470d044211e1f0c16",
-      "triangles": 8203
+      "bytes": 1416312,
+      "hash": "575029d842b713931c1b0c1af50de438348131666bf2a9f4fd99904d3a323e54",
+      "triangles": 59624
     },
     "yard.glb": {
-      "bytes": 464600,
-      "hash": "34d171c1f06d6a224f24a9ef552da5cf0ea9da5e0007197d22404bfdc8395fbd",
+      "bytes": 464636,
+      "hash": "7835048ac95941db7927f9330b9ad65566eefffda0f470bd9f620e24a1eb2e92",
       "triangles": 17096
     },
     "yard-low.glb": {
-      "bytes": 272932,
-      "hash": "7b9b0adb50857d317ff55d561e12775b233e9b55d861133e38359fee9423ab1e",
+      "bytes": 272972,
+      "hash": "dc781ef88ce2f424f0b4c411953cec8dca5f75e0a155b9fbc36af7ef37bacd0f",
       "triangles": 8381
     }
   },
@@ -27,25 +27,44 @@
       "bundle": "runner",
       "parts": [
         "chest__shell",
+        "chest__shirt",
         "chest__skin",
         "chest__hood",
+        "chest__lining",
+        "chest__cord",
+        "chest__zip",
         "chest__harness",
-        "chest__shirt",
         "chest__pack",
         "chest__webbing",
+        "chest__rib",
+        "chest__thread",
         "chest__badge",
         "chest__canister",
-        "chest__post"
+        "chest__post",
+        "chest__rigger",
+        "chest__safety",
+        "chest__coil",
+        "chest__bib",
+        "chest__specks",
+        "chest__radio",
+        "chest__signal",
+        "chest__mantle",
+        "chest__hem",
+        "chest__scarf",
+        "chest__satchel",
+        "chest__cover",
+        "chest__piping",
+        "chest__clasp"
       ],
       "min": [
-        -0.222,
-        0.013,
-        -0.15908
+        -0.25448,
+        -0.01024,
+        -0.17545
       ],
       "max": [
-        0.222,
-        0.607,
-        0.26966
+        0.25448,
+        0.68506,
+        0.32673
       ]
     },
     "hips": {
@@ -53,63 +72,92 @@
       "parts": [
         "hips__cargo",
         "hips__belt",
-        "hips__tag"
+        "hips__tag",
+        "hips__apron",
+        "hips__seedbags",
+        "hips__flaps",
+        "hips__seedling",
+        "hips__fruit",
+        "hips__paint",
+        "hips__caps",
+        "hips__paintbelt",
+        "hips__bells",
+        "hips__wrap"
       ],
       "min": [
-        -0.182,
-        -0.11,
-        -0.1345
+        -0.2273,
+        -0.1469,
+        -0.1811
       ],
       "max": [
-        0.182,
-        0.05,
-        0.1535
+        0.2273,
+        0.34332,
+        0.31749
       ]
     },
     "head": {
       "bundle": "runner",
       "parts": [
         "head__skin",
-        "head__visor",
+        "head__whites",
+        "head__lashes",
+        "head__iris",
+        "head__spark",
+        "head__brows",
+        "head__lips",
+        "head__nostril",
+        "head__cuff",
         "head__lens",
-        "head__mask",
         "head__phones",
+        "head__led",
         "head__hair",
+        "head__strand",
         "head__knot",
+        "head__locks",
         "head__tie",
         "head__braids",
+        "head__bands",
         "head__duo",
+        "head__knotband",
         "head__curls",
-        "head__fringe"
+        "head__halo",
+        "head__fringe",
+        "head__mic",
+        "head__specs",
+        "head__hinge"
       ],
       "min": [
-        -0.175,
-        -0.1974,
-        -0.15866
+        -0.17621,
+        -0.27874,
+        -0.14302
       ],
       "max": [
-        0.175,
-        0.241,
-        0.22462
+        0.16707,
+        0.26178,
+        0.27976
       ]
     },
     "hat": {
       "bundle": "runner",
       "parts": [
         "hat__cap",
+        "hat__bill",
+        "hat__embroidery",
         "hat__wool",
+        "hat__label",
         "hat__bucket",
+        "hat__brim",
         "hat__band"
       ],
       "min": [
-        -0.201,
-        -0.016,
-        -0.21507
+        -0.16042,
+        0.01452,
+        -0.205
       ],
       "max": [
-        0.201,
-        0.205,
-        0.21507
+        0.16436,
+        0.167,
+        0.1926
       ]
     },
     "armL": {
@@ -119,49 +167,53 @@
         "armL__stripes"
       ],
       "min": [
-        -0.1025,
-        -0.318,
-        -0.10506
+        -0.09589,
+        -0.349,
+        -0.09323
       ],
       "max": [
-        0.102,
-        0.076,
-        0.10506
+        0.09808,
+        0.06366,
+        0.10065
       ]
     },
     "foreL": {
       "bundle": "runner",
       "parts": [
-        "foreL__shirt",
         "foreL__shell",
-        "foreL__trim"
+        "foreL__shirt",
+        "foreL__skin",
+        "foreL__gloves",
+        "foreL__tag"
       ],
       "min": [
-        -0.088,
-        -0.261,
-        -0.08976
+        -0.0955,
+        -0.292,
+        -0.08637
       ],
       "max": [
-        0.088,
-        0.047,
-        0.08976
+        0.08893,
+        0.038,
+        0.09246
       ]
     },
     "handL": {
       "bundle": "runner",
       "parts": [
         "handL__gloves",
-        "handL__skin"
+        "handL__skin",
+        "handL__pads",
+        "handL__tag"
       ],
       "min": [
-        -0.0395,
-        -0.14179,
-        -0.07607
+        -0.0407,
+        -0.18498,
+        -0.08742
       ],
       "max": [
-        0.04712,
-        0.018,
-        0.0455
+        0.05916,
+        0.004,
+        0.0487
       ]
     },
     "armR": {
@@ -171,66 +223,72 @@
         "armR__stripes"
       ],
       "min": [
-        -0.102,
-        -0.318,
-        -0.10506
+        -0.09589,
+        -0.349,
+        -0.09323
       ],
       "max": [
-        0.1025,
-        0.076,
-        0.10506
+        0.09808,
+        0.06366,
+        0.10065
       ]
     },
     "foreR": {
       "bundle": "runner",
       "parts": [
-        "foreR__shirt",
         "foreR__shell",
-        "foreR__trim"
+        "foreR__shirt",
+        "foreR__skin",
+        "foreR__gloves",
+        "foreR__tag"
       ],
       "min": [
-        -0.088,
-        -0.261,
-        -0.08976
+        -0.0955,
+        -0.292,
+        -0.08637
       ],
       "max": [
-        0.088,
-        0.047,
-        0.08976
+        0.08893,
+        0.038,
+        0.09246
       ]
     },
     "handR": {
       "bundle": "runner",
       "parts": [
         "handR__gloves",
-        "handR__skin"
+        "handR__skin",
+        "handR__pads",
+        "handR__tag"
       ],
       "min": [
-        -0.04712,
-        -0.14179,
-        -0.07607
+        -0.05916,
+        -0.18498,
+        -0.08742
       ],
       "max": [
-        0.0395,
-        0.018,
-        0.0455
+        0.0407,
+        0.004,
+        0.0487
       ]
     },
     "thighL": {
       "bundle": "runner",
       "parts": [
         "thighL__cargo",
-        "thighL__belt"
+        "thighL__flap",
+        "thighL__pocket",
+        "thighL__stitch"
       ],
       "min": [
-        -0.1295,
-        -0.487,
-        -0.13552
+        -0.12555,
+        -0.484,
+        -0.12236
       ],
       "max": [
-        0.112,
-        0.026,
-        0.13552
+        0.11211,
+        0.043,
+        0.1234
       ]
     },
     "shinL": {
@@ -238,52 +296,58 @@
       "parts": [
         "shinL__cargo",
         "shinL__sock",
-        "shinL__trim"
+        "shinL__stripe"
       ],
       "min": [
-        -0.081,
-        -0.39,
-        -0.09234
+        -0.0858,
+        -0.414,
+        -0.09246
       ],
       "max": [
-        0.081,
-        0.058,
-        0.09234
+        0.08615,
+        0.057,
+        0.09975
       ]
     },
     "shoeL": {
       "bundle": "runner",
       "parts": [
         "shoeL__shoes",
+        "shoeL__foam",
         "shoeL__sole",
-        "shoeL__stripe"
+        "shoeL__tread",
+        "shoeL__stripe",
+        "shoeL__stays",
+        "shoeL__laces"
       ],
       "min": [
-        -0.09006,
-        -0.1005,
-        -0.232
+        -0.07013,
+        -0.099,
+        -0.2143
       ],
       "max": [
-        0.083,
-        0.068,
-        0.094
+        0.06462,
+        0.06966,
+        0.0796
       ]
     },
     "thighR": {
       "bundle": "runner",
       "parts": [
         "thighR__cargo",
-        "thighR__belt"
+        "thighR__flap",
+        "thighR__pocket",
+        "thighR__stitch"
       ],
       "min": [
-        -0.112,
-        -0.487,
-        -0.13552
+        -0.1131,
+        -0.484,
+        -0.12236
       ],
       "max": [
-        0.1295,
-        0.026,
-        0.13552
+        0.12555,
+        0.043,
+        0.1234
       ]
     },
     "shinR": {
@@ -291,35 +355,39 @@
       "parts": [
         "shinR__cargo",
         "shinR__sock",
-        "shinR__trim"
+        "shinR__stripe"
       ],
       "min": [
-        -0.081,
-        -0.39,
-        -0.09234
+        -0.08333,
+        -0.414,
+        -0.09246
       ],
       "max": [
-        0.081,
-        0.058,
-        0.09234
+        0.08615,
+        0.057,
+        0.09975
       ]
     },
     "shoeR": {
       "bundle": "runner",
       "parts": [
         "shoeR__shoes",
+        "shoeR__foam",
         "shoeR__sole",
-        "shoeR__stripe"
+        "shoeR__tread",
+        "shoeR__stripe",
+        "shoeR__stays",
+        "shoeR__laces"
       ],
       "min": [
-        -0.083,
-        -0.1005,
-        -0.232
+        -0.06462,
+        -0.099,
+        -0.2143
       ],
       "max": [
-        0.09006,
-        0.068,
-        0.094
+        0.07013,
+        0.06966,
+        0.0796
       ]
     },
     "pod": {

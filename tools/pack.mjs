@@ -1,3 +1,4 @@
+import {occlusion} from './occlusion.mjs';
 // Bloodshot supplies the geometry, material values, part names and mounts.
 // This deterministic postpass splits bundles and derives bounds and LODs.
 import {NodeIO,Logger} from '@gltf-transform/core';
@@ -41,6 +42,7 @@ for(const bundle of ['runner','yard']){
     }
   }
   await doc.transform(prune({keepLeaves:false}),dedup(),weld());
+  if(bundle==='runner')occlusion(doc)
   for(const lod of [0,1]){
     if(lod)await doc.transform(simplify({simplifier:MeshoptSimplifier,ratio:0.44,error:0.04}),prune());
     const filename=bundle+(lod?'-low':'')+'.glb';

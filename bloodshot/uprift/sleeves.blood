@@ -1,0 +1,115 @@
+namespace bloodshot.uprift
+
+priv fn arms(mut s:Studio,mut g:bloodshot.Geometry3D,side:f32,label:str) {
+    let shoulder=at(side*0.2,1.355,0.0)
+    let elbow=at(side*0.221,1.054,0.0)
+    let wrist=at(side*0.236,0.785,-0.015)
+    let sleeve=couture([
+        ring(-349.0,13.0,12.0,1.2),ring(-332.0,55.0,62.0,1.7).ruche(5.6,0.27)
+        ring(-306.0,75.0,81.5,2.3).ruche(7.0,0.1).slope(6.0,9.0)
+        ring(-285.0,82.0,83.0,2.0).slope(7.3,5.0).ruche(8.3,0.3)
+        ring(-273.0,74.9,79.8,1.0).slope(9.0,13.0).ruche(11.0,0.48)
+        ring(-261.0,79.6,88.0,1.5).slope(6.0,16.0).ruche(13.3,0.5)
+        ring(-238.0,84.0,87.6,3.3).slope(-5.0,8.2).ruche(12.0,0.76)
+        ring(-213.0,71.0,75.7,3.5).slope(-14.0,-10.0).ruche(9.3,0.49)
+        ring(-201.0,79.0,81.7,2.0).slope(-20.0,-12.2).ruche(10.3,0.22)
+        ring(-186.0,82.0,85.3,2.0).slope(-19.0,-13.0).ruche(9.1,0.13)
+        ring(-166.0,81.4,84.4,0.0).slope(-9.0,-11.0).ruche(5.0,0.34)
+        ring(-124.0,80.3,81.7,0.0).slope(-4.0,-4.0).ruche(4.8,0.69)
+        ring(-111.0,79.0,85.8,0.0).slope(-1.0,-2.0).ruche(5.6,0.91)
+        ring(-94.0,90.6,96.2,0.0).slope(6.0,9.3).ruche(11.5,1.13)
+        ring(-81.0,88.9,93.5,0.0).slope(9.0,12.0).ruche(8.0,1.2)
+        ring(-66.0,82.0,88.0,0.0).slope(16.0,2.6).ruche(6.1,1.28)
+        ring(-36.0,89.0,94.0,2.0).slope(13.7,-6.5).ruche(8.1,1.44)
+        ring(2.0,84.2,88.0,0.0).shift(-3.0*side).slope(4.1,-5.9).ruche(7.2,1.77)
+        ring(34.0,69.1,74.0,0.0).shift(-16.0*side).ruche(6.4,2.0)
+        ring(54.0,46.0,52.6,2.1).shift(-31.5*side).ruche(3.5,1.2)
+        ring(62.0,23.9,34.0,3.8).shift(-37.0*side).ruche(3.4,1.33)
+        ring(57.0,3.0,3.0,5.0).shift(-39.0*side)
+    ],30)
+    part(mut s,mut g,"arm${label}__shell",move sleeve,shell(),shoulder)
+    let reflect=couture([
+        ring(-172.0,84.7,87.8,0.0).slope(-10.6,-11.1).ruche(5.7,0.37)
+        ring(-169.0,85.3,88.1,0.0).slope(-9.0,-11.0).ruche(5.2,0.36)
+        ring(-153.0,84.8,87.5,0.0).slope(-7.9,-9.5).ruche(4.2,0.42)
+        ring(-141.0,83.2,85.3,0.0).slope(-6.9,-6.5).ruche(4.7,0.55)
+        ring(-121.0,83.6,85.8,0.0).slope(-3.6,-3.4).ruche(5.1,0.69)
+        ring(-119.5,82.7,85.6,0.0).slope(-3.6,-3.4).ruche(4.9,0.69)
+    ],30)
+    part(mut s,mut g,"arm${label}__stripes",move reflect,linen(),shoulder)
+    let gathered=couture([
+        ring(-79.0,53.0,57.0,-2.0),ring(-74.0,71.0,73.0,-2.0).slope(-4.3,-3.3).ruche(5.0,0.11)
+        ring(-60.0,77.0,77.0,-1.4).slope(-3.0,-1.5).ruche(6.3,0.31)
+        ring(-52.0,71.2,72.0,-0.6).ruche(6.6,0.42)
+        ring(-47.0,82.4,83.8,0.0).ruche(12.2,0.56).slope(6.0,-6.0)
+        ring(-26.0,84.0,88.0,2.1).ruche(10.1,0.85).slope(4.0,-9.8)
+        ring(-21.0,77.0,80.1,0.0).ruche(8.1,0.76).slope(3.0,-8.5)
+        ring(-15.0,84.0,84.0,2.9).ruche(8.1,0.71).slope(1.4,-7.0)
+        ring(7.8,81.0,83.7,2.5).ruche(7.4,0.71)
+        ring(26.0,61.0,65.0,2.8).ruche(5.0,0.78)
+        ring(38.0,3.0,3.0,2.8)
+    ],28)
+    part(mut s,mut g,"fore${label}__shell",move gathered,shell(),elbow)
+    let jersey=couture([
+        ring(-151.0,45.3,48.0,-1.0),ring(-150.0,53.4,56.5,-1.0).slope(2.3,2.0)
+        ring(-145.1,55.3,58.1,-1.0).slope(2.3,2.0),ring(-141.0,54.0,56.7,-1.0).slope(2.2,2.0)
+        ring(-113.0,58.8,63.9,0.0).ruche(0.9,0.12)
+        ring(-81.0,61.4,64.0,0.0).ruche(1.7,0.43)
+        ring(-43.0,61.0,62.0,0.0)
+    ],19)
+    part(mut s,mut g,"fore${label}__shirt",move jersey,slate(),elbow)
+    let arm=couture([
+        ring(-292.0,30.0,34.0,0.0),ring(-258.0,33.4,36.0,0.0)
+        ring(-228.0,35.2,39.2,0.0),ring(-194.0,39.3,43.0,-0.7)
+        ring(-142.0,48.2,50.4,0.0),ring(-112.0,53.0,55.3,0.0)
+    ],18)
+    part(mut s,mut g,"fore${label}__skin",move arm,skin(),elbow)
+    let cuff=couture([
+        ring(-279.0,37.8,40.0,0.0),ring(-269.0,42.4,45.0,0.0)
+        ring(-258.0,40.0,43.0,0.0),ring(-243.0,44.3,46.1,0.0)
+        ring(-229.0,42.9,45.6,0.0),ring(-221.0,44.6,47.4,0.0),ring(-218.0,36.8,40.1,0.0)
+    ],18)
+    patch(mut cuff,side*41.2,-246.3,0.0,16.7,56.9,55.7,7.9)
+    part(mut s,mut g,"fore${label}__gloves",move cuff,slate(),elbow)
+    let watch=bloodshot.Mesh3D {}
+    patch(mut watch,side*50.4,-239.0,0.0,5.2,19.5,42.0,2.5)
+    patch(mut watch,side*50.4,-260.1,0.0,4.9,7.1,42.0,2.2)
+    part(mut s,mut g,"fore${label}__tag",move watch,accent(),elbow)
+    hands(mut s,mut g,side,label,wrist)
+}
+
+priv fn hands(mut s:Studio,mut g:bloodshot.Geometry3D,a:f32,label:str,root:bloodshot.Transform3D){
+    let mitt=couture([
+        ring(-98.0,8.0,33.0,0.0),ring(-92.0,20.1,47.1,0.0),ring(-83.0,26.0,47.4,1.3)
+        ring(-69.1,27.9,46.3,0.5),ring(-38.0,33.7,42.0,0.0)
+        ring(-16.3,37.0,39.1,0.0),ring(4.0,36.0,41.1,0.0)
+    ],19)
+    let finger=bloodshot.Mesh3D {}
+    let pads=bloodshot.Mesh3D {}
+    let strip=bloodshot.Mesh3D {}
+    // Four independent arcs and an opposed thumb. The uncovered distal
+    // phalanges keep the silhouette legible against pale railings.
+    for j in 0..4u64 {
+        let i=j.to_f32()
+        let h=if j==1 { 177.0f32 } else if j==0 { 166.7f32 } else if j==2 { 167.2f32 } else { 146.0f32 }
+        let z=i*22.1-33.0
+        let k=1.0-i*0.074
+        let x=-(5.3+0.96*i)*a
+        let tip=mm(x*6.12,-h,z*1.24)
+        sweep(mut mitt,mm(0.0,-81.0,z*0.91),mm(0.0,-92.0,z),mm(-2.0*a,-101.0,z*1.05),
+            mm(x,-112.0+i*1.7,z*1.09),v(a,0.0,0.0),13.42*k,12.9*k,12.16*k,1.29,8,4)
+        sweep(mut finger,mm(x,-106.0+i*1.7,z*1.05),mm(x*1.3,-121.0,z*1.14),mm(x*3.1,-h*0.923,z*1.25),
+            tip,v(a,0.0,0.0),11.38*k,10.17*k,8.4*k,1.08,8,6)
+        oval_mm(mut finger,x*6.12,-h,z*1.24,8.57*k,8.62*k,8.62*k)
+        patch(mut pads,a*25.0,-77.1,z*0.95,10.3,22.0,14.0,4.5)
+    }
+    sweep(mut mitt,mm(2.0*a,-26.0,-19.4),mm(-9.6*a,-48.0,-34.4),
+        mm(-25.3*a,-61.0,-57.3),mm(-31.1*a,-72.0,-63.6),v(a,0.0,0.0),23.6,20.3,16.8,1.0,9,6)
+    piping(mut finger,mm(-29.1*a,-67.4,-61.0),mm(-48.1*a,-101.0,-77.0),13.61,10.8)
+    oval_mm(mut finger,-48.1*a,-101.0,-77.0,11.06,10.5,10.42)
+    patch(mut strip,37.8*a,-19.6,-0.6,5.8,16.3,58.6,2.6)
+    part(mut s,mut g,"hand${label}__gloves",move mitt,shadow(),root)
+    part(mut s,mut g,"hand${label}__skin",move finger,skin(),root)
+    part(mut s,mut g,"hand${label}__pads",move pads,rgb(47,53,64),root)
+    part(mut s,mut g,"hand${label}__tag",move strip,accent(),root)
+}

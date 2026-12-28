@@ -1,0 +1,130 @@
+namespace uprift
+
+// A presentation layer on the same four end effectors. No modifier can
+// change the collision capsule, grip range or a single step of the run.
+priv fn rest_pose(r: Runner, mut h: Posture, mut limbs: [Limb], identity: f64, display: f64) {
+    let w = (1.0-ease(r.speed*0.87))*(1.0-r.duck)*(if r.impact<0.5 { 1.0 } else { ease(r.land_time*4.8) })
+    if w < 0.001 || r.action==MOVE_BALANCE { return }
+    let rhythm = 0.97+identity*0.018
+    let breath = (r.time*2.37*rhythm).sin()
+    let turn = (r.time*0.74+identity*4.36).sin()
+    let weight = (identity*2.35+1.1).sin()
+    let ready = identity==0.0 || identity==4.0 || identity==8.0
+    let broad = identity==1.0 || identity==3.0 || identity==9.0
+    let sign = if weight>0.0 { 1.0 } else { -1.0 }
+    let feet = if broad { 0.203 } else if ready { 0.151 } else { 0.118 }
+    let amount = w*(0.37+0.63*display)
+    h.pelvis -= w*(0.01+0.012*weight.abs()+0.017*display)
+    h.pitch += amount*(if ready { -0.059 } else { 0.042 })-breath*0.008*w
+    h.twist += amount*(0.23*weight+0.028*turn)
+    h.roll += amount*(0.042*sign+0.027*turn)
+    h.look += w*(0.175*turn-0.056*weight+0.057*(r.time*1.47).sin())
+    h.neck += w*(0.027*breath+0.049*turn+0.044*display)
+    for j in 0..2u64 {
+        let s = if j==0 { -1.0 } else { 1.0 }
+        let out = s*sign>0.0
+        let a = limbs[j]
+        let b = limbs[j+2]
+        b.x = mix(b.x,s*feet,w)
+        b.z = mix(b.z,s*weight*(0.097+0.058*display),w)
+        b.yaw = mix(b.yaw,-s*if out { 0.38 } else { 0.09 },amount)
+        b.pole_x += 0.14*s*amount
+        a.x += (0.024*turn+s*0.023)*amount
+        a.z -= amount*(0.061*s*weight+0.022*breath)
+        a.y += (0.031*s*turn-0.024)*amount
+        if display>0.0 {
+            if (identity==1.0 || identity==5.0 || identity==7.0) && (out || identity==1.0) {
+                // Thumb resting on the belt.
+                a.x = s*0.197
+                a.y = 1.004+0.014*breath
+                a.z = -0.093
+                a.pole_x = s*1.39
+                a.pole_z = 1.09
+            } else if (identity==2.0 || identity==8.0) && !out {
+                // Catching a shoulder strap.
+                a.x = s*0.151
+                a.y = 1.159+0.023*breath
+                a.z = -0.22
+                a.pole_y = -1.4
+                a.pole_x = 0.41*s
+            } else if (identity==4.0 || identity==9.0) && out {
+                // Checking one ear cup.
+                a.x = s*0.193
+                a.y = 1.463+0.02*breath
+                a.z = -0.146
+                a.pole_x = s*1.21
+                a.pole_y = -0.61
+                a.pole_z = -0.33
+            } else if identity==3.0 || identity==6.0 {
+                // Loosely folded arms with space for the jacket sleeves.
+                a.x = -s*0.077
+                a.y = 1.114+s*0.083+0.011*breath
+                a.z = -0.243
+                a.pole_y = -1.3
+                a.pole_x = s*0.73
+                a.pole_z = -0.66
+            }
+        }
+        limbs[j] = a
+        limbs[j+2] = b
+    }
+}
+
+@export("up_style")
+pub fn style(r: Runner, mut h: Posture, mut limbs: [Limb], identity: f64, form: f64, victory: f64, display: f64) {
+    if limbs.len()<4 { return }
+    if victory>=0.0 {
+        let beat=(r.time*5.2).sin()
+        h.twist = 0.108*beat
+        h.pitch = 0.016
+        h.roll = 0.015*beat
+        h.neck = 0.078
+        for j in 0..2u64 {
+            let a=limbs[j]
+            let side=if j==0 { -1.0 } else { 1.0 }
+            a.pole_x=0.62*side
+            a.pole_y=-0.97
+            a.pole_z=0.19
+            if victory==0.0 {
+                a.x=side*(0.448+0.042*beat)
+                a.y=1.768+0.07*beat
+                a.z=-0.146
+            } else if victory==1.0 && j==1 {
+                a.x=0.461+0.17*(r.time*7.8).sin()
+                a.y=1.698
+                a.z=-0.174
+                a.pole_x=1.49
+            } else if victory==2.0 && j==1 {
+                a.x=0.154
+                a.y=1.561+0.01*beat
+                a.z=-0.186
+                a.pole_x=1.56
+                a.pole_y=-0.12
+            } else if victory==3.0 {
+                a.x=side*0.774
+                a.y=1.346+0.106*side
+                a.z=-0.073
+                h.neck=0.31
+            }
+            limbs[j]=a
+        }
+    } else if r.mode==STATE_GROUND {
+        rest_pose(r,mut h,mut limbs,identity,display)
+        if form<=0.0 { return }
+        let k=ease((r.speed-2.7)/3.0)
+        let phase=r.stride.sin()
+        let drive=if form==2.0 { 1.0 } else { -0.38 }
+        h.pitch-=k*0.095*drive
+        h.roll+=k*0.062*phase*drive
+        h.twist+=k*phase*if form==3.0 { 0.145 } else { -0.079 }
+        for j in 0..2u64 {
+            let s=if j==0 { -1.0 } else { 1.0 }
+            let a=limbs[j]
+            a.x+=k*s*if form==3.0 { 0.147 } else { 0.043 }
+            a.y+=k*if form==1.0 { -0.163 } else if form==2.0 { 0.104 } else { -0.028 }
+            a.z-=k*s*phase*0.091*drive
+            a.pole_x+=s*k*if form==3.0 { 0.41 } else { 0.08 }
+            limbs[j]=a
+        }
+    }
+}

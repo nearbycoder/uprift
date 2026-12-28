@@ -1,0 +1,139 @@
+namespace bloodshot.uprift
+
+priv fn torso(mut s: Studio, mut g: bloodshot.Geometry3D) {
+    let root = at(0.0,0.935,0.0)
+    // A short shell over a rib-knit singlet. Offset the peaks along each
+    // circumference to form diagonal folds instead of parallel ridges.
+    let coat=couture([
+        ring(15.0,139.0,94.0,6.0),ring(18.0,169.0,116.0,7.0).slope(4.0,-4.0)
+        ring(27.0,175.0,118.0,7.0).ruche(4.0,-0.31)
+        ring(31.0,169.0,115.0,6.0),ring(46.0,173.0,121.0,9.0).ruche(6.0,0.5)
+        ring(51.0,188.0,131.0,14.0).ruche(11.0,0.67).slope(4.3,2.0)
+        ring(74.0,182.0,119.0,7.0).ruche(12.0,0.4).slope(8.2,10.0)
+        ring(84.0,172.0,114.0,6.0).ruche(8.0,0.3).slope(9.0,13.0)
+        ring(102.0,178.0,119.0,6.0).ruche(14.0,0.2).slope(21.0,16.0)
+        ring(117.0,172.0,115.0,4.0).ruche(13.0,-0.09).slope(15.0,13.0)
+        ring(135.0,164.0,106.0,8.0).ruche(8.0,0.1).slope(-2.0,11.0)
+        ring(141.0,168.0,110.0,8.0).ruche(9.0,0.1).slope(-1.0,9.0)
+        ring(162.0,163.0,107.0,6.0).ruche(9.0,0.32).slope(-8.0,3.0)
+        ring(215.0,177.0,115.0,2.0).ruche(7.8,0.74).slope(-14.0,1.0)
+        ring(249.0,170.0,115.0,2.0).ruche(4.1,0.91)
+        ring(269.0,180.0,126.0,1.0).ruche(5.5,1.07)
+        ring(292.0,190.0,136.0,-1.0).ruche(7.0,1.3)
+        ring(340.0,194.0,131.0,-1.0).ruche(9.3,1.5)
+        ring(390.0,208.0,125.0,3.0).ruche(5.2,1.7)
+        ring(423.0,211.0,115.0,3.0).ruche(7.7,1.9)
+        ring(449.0,190.0,101.0,5.0).ruche(6.0,0.7)
+        ring(482.0,130.0,94.0,2.0).ruche(2.1,0.72)
+        ring(497.0,76.0,79.0,0.0),ring(492.0,47.0,45.0,0.0)
+    ],38)
+    part(mut s,mut g,"chest__shell",move coat,shell(),root)
+    let singlet=couture([
+        ring(3.0,157.0,106.0,4.0),ring(24.0,163.0,112.0,3.0).ruche(3.0,0.64)
+        ring(54.0,157.0,107.0,4.0)
+    ],24)
+    sweep(mut singlet,mm(0.0,324.0,-138.4),mm(0.0,351.0,-147.0),mm(0.0,457.0,-114.0),
+        mm(0.0,498.0,-83.0),v(0.0,0.0,1.0),4.2,44.0,70.0,0.227,12,12)
+    part(mut s,mut g,"chest__shirt",move singlet,slate(),root)
+    let neck=couture([
+        ring(435.0,94.0,65.0,8.0),ring(501.0,57.0,56.0,7.0),ring(549.0,47.4,52.0,8.0)
+        ring(600.0,43.5,47.0,7.0),ring(666.0,49.0,53.0,2.0)
+    ],24)
+    part(mut s,mut g,"chest__skin",move neck,skin(),root)
+    let hood=couture([
+        ring(360.0,23.0,22.0,160.0),ring(371.0,84.0,51.0,154.0).slope(8.0,1.0)
+        ring(404.0,140.0,85.0,139.0).slope(12.3,-6.5).ruche(7.0,0.67)
+        ring(429.0,168.0,102.0,127.0).slope(8.3,-11.0).ruche(17.0,0.53)
+        ring(453.0,174.0,98.0,116.0).slope(-9.1,-11.0).ruche(16.0,0.24)
+        ring(465.0,184.0,113.0,117.0).slope(-7.0,-8.0).ruche(12.0,0.52)
+        ring(488.0,189.0,139.0,87.0).slope(-4.0,-11.0).ruche(16.1,0.76)
+        ring(516.0,172.0,129.0,62.0).slope(6.7,-12.0).ruche(9.0,0.83)
+        ring(531.0,133.0,126.0,51.0).slope(2.0,-19.0).ruche(8.4,0.91)
+        ring(536.0,113.0,103.0,29.0).slope(-3.0,-19.0).ruche(5.0,0.37)
+        ring(485.0,53.0,65.0,8.0),ring(456.0,10.0,11.0,99.0)
+    ],30)
+    let inner=bloodshot.Mesh3D {}
+    let cord=bloodshot.Mesh3D {}
+    let zip=bloodshot.Mesh3D {}
+    for a in [-1.0f32,1.0f32] {
+        // The sewn edge runs from one side of the collar over the folded hood.
+        sweep(mut hood,mm(a*31.0,407.0,-115.0),mm(a*127.0,559.0,-146.0),
+            mm(a*170.0,553.0,129.0),mm(a*21.0,459.0,224.0),v(a,0.13,0.0),5.3,33.0,7.0,0.75,10,17)
+        sweep(mut inner,mm(a*18.0,412.0,-131.0),mm(a*98.0,518.0,-129.0),
+            mm(a*109.0,547.0,-19.0),mm(a*137.0,515.0,103.0),v(a,-0.113,0.0),6.3,27.0,23.5,0.53,9,14)
+        seam(mut cord,mm(a*76.0,473.0,-114.1),mm(a*81.0,411.0,-141.0),
+            mm(a*58.0,410.0,-141.0),mm(a*67.0,342.0+18.0*a,-153.0),2.67)
+        piping(mut zip,mm(a*67.0,342.0+18.0*a,-153.0),mm(a*68.0,319.0+19.0*a,-154.0),3.6,3.5)
+        seam(mut zip,mm(0.0,335.0,-136.0),mm(31.0*a,398.0,-129.0),mm(42.0*a,463.0,-97.0),mm(a*56.0,474.0,-91.0),4.1)
+        seam(mut inner,mm(a*54.0,79.0,-112.1),mm(a*62.0,103.5,-111.3),
+            mm(a*112.0,133.0,-87.5),mm(a*146.0,182.0,-54.0),5.1)
+    }
+    seam(mut zip,mm(0.0,15.0,-113.0),mm(0.0,183.0,-120.4),mm(0.0,216.0,-116.0),mm(0.0,338.0,-142.1),4.8)
+    patch(mut zip,0.0,326.0,-143.4,16.5,25.0,9.0,4.0)
+    part(mut s,mut g,"chest__hood",move hood,rgb(254,74,21),root)
+    part(mut s,mut g,"chest__lining",move inner,rgb(162,37,17),root)
+    part(mut s,mut g,"chest__cord",move cord,linen(),root)
+    part(mut s,mut g,"chest__zip",move zip,shadow(),root)
+    harness(mut s,mut g,root)
+}
+priv fn harness(mut s:Studio,mut g:bloodshot.Geometry3D,root:bloodshot.Transform3D) {
+    let straps=bloodshot.Mesh3D {}
+    let rib=bloodshot.Mesh3D {}
+    let thread=bloodshot.Mesh3D {}
+    let pack=bloodshot.Mesh3D {}
+    let tabs=bloodshot.Mesh3D {}
+    let flash=bloodshot.Mesh3D {}
+    patch(mut pack,0.0,229.0,172.0,269.0,310.0,128.0,43.0)
+    patch(mut pack,0.0,214.0,232.0,225.0,218.0,61.0,24.0)
+    patch(mut tabs,0.0,124.0,251.0,224.0,33.0,25.0,9.0)
+    patch(mut tabs,0.0,325.0,229.0,225.0,13.0,19.0,5.0)
+    for a in [-1.0f32,1.0f32] {
+        sweep(mut straps,mm(a*87.0,382.0,142.0),mm(a*138.0,557.0,73.0),
+            mm(a*144.0,502.0,-109.0),mm(a*103.0,269.0,-131.0),v(0.0,0.0,1.0),20.0,27.6,20.5,0.33,10,20)
+        sweep(mut straps,mm(a*103.0,274.0,-132.0),mm(a*135.0,150.0,-129.0),
+            mm(a*167.0,138.0,-48.0),mm(a*144.0,183.0,126.0),v(0.0,0.0,1.0),20.3,16.2,13.7,0.38,8,16)
+        sweep(mut straps,mm(a*118.0,192.0,212.0),mm(a*213.2,183.0,98.9),
+            mm(a*190.0,205.0,-44.0),mm(a*117.0,231.0,-123.0),v(a,0.0,0.0),16.85,19.3,17.2,0.42,8,14)
+        patch(mut rib,a*108.0,265.0,-140.0,39.0,56.0,19.0,8.0)
+        patch(mut straps,a*109.0,268.0,-152.0,32.6,31.0,5.0,2.4)
+        patch(mut thread,a*115.0,285.0,-150.7,23.0,2.14,2.14,0.0)
+        patch(mut tabs,a*110.0,220.0,248.0,20.0,178.0,24.0,9.4)
+        patch(mut tabs,a*127.5,224.0,184.0,27.0,225.0,79.5,12.0)
+        patch(mut rib,a*129.0,221.0,212.0,20.3,101.0,13.0,6.0)
+        patch(mut thread,a*98.9,201.2,263.8,2.1,144.3,2.1,0.0)
+        seam(mut rib,mm(a*103.0,146.0,260.2),mm(a*121.3,398.0,259.2),mm(a*88.0,294.0,260.4),mm(0.0,310.0,262.4),3.1)
+        flash.push_strut(mm(a*68.0,220.0,265.4),mm(0.0,278.1,265.4),0.022,0.0037)
+        flash.push_strut(mm(a*61.0,169.0,265.4),mm(0.0,221.1,265.4),0.019,0.0042)
+    }
+    patch(mut flash,59.0,123.0,267.3,27.4,71.2,11.3,4.6)
+    patch(mut flash,58.8,142.6,273.8,30.6,13.8,8.3,2.7)
+    patch(mut rib,0.0,298.0,265.0,186.8,8.4,5.2,1.6)
+    patch(mut thread,-61.0,300.0,269.0,16.1,7.6,5.3,1.0)
+    piping(mut thread,mm(-62.0,293.0,269.0),mm(-76.0,278.0,269.1),2.6,2.4)
+    part(mut s,mut g,"chest__harness",move straps,shadow(),root)
+    part(mut s,mut g,"chest__pack",move pack,rgb(40,49,62),root)
+    part(mut s,mut g,"chest__webbing",move tabs,shadow(),root)
+    part(mut s,mut g,"chest__rib",move rib,rgb(55,62,85),root)
+    part(mut s,mut g,"chest__thread",move thread,rgb(154,148,139),root)
+    part(mut s,mut g,"chest__badge",move flash,accent(),root)
+}
+
+priv fn waist(mut s:Studio,mut g:bloodshot.Geometry3D) {
+    let root=at(0.0,0.935,0.0)
+    let pants=couture([
+        ring(-121.0,19.0,23.0,3.0),ring(-106.0,98.0,70.0,6.7)
+        ring(-81.0,146.0,98.0,11.0).ruche(6.4,0.82),ring(-63.0,166.0,115.0,18.0).ruche(6.7,0.69)
+        ring(-26.0,178.0,125.0,16.0).ruche(5.1,0.61),ring(9.0,168.0,121.0,9.0).ruche(2.6,0.74)
+        ring(47.0,153.0,112.0,4.0),ring(47.2,12.0,12.0,4.0)
+    ],28)
+    let belt=couture([ring(-21.0,174.0,118.0,7.0),ring(-18.0,184.0,129.0,11.0),
+        ring(13.0,179.3,124.0,10.0),ring(14.3,159.0,106.0,7.0)],26)
+    patch(mut belt,92.0,-14.0,118.0,121.0,55.0,37.0,11.0)
+    patch(mut belt,-112.0,-15.0,103.0,98.0,67.0,44.0,13.0)
+    let tag=bloodshot.Mesh3D {}
+    patch(mut tag,92.0,-12.0,139.0,48.0,16.9,6.0,2.1)
+    patch(mut tag,0.0,-1.0,-116.0,42.0,24.8,16.7,4.4)
+    part(mut s,mut g,"hips__cargo",move pants,slate(),root)
+    part(mut s,mut g,"hips__belt",move belt,shadow(),root)
+    part(mut s,mut g,"hips__tag",move tag,accent(),root)
+}

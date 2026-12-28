@@ -1,6 +1,6 @@
 import {Tuning, MOVE,STATE} from '../../engine/abi.ts';
 import {defaultKeys,keyLabel,type Binding} from '../../engine/input/controls.ts';
-import {cast,categories,cost,colors,itemCount,rank} from '../characters/wardrobe.ts';
+import {cast,categories,cost,colors,itemCount,defaultOption,rank} from '../characters/wardrobe.ts';
 import {difficulties,difficultyText,modes,modeName,type Options} from '../modes/catalog.ts';
 import {medals,board,type Profile,type Settings} from '../progression/profile.ts';
 import type {Run} from '../session.ts';
@@ -63,14 +63,15 @@ export function settings(s:Settings,tab:string,run:Run,quality:number,listening?
 export function wardrobe(p:Profile,category:string){
   const i=p.dress.courier,c=cast[i],items=p.dress.items;
   const part=categories[category],level=rank(p);
-  const def=category==='cut'?c.cut:category==='hat'?c.hat:category==='bag'?c.pack:category==='shell'?c.coat:undefined;
+  const def=defaultOption(i,category);
   const selected=items[category]??def;
   return '<div class="drawer wardrobe">'+top('Courier kit','Equipment rank '+two(level)+' / 12')+'<div class="bar">'+tool('prev','Previous courier','ChevronLeft')+'<div class="identity"><small>'+two(i+1)+' / 10  ·  '+c.job+'</small><h2>'+c.name+'</h2></div>'+tool('next','Next courier','ChevronRight')+'</div><p>'+c.bio+'</p><select aria-label="Customise slot" data-slot>'+Object.entries(categories).map(([k,x])=>'<option value="'+k+'" '+(k===category?'selected':'')+'>'+x.label+'</option>').join('')+'</select>'+
   '<div class="swatches">'+part.options.map((name,j)=>{
     const levelNeeded=cost(category,j),locked=levelNeeded>level;
     const paint=part.options.length===colors.length;
     return '<button title="'+name+(locked?' · rank '+levelNeeded:'')+'" class="'+(selected===j?'chosen ':'')+(paint?'color':'')+'" data-act="wear/'+j+'" aria-label="'+name+'" '+(paint?'style="--color:'+colors[j]+'"':'')+(locked?' disabled':'')+'>'+(locked?icon('LockKeyhole',14):selected===j?icon('Check',16):'')+(paint?'':esc(name))+'</button>'
-  }).join('')+'</div><p>Explore districts, find archives and earn patches to unlock '+itemCount+' options across all slots. Every courier has the same reach and speed.</p><div class="buttons">'+button('rotate','Rotate','RotateCcw','btn soft')+button('undress','Defaults','Settings','btn soft')+'</div>'+button('back','Done','Check','btn primary wide')+'</div>'
+  }).join('')+'</div><p>Earn patches and find archives to unlock colours across '+itemCount+' options across all slots. Every courier has the same reach and speed.</p><div class="buttons">'+button('rotate','Rotate','RotateCcw','btn soft')+button('undress','Defaults','Settings','btn soft')+'</div>'+button('back','Done','Check','btn primary wide')+'</div><div class="inspect">'+
+    '<small>'+icon('Move',15)+'Drag to rotate</small>'+tool('zoom/out','Zoom out','Minus')+tool('fit','Show full outfit','PersonStanding')+tool('zoom/in','Zoom in','Plus')+'</div>'
 }
 export function logbook(run:Run,which:string){
  const p=run.profile,m=p.metrics;

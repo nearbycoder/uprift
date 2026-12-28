@@ -1,3 +1,5 @@
+import {Skin} from './skin.ts';
+import {Streamer} from './streamer.ts';
 import {sportswear} from '../../shaders/materials.ts';
 import * as T from 'three/webgpu';
 import {type Simulation} from '../runtime.ts';
@@ -6,13 +8,14 @@ import {type Library,type Palette} from '../rendering/library.ts';
 
 const V=T.Vector3;
 const down=new V(0,-1,0);
+const handPose=new T.Quaternion(),handAngles=new T.Euler();
 const axes=new V(),start=new V(),mid=new V(),end=new V(),temp=new V();
 const smooth=(dt:number,rate:number)=>1-Math.exp(-dt*rate);
 const {sin,cos,atan2,PI,abs,min,max}=Math;
 const wrap=(a:number)=>atan2(sin(a),cos(a));
-export type Outfit={colors:Palette; hide?:string[]; hat?:boolean; hair?:number; gait?:number; pose?:number; trail?:string};
+export type Outfit={colors:Palette; hide?:string[]; hat?:number; identity?:number; hair?:number; gait?:number; pose?:number; shape?:number; build?:number; trail?:string};
 const sides=['L','R'];
-const nodes=['hips','chest','head','hat',...['arm','fore','hand','thigh','shin','shoe'].flatMap(n=>sides.map(s=>n+s))];
+
 
 function joint(mesh:T.Object3D,a:T.Vector3,b:T.Vector3) {
   mesh.position.copy(a);
@@ -36,60 +39,44 @@ export class Athlete {
   readonly root=new T.Group();
   readonly frame=new T.Group();
   private spine=new T.Group();
-  private library:Library;
-  private mesh: Record<string,T.Mesh>={};
+  readonly skin:Skin;
+  private mesh: Record<string,T.Bone>;
   private cloth:T.MeshStandardNodeMaterial;
-  private trim:T.MeshBasicMaterial;
-  private scarf:T.Mesh;
+  private scarf:Streamer;
   private posture={...Posture};
   private filtered=Array.from({length:4},()=>({...Limb}));
   private yaw=0;
   private first=true;
   private outfit:Outfit;
-  private history=Array.from({length:8},()=>new V());
+
   constructor(library:Library,outfit:Outfit,ghost=false) {
     this.outfit=outfit;
-    this.library=library;
+
     this.cloth=sportswear(ghost);
     if(ghost) this.cloth.emissive.set(0x009bba);
-    this.trim=new T.MeshBasicMaterial({color:0xff531a,side:T.DoubleSide,transparent:ghost,opacity:ghost?0.46:1});
     this.root.add(this.frame);
     this.frame.add(this.spine);
-    for(const n of nodes){
-      const m=this.mesh[n]=new T.Mesh(undefined,this.cloth);
-      m.name=n;m.castShadow=!ghost;m.receiveShadow=!ghost;
-      (['head','chest','hat'].includes(n)?this.spine:this.frame).add(m);
-    }
-    const geo=new T.BufferGeometry();
-    const index:number[]=[];
-    for(let k=0;k<7;k++){
-      const a=k*2;
-      index.push(a,a+1,a+2,a+2,a+1,a+3);
-    }
-    geo.setAttribute('position',new T.BufferAttribute(new Float32Array(48),3));
-    geo.setIndex(index);
-    this.scarf=new T.Mesh(geo,this.trim);this.scarf.frustumCulled=false;
-    this.root.add(this.scarf);
-    this.dress(outfit);
+    this.skin=new Skin(library,this.root,this.frame,this.spine,this.cloth,ghost);
+    this.mesh=this.skin.bones;
+    this.scarf=new Streamer(this.root,ghost);
+    this.dress(outfit)
   }
   dress(outfit:Outfit){
     this.outfit=outfit;
-    this.trim.color.set(outfit.trail||outfit.colors.shell||'#ff480d');
     const hidden=outfit.hide??[];
-    this.scarf.visible=!hidden.includes('streamer');
-    for(const n of nodes) {
-      const m=this.mesh[n];
-      m.geometry.dispose();
-      m.geometry=this.library.paint(n,outfit.colors,hidden);
-      m.visible=n!=='hat'||!!outfit.hat;
-    }
-    this.mesh.head.scale.set(1,1+(outfit.hair??0)*0.014,1);
-    this.mesh.hat.scale.setScalar(1.03);
+    this.scarf.mesh.visible=!hidden.includes('streamer');
+    this.scarf.tint(outfit.trail||'#ff5714',outfit.colors.shell||'#ff4b17',!hidden.includes('knot'));
+    this.skin.dress(outfit);
+    const shape=outfit.shape??0;
+    this.mesh.head.scale.set(1+shape*0.038,1-shape*0.025,1);
+    this.mesh.hat.scale.set(1+shape*0.036,1-shape*0.026,1);
+    this.mesh.hips.scale.set(1,1,1)
+    this.first=true
   }
   reset(){this.first=true}
-  animate(sim:Simulation,r:Runner,dt:number,won=false){
+  animate(sim:Simulation,r:Runner,dt:number,won=false,display=false){
     const first=this.first;
-    const pose=sim.sample(r);
+    const pose=sim.sample(r,this.outfit.identity,this.outfit.gait,won?this.outfit.pose??0:-1,display);
     const mode=r.mode;
     const amount=first?1:smooth(dt,(mode===STATE.HANG||mode===STATE.VAULT||mode===STATE.SWING)?32:19);
     const h=this.posture;
@@ -115,21 +102,21 @@ export class Athlete {
     this.mesh.head.rotation.set(-h.pitch*0.47+h.neck,h.look-h.twist*0.66,-h.roll*0.4);
     this.mesh.hat.position.copy(this.mesh.head.position);
     this.mesh.hat.rotation.copy(this.mesh.head.rotation);
+    const blink=Math.pow(max(0,cos(2.051*r.time-3.81)),490);
+    this.mesh.eyes.scale.y=1-0.963*blink;
+    this.mesh.brows.position.y=0.02+0.0011*sin(r.time*1.74)+(mode===STATE.AIR?0.0032:0);
+    this.mesh.tail.rotation.set(0.032*sin(r.time*8.8)+0.021*min(r.speed,10)+0.009*r.vy,0.081*sin(r.time*5.52),-0.082*r.lean);
     const fcos=cos(this.yaw), fsin=sin(this.yaw);
     for(let j=0;j<4;j++){
       const arm=j<2;
       const s=j%2?1:-1;
       const limb=sim.limbs[j];
       if(arm){
-        start.set(0.207*s,0.42,0).applyQuaternion(this.spine.quaternion).add(this.spine.position);
-        if(won){
-          const pose=this.outfit.pose??0;
-          limb.x=s*(pose%2?0.66:0.42);
-          limb.y=pose%3===1&&j===0?1.18:1.77+0.08*sin(r.time*4);
-          limb.z=-0.15;limb.pitch=2.74;
-        } else if(this.outfit.gait && r.action===3)limb.x*=1+this.outfit.gait*0.035;
+        start.set(0.194*s*(this.outfit.build??1),0.42,0).applyQuaternion(this.spine.quaternion).add(this.spine.position);
+        limb.x*=1+((this.outfit.build??1)-1)*0.62;
+
       } else {
-        start.set(0.098*s,0,0).applyQuaternion(this.mesh.hips.quaternion).add(this.mesh.hips.position);
+        start.set(0.097*s,0,0).applyQuaternion(this.mesh.hips.quaternion).add(this.mesh.hips.position);
         if(r.ground && mode===STATE.GROUND){
           const foot=floorUnder(sim.bodies,r.x+limb.x*fcos+limb.z*fsin,r.y,r.z+limb.z*fcos-limb.x*fsin);
           if(foot!==-Infinity)limb.y+=max(-0.12,foot-r.y);
@@ -149,32 +136,26 @@ export class Athlete {
       joint(this.mesh[(arm?'arm':'thigh')+side],start,mid);
       joint(this.mesh[(arm?'fore':'shin')+side],mid,end);
       const foot=this.mesh[(arm?'hand':'shoe')+side];
-      foot.position.copy(end);foot.rotation.set(limb.pitch,limb.yaw,limb.roll);
+      foot.position.copy(end);
+      if(arm){
+        const sign=j===0?-1:1;
+        foot.quaternion.copy(this.mesh['fore'+side].quaternion);
+        const high=mode===STATE.HANG||mode===STATE.SWING||mode===STATE.CLIMB;
+        const across=mode===STATE.AIR&&r.reach<0.2;
+        if(high||mode===STATE.VAULT||mode===STATE.MANTLE||mode===STATE.WALL){
+          const placed=mode===STATE.VAULT||mode===STATE.MANTLE;
+          foot.quaternion.slerp(handPose.setFromEuler(handAngles.set(placed?1.36:limb.pitch,sign*1.31,limb.roll)),placed?0.79:0.7)
+        }else if(across){foot.rotateY(sign*0.17);foot.rotateX(-0.094)}
+        else if(mode===STATE.GROUND){foot.rotateX(-0.16);foot.rotateZ(0.037*sign)}
+        const amount=high?1.39:mode===STATE.GROUND?min(1.21,0.26+r.speed*0.139):0.06;
+        this.mesh['finger'+side].rotation.z=-sign*amount
+      }else foot.rotation.set(limb.pitch,limb.yaw,limb.roll);
     }
-    this.ribbon(r,dt);
+    this.scarf.update(this.mesh.head,this.spine,this.frame,r,dt,first);
     this.first=false;
   }
-  private ribbon(r:Runner,dt:number){
-    const pos=this.scarf.geometry.getAttribute('position');
-    const o=start.set(-0.09,0.49,0.125).applyQuaternion(this.spine.quaternion).add(this.spine.position).applyQuaternion(this.frame.quaternion).add(this.frame.position);
-    const strength=min(1,0.18+r.speed/11+abs(r.vy)*0.023);
-    const wind=sin(r.time*8);
-    for(let j=0;j<8;j++){
-      const k=j/7;
-      const point=this.history[j];
-      const x=o.x-k*(0.2+0.063*sin(k*7-r.time*9)+wind*0.083);
-      const y=o.y-k*(0.61-0.54*strength)+0.048*k*sin(k*9-r.time*11)-0.014*r.vy*k;
-      const z=o.z+k*(0.164+strength*0.75)+0.063*sin(k*3.1416);
-      point.lerp(temp.set(x,y,z),this.first?1:smooth(dt,31-j*2.7));
-      const w=(1-0.57*k)*0.05;
-      pos.setXYZ(j*2,point.x-w,point.y+0.026,point.z);
-      pos.setXYZ(j*2+1,point.x+w,point.y-0.026,point.z+(j===7?0.08:0));
-    }
-    pos.needsUpdate=true;
-  }
   dispose(){
-    for(const m of Object.values(this.mesh))m.geometry.dispose();
-    this.scarf.geometry.dispose();this.trim.dispose();this.cloth.dispose();
-    this.root.removeFromParent();
+    this.skin.dispose();this.scarf.dispose();this.cloth.dispose();
+    this.root.removeFromParent()
   }
 }

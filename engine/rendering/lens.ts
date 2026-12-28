@@ -49,12 +49,3 @@ export class Lens{
     c.fov=this.fov;c.updateProjectionMatrix();
   };
 }
-export function portrait(c:T.PerspectiveCamera,r:Runner,angle:number){
-  const aim=offset.set(r.x,r.y+0.95,r.z),d=c.aspect<0.86?3.62:3.2;
-  const k=Math.atan2(r.fx,-r.fz)+angle;
-  c.position.set(r.x+d*sin(k),r.y+1.11,r.z-d*cos(k));
-  c.lookAt(aim);
-  if(c.aspect>1)c.translateX(-0.59*c.aspect);
-  else c.translateY(-0.77);
-  c.fov=c.aspect>1?44:56;c.updateProjectionMatrix()
-}

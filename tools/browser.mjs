@@ -16,7 +16,7 @@ export async function browse(body,name=process.env.BROWSER||'chromium'){
       await server.listen();
       url=server.resolvedUrls.local[0];
     }
-    browser=await web.launch({headless:!process.env.WINDOWED,...(name==='chromium'?{channel:'chromium',args:['--no-sandbox',...gpu]}:name==='firefox'?{firefoxUserPrefs:{'webgl.force-enabled':true,'webgl.disabled':false}}:{})});
+    browser=await web.launch({...(process.env.UPRIFT_BROWSER_PATH?{executablePath:process.env.UPRIFT_BROWSER_PATH}:{}),headless:!process.env.WINDOWED,...(name==='chromium'?{channel:'chromium',args:['--no-sandbox',...gpu]}:name==='firefox'?{firefoxUserPrefs:{'webgl.force-enabled':true,'webgl.disabled':false}}:{})});
     mkdirSync('build/checks',{recursive:true});
     await body(browser,url);
   }finally{await browser?.close();await server?.close()}

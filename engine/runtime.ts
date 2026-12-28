@@ -17,6 +17,7 @@ interface Exports {
   up_yard(world:number,n:number):number;
   up_chart(index:number,biome:number,seed:number,world:number,n:number):number;
   up_pose(runner:number,out:number,bones:number,n:number):void;
+  up_style(runner:number,out:number,bones:number,n:number,identity:number,form:number,victory:number,display:number):void;
   up_ik(bones:number,n:number):void;
   up_contract(trial:number,zone:number,seed:number):void;
   up_measure(trial:number,runner:number,world:number,n:number):void;
@@ -102,9 +103,10 @@ export class Simulation {
   }
   contract(zone:number,seed:number){this.wasm.up_contract(this.task.ptr,zone,seed)}
   measure(){this.wasm.up_measure(this.task.ptr,this.player.ptr,this.start,this.bodies.length)}
-  sample(r:Runner) {
+  sample(r:Runner,identity=0,gait=0,victory=-1,display=false) {
     if(r!==this.runner) Object.assign(this.staging.value,r);
     this.wasm.up_pose(r===this.runner ? this.player.ptr : this.staging.ptr,this.pose.ptr,this.arms[0].ptr,4);
+    this.wasm.up_style(r===this.runner?this.player.ptr:this.staging.ptr,this.pose.ptr,this.arms[0].ptr,4,identity,gait,victory,+display);
     return this.pose.value;
   }
   solve() {this.wasm.up_ik(this.arms[0].ptr,4)}

@@ -6,7 +6,8 @@ import {loadModule,PhysicsClock,Simulation} from '../engine/runtime.ts';
 import {defaultKeys,Input,type Binding} from '../engine/input/controls.ts';
 import {View,type Quality} from '../engine/rendering/view.ts';
 import {Instruments} from '../engine/rendering/instruments.ts';
-import {Lens,portrait} from '../engine/rendering/lens.ts';
+import {Portrait} from '../engine/rendering/portrait.ts';
+import {Lens} from '../engine/rendering/lens.ts';
 import {Tuning,KIND} from '../engine/abi.ts';
 import {Mixer} from '../engine/audio/mixer.ts';
 import {Trace,vault} from '../engine/replay/trace.ts';
@@ -55,7 +56,7 @@ class Game{
   tab='Gameplay';
   section='Yard basics';
   category='shell';
-  turn=0.77;
+  portrait?:Portrait;
   lens?:Lens;
   playback?:Playback;
   binding?:Binding;
@@ -264,7 +265,8 @@ class Game{
   }
   display(s:Screen){
     const before=this.screen;
-    if(before==='closet'||before==='photo'||before==='editor'||before==='replay'){
+    if(before==='closet')this.view.avatar.reset();
+    if(before==='photo'||before==='editor'||before==='replay'){
       this.view.compose=undefined;this.lens=undefined;this.playback=undefined;
       if(before==='editor')this.editor.close();
       this.lastBuild=-1;this.view.avatar.reset();
@@ -275,7 +277,7 @@ class Game{
     this.screen=s;this.stateSince=performance.now();
     this.binding=undefined;this.overlay.replaceChildren();
     this.overlay.dataset.screen=s;
-    this.input.enabled=['photo','editor','replay','play'].includes(s);this.input.capture=s==='play';
+    this.input.enabled=['closet','photo','editor','replay','play'].includes(s);this.input.capture=s==='play';
     this.input.clear();this.mixer.pause(s!=='play'&&s!=='replay');
     this.instruments.training=false;
     if(s!=='play'&&document.pointerLockElement)document.exitPointerLock();
@@ -291,8 +293,9 @@ class Game{
     }
     if(s==='closet'){
       this.scratch.yard();this.scratch.spawn({x:0,y:0,z:0});this.scratch.tick({});
-      this.view.echo=undefined;this.view.avatar.reset();this.view.build(this.scratch,0);
-      this.view.compose=(c,r)=>portrait(c,r,this.turn)
+      this.view.avatar.reset();
+      this.portrait??=new Portrait(this.view.renderer);
+      this.portrait.focus('full',true)
     }
     if(s==='editor'){
       if(this.file){this.editor.import(this.file);this.file=undefined}
@@ -367,7 +370,7 @@ class Game{
     if(d.seed!==undefined)this.pending={...this.pending,seed:n>>>0};
     if(d.threshold!==undefined)this.pending={...this.pending,threshold:n};
     if(d.stage!==undefined)this.pending={...this.pending,stage:n};
-    if(d.slot!==undefined&&categories[value]){this.category=value;this.paint()}
+    if(d.slot!==undefined&&categories[value]){this.category=value;this.portrait?.focus(value);this.paint()}
     if(d.lens&&this.lens)Object.assign(this.lens,{[d.lens]:n});
     if(d.filter!==undefined&&this.lens){this.lens.filter=value;canvas.style.filter=filters[value]??'none'}
     if(d.rate!==undefined&&this.playback)this.playback.speed=n;
@@ -451,12 +454,15 @@ class Game{
           const n=Number(value);
           if(categories[this.category]?.options[n]&&cost(this.category,n)<=rank(p))p.dress.items[this.category]=n;
         }else{
+          this.portrait?.focus();
           if(key!=='undress')p.dress.courier=(p.dress.courier+(key==='prev'?-1:1)+cast.length)%cast.length;
           p.dress.items={}
         }
         this.dress();this.store();this.paint();return
       }
-      case 'rotate':this.turn+=Math.PI;return;
+      case 'rotate':this.portrait?.flip();return;
+      case 'fit':this.portrait?.focus();return;
+      case 'zoom':this.portrait?.magnify(value==='in'?0.77:1.3);return;
       case 'ghost-save':{
         const trace=this.run.done&&this.run.options.mode!=='ghost'&&this.run.clean&&!this.run.failure&&!this.run.custom&&!this.run.bonus?this.run.trace:this.lastGhost;
         if(!trace){this.message('Complete an uninterrupted run to save a ghost.');return}
@@ -551,8 +557,7 @@ class Game{
         if(view.finish){view.finish.aperture.value=this.lens.aperture;view.finish.focus.value=this.lens.focus}
         view.frame(this.sim,1,step,run.done&&!run.failure);
       }else if(this.screen==='closet'){
-        this.scratch.runner.time+=step;
-        view.frame(this.scratch,1,step,this.category==='pose')
+        this.portrait?.draw(this.scratch,view.avatar,el('.wardrobe'),input,this.category,step)
       }else if(now-this.lastPaint>64||now-this.stateSince<120){
         this.lastPaint=now;
         view.frame(this.sim,1,Math.min(0.075,Math.max(dt,1/20)),run.done&&!run.failure)

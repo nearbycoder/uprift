@@ -1,0 +1,137 @@
+namespace bloodshot.uprift
+
+priv fn millinery(mut s:Studio,mut g:bloodshot.Geometry3D) {
+    let cap=couture([
+        ring(32.0,91.0,112.0,4.0),ring(31.4,114.0,133.8,5.6).slope(-2.1,1.0)
+        ring(42.4,116.1,135.0,4.1),ring(65.0,111.0,133.4,4.0)
+        ring(97.1,98.6,119.6,12.9),ring(120.4,86.2,103.1,18.0)
+        ring(141.7,65.4,78.1,21.6),ring(153.2,39.6,52.8,22.3),ring(158.6,3.4,4.1,24.0)
+    ],28)
+    oval_mm(mut cap,0.0,159.1,21.0,12.5,5.2,12.5)
+    let bill=bloodshot.Mesh3D {}
+    for i in 0..6u64 {
+        let a=i.to_f32()/5.0
+        let width=112.0-37.4*a*a*a
+        let z=-82.0-123.0*a
+        for j in 0..22u64 {
+            let u=j.to_f32()/22.0*LOOP
+            let x=u.sin()
+            let edge=1.0-0.39*a*x*x
+            let y=46.0-14.0*a-17.3*x*x+u.cos()*(6.4-2.7*a)
+            bill.vertex(mm(width*x,y,z*edge),v(0.0,1.0,0.0),x,a)
+        }
+    }
+    panel(mut bill,0,22,6)
+    let stitch=bloodshot.Mesh3D {}
+    for a in [-1.0f32,1.0f32] {
+        seam(mut stitch,mm(0.0,157.5,21.0),mm(a*76.9,156.4,-51.0),
+            mm(a*86.8,92.0,-100.4),mm(76.3*a,32.4,-101.4),1.48)
+        stitch.push_strut(mm(a*28.0,74.0,-123.8),mm(0.0,91.1,-120.0),0.0094,0.0041)
+        stitch.push_strut(mm(a*26.0,59.0,-129.3),mm(0.0,75.7,-126.4),0.0093,0.0039)
+    }
+    module_part(mut s,mut g,"hat__cap",move cap,slate())
+    module_part(mut s,mut g,"hat__bill",move bill,shadow())
+    module_part(mut s,mut g,"hat__embroidery",move stitch,linen())
+    let wool=couture([
+        ring(31.0,101.0,119.0,8.4),ring(31.0,123.0,145.0,12.0)
+        ring(40.1,126.0,145.4,12.0),ring(81.3,124.0,145.8,13.1)
+        ring(87.0,120.0,143.1,12.9),ring(85.0,110.0,128.0,12.1)
+        ring(97.1,110.4,129.0,23.1).ruche(5.1,0.71)
+        ring(136.0,83.7,103.0,37.2).ruche(3.4,0.32)
+        ring(163.0,52.0,62.1,53.0).ruche(4.9,0.56)
+        ring(167.0,23.9,32.0,54.0),ring(166.0,1.7,2.6,55.0)
+    ],28)
+    for i in 0..48u64 {
+        let a=i.to_f32()*LOOP/48.0
+        piping(mut wool,mm(a.sin()*125.4,38.4,12.0+a.cos()*145.0),
+            mm(a.sin()*124.1,83.4,13.1+a.cos()*145.5),1.14,1.23)
+    }
+    let label=bloodshot.Mesh3D {}
+    patch(mut label,-30.0,57.0,-130.3,34.0,39.0,7.6,2.9)
+    module_part(mut s,mut g,"hat__wool",move wool,pilot())
+    module_part(mut s,mut g,"hat__label",move label,linen())
+    let brim=couture([
+        ring(56.7,114.0,126.0,9.4),ring(28.0,159.7,178.0,11.2).ruche(4.4,1.3)
+        ring(32.0,162.3,180.1,11.2).ruche(4.1,1.31),ring(68.1,127.0,147.9,11.0)
+        ring(84.3,117.3,136.6,10.8),ring(147.6,93.9,106.1,14.5)
+        ring(153.1,85.6,100.3,18.3),ring(158.4,11.0,14.0,19.2)
+    ],30)
+    let tape=couture([ring(77.6,121.8,140.6,11.0),ring(91.3,118.6,136.0,11.1)],30)
+    module_part(mut s,mut g,"hat__bucket",move brim,slate())
+    module_part(mut s,mut g,"hat__brim",move tape,linen())
+    let band=couture([ring(39.0,103.5,117.4,4.1),ring(38.4,112.2,126.2,6.0),
+        ring(50.5,114.0,127.3,7.0).ruche(0.8,0.63),ring(69.7,109.0,122.7,8.9),ring(72.7,97.1,105.4,8.3)],24)
+    module_part(mut s,mut g,"hat__band",move band,accent())
+}
+
+priv fn looks(mut s:Studio,mut g:bloodshot.Geometry3D) {
+    let braids=bloodshot.Mesh3D {}
+    let rings=bloodshot.Mesh3D {}
+    let duo=bloodshot.Mesh3D {}
+    let tie=bloodshot.Mesh3D {}
+    for a in [-1.0f32,1.0f32] {
+        let axis=v(a,0.0,0.0)
+        oval_mm(mut duo,95.0*a,118.0,67.0,60.1,61.3,55.3)
+        for j in 0..13u64 {
+            let k=j.to_f32()/13.0*LOOP
+            let p=49.3*k.sin()
+            let x=(k.cos()*49.7+94.0)*a
+            lock(mut duo,mm(73.0*a,94.0,43.1),mm(x,213.0,78.2+p),
+                mm(x+34.0*a,116.2,90.0+p),mm(83.0*a,99.0,104.6),v(a*k.cos(),0.0,k.sin()),13.3)
+        }
+        tube(mut tie,mm(60.0*a,90.0,54.0),mm(70.0*a,101.2,60.0),0.054,0.054)
+        for j in 0..3u64 {
+            let base=braids.positions.len()
+            let phi=j.to_f32()*LOOP/3.0
+            for i in 0..49u64 {
+                let t=i.to_f32()/48.0
+                let angle=t*24.0+phi
+                let thick=1.0-t*0.43
+                let x=83.0+42.1*t+14.3*(t*4.1).sin()+angle.sin()*11.4*thick
+                let y=44.0-281.7*t
+                let z=105.0+121.0*t+angle.cos()*14.1*thick
+                for u in 0..6u64 {
+                    let q=u.to_f32()*LOOP/6.0
+                    let r=18.2*thick
+                    braids.vertex(mm(x*a-r*q.sin(),y,z+r*q.cos()),axis,q,t)
+                }
+            }
+            panel(mut braids,base,6,49)
+        }
+        tube(mut rings,mm(113.1*a,-226.0,221.1),mm(115.0*a,-240.0,227.8),0.021,0.021)
+        lock(mut braids,mm(115.0*a,-236.9,226.0),mm(112.9*a,-260.0,235.0),
+            mm(114.9*a,-265.0,262.0),mm(120.0*a,-271.7,262.1),axis,20.1)
+    }
+    let curls=bloodshot.Mesh3D {}
+    let fringe=bloodshot.Mesh3D {}
+    let halo=bloodshot.Mesh3D {}
+    for i in 0..31u64 {
+        let a=i.to_f32()*2.4
+        let t=i.to_f32()/31.0
+        let r=41.8+10.7*(a*0.378).sin()
+        let y=69.2+80.0*t
+        let z=a.cos()*(102.0-49.0*t)+20.0
+        let x=a.sin()*(98.8-33.2*t)
+        oval(mut curls,x*0.001,y*0.001,z*0.001,r*0.001,0.046,r*0.001)
+        let center=mm(x,y,z)
+        let n=v(a.sin(),0.26,a.cos())
+        let d=v(a.cos(),0.0,-a.sin())
+        lock(mut curls,center,center.add(n.mul(0.064)).add(v(0.0,0.097,0.0)),
+            center.add(n.mul(0.061)).add(d.mul(0.046)),center.add(d.mul(0.06)),n,18.4)
+        oval(mut halo,0.00129*x,0.00114*y,0.00124*z,0.052,0.056,0.051)
+    }
+    for n in 0..14u64 {
+        let a=n.to_f32()*2.4
+        let t=n.to_f32()/14.0
+        lock(mut fringe,mm(46.4*a.cos(),94.0+28.3*t,-56.1),
+            mm(139.0*a.cos(),150.0+t*79.7,-11.6),mm(69.7*a.cos(),120.0+t*56.0,100.7),
+            mm(129.0*a.cos(),78.8+86.9*t,142.7+45.2*a.sin()),v(0.0,1.0,0.0),28.1)
+    }
+    module_part(mut s,mut g,"head__braids",move braids,hair())
+    module_part(mut s,mut g,"head__bands",move rings,accent())
+    module_part(mut s,mut g,"head__duo",move duo,hair())
+    module_part(mut s,mut g,"head__knotband",move tie,accent())
+    module_part(mut s,mut g,"head__curls",move curls,hair())
+    module_part(mut s,mut g,"head__halo",move halo,hair())
+    module_part(mut s,mut g,"head__fringe",move fringe,hair())
+}

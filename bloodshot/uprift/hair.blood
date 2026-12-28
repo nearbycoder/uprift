@@ -1,0 +1,100 @@
+namespace bloodshot.uprift
+// Scalp curves begin behind the neck and rise at the temple. A combed ridge
+// winds around the crown, collecting the strands at the ribbon.
+priv fn scalp(angle:f32, h:f32, offset:f32) -> bloodshot.V3 {
+    let root = -0.167-0.594*angle.cos()+0.072*(angle*3.0+0.49).sin()
+    let u = angle+h*(0.34+0.26*angle.sin())+0.055*(8.0*h+3.0*angle).sin()
+    let phi = root+(1.568-root)*h
+    let ridge = 1.4*(u*20.0-h*10.0).sin()+0.82*(13.0*u+4.0*h).sin()
+    let z = u.cos()
+    let f = if z < 0.0 { z*(1.0+0.49*(1.0+z)) } else { z }
+    mm((97.14+ridge+offset)*u.sin()*phi.cos(),9.0+(135.6+offset)*phi.sin(),
+        6.8+(119.0+ridge+offset)*f*phi.cos()+h*h*32.0)
+}
+
+priv fn comb(mut s:Studio, mut g:bloodshot.Geometry3D, root:bloodshot.Transform3D) {
+    let crown=bloodshot.Mesh3D {}
+    let band=bloodshot.Mesh3D {}
+    let n=80u64
+    let rows=15u64
+    for i in 0..rows {
+        let t = if i==0 { 0.004f32 } else { (i-1).to_f32()/(rows-2).to_f32() }
+        for j in 0..n {
+            let u = j.to_f32()/n.to_f32()
+            let pt = scalp(u*LOOP,t,if i==0 { -15.4 } else { 0.0 })
+            crown.vertex(pt,v(0.0,0.0,1.0),u,t)
+        }
+    }
+    panel(mut crown,0,n,rows)
+    let streaks=bloodshot.Mesh3D {}
+    for j in 0..26u64 {
+        let a = j.to_f32()*LOOP/26.0
+        let shift = 0.032*(a*5.7).sin()
+        let p0=scalp(a,shift,1.25)
+        let p1=scalp(a,0.15+shift,13.7)
+        let p2=scalp(a,0.47+shift,17.2)
+        let p3=scalp(a,0.874+shift,1.1)
+        let normal = v(a.sin(),0.023,a.cos())
+        sweep(mut crown,p0,p1,p2,p3,normal,0.77,9.7,0.1,0.31,6,9)
+        if j%3!=0 {
+            sweep(mut streaks,p0,p1,p2,p3,normal,0.1,1.77,0.1,1.94,5,9)
+        }
+    }
+    for a in [-1.0f32,1.0f32] {
+        let normal=v(a,0.0,-0.19)
+        lock(mut crown,mm(a*65.0,84.0,-57.0),mm(a*82.0,55.0,-84.0),
+            mm(a*91.0,30.0,-39.0),mm(a*74.0,-29.0,-66.0),normal,11.6)
+        lock(mut crown,mm(a*73.0,64.0,-48.0),mm(a*79.0,31.0,-87.0),
+            mm(a*89.2,6.0,-47.0),mm(a*91.0,-42.0,-56.0),normal,8.9)
+        lock(mut crown,mm(a*62.0,22.0,62.0),mm(a*96.0,-21.0,55.0),
+            mm(a*51.0,-61.0,96.0),mm(a*64.0,-88.0,87.0),normal,13.8)
+        lock(mut crown,mm(a*69.0,19.0,56.0),mm(a*95.0,-38.0,52.0),
+            mm(a*55.0,-53.0,86.0),mm(a*87.0,-68.2,89.0),normal,10.7)
+        for j in 0..4u64 {
+            let k = j.to_f32()
+            lock(mut crown,mm(a*(42.0+k*7.0),0.0,80.0),mm(a*(30.0+k*9.0),-36.0,114.0),
+                mm(a*(1.0+k*13.0),-61.0,89.0),mm(a*(-21.0+k*22.0),-72.0-5.5*(k*2.5).sin(),88.0),v(0.0,0.0,1.0),14.0)
+        }
+    }
+    // The bangs sweep from the off-centre part and clear the eyes.
+    let front=v(0.0,0.0,-1.0)
+    lock(mut crown,mm(-18.0,106.0,-44.0),mm(-32.0,86.0,-135.0),
+        mm(37.0,79.0,-102.0),mm(49.0,19.0,-99.0),front,25.0)
+    lock(mut crown,mm(-22.0,99.0,-59.0),mm(-7.0,57.0,-117.0),
+        mm(69.0,79.0,-99.0),mm(67.0,5.0,-86.0),front,19.7)
+    lock(mut crown,mm(-19.0,69.0,-96.0),mm(-19.0,52.0,-115.0),
+        mm(0.0,55.0,-109.0),mm(3.0,26.0,-114.0),front,10.6)
+    lock(mut crown,mm(-15.0,105.0,-53.0),mm(-73.0,81.0,-81.0),
+        mm(-59.0,47.0,-108.0),mm(-95.0,1.8,-57.0),front,19.3)
+    lock(mut crown,mm(-22.0,94.0,-67.0),mm(-27.0,51.0,-124.0),
+        mm(-79.0,52.0,-89.0),mm(-50.0,6.0,-101.0),front,15.8)
+    sweep(mut streaks,mm(-38.0,80.0,-95.0),mm(-50.0,55.0,-105.0),mm(-73.0,53.0,-82.0),
+        mm(-59.0,16.0,-107.0),front,0.22,1.46,0.18,0.53,5,8)
+    part(mut s,mut g,"head__hair",move crown,hair(),root)
+    part(mut s,mut g,"head__strand",move streaks,rgb(59,55,67),root)
+    let tail = bloodshot.Mesh3D {}
+    let flecks = bloodshot.Mesh3D {}
+    let up = v(0.0,0.68,0.73)
+    for j in 0..19u64 {
+        let phi=j.to_f32()*2.4
+        let k = (j%3).to_f32()
+        let x = phi.cos()
+        let y = phi.sin()
+        let from=mm(x*25.0,113.0+y*18.0,78.0-y*17.0)
+        let arch=mm(x*56.0-6.8,122.0+y*28.0,132.0-y*29.0)
+        let belly=mm(x*75.0-22.0,172.0+y*64.0,158.0-y*36.0)
+        let tip=mm(x*(90.0+14.0*k)-38.0,195.0+y*(69.0+8.0*k)-19.0*k,244.0-17.0*k-y*36.0)
+        let axis=v(x*0.84,y*0.65,-y*0.65)
+        sweep(mut tail,from,arch,belly,tip,axis,16.0,24.8-k,0.22,0.64,8,10)
+        if j%2==0 {
+            sweep(mut flecks,from,arch.add(axis.mul(0.015)),belly.add(axis.mul(0.027)),tip,axis,0.2,1.8,0.13,0.61,5,10)
+        }
+    }
+    part(mut s,mut g,"head__knot",move tail,hair(),root)
+    part(mut s,mut g,"head__locks",move flecks,rgb(69,57,71),root)
+    let tie = bloodshot.Mesh3D {}
+    tube(mut tie,mm(0.0,112.0,79.0),mm(-1.0,132.0,108.0),0.059,0.062)
+    tube(mut tie,mm(0.0,121.0,93.0),mm(-4.0,137.0,107.0),0.063,0.061)
+    oval_mm(mut tie,-53.0,117.0,104.0,19.8,17.0,21.0)
+    part(mut s,mut g,"head__tie",move tie,shell(),root)
+}

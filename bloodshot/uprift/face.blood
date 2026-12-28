@@ -1,0 +1,143 @@
+/// Head sculpt. The top lip of each eye, iris and lash share a curved
+/// surface, allowing the lids to close without iris geometry poking out.
+namespace bloodshot.uprift
+priv fn sockets(x:f32,y:f32) -> f32 {
+    let arch = peak((x.abs()-36.0)/24.0)*peak((y-0.5)/18.0)
+    let cheek = peak((x.abs()-44.0)/27.0)*peak((y+26.0)/23.0)
+    let nose = (9.2+10.8*peak((y+34.0)/7.4))*peak(x/(5.9+3.9*peak((y+34.0)/9.3)))
+        *eased((y+47.0)/12.0)*eased((27.0-y)/45.0)
+    let edge = peak((x.abs()-9.7)/4.7)*peak((y+36.0)/5.1)*4.9
+    let mouth = peak(x/24.0)*(3.9*peak((y+57.0)/4.5)+3.6*peak((y+63.0)/5.3))
+    nose+cheek*3.9+mouth+edge-arch*5.7
+}
+priv fn face() -> bloodshot.Mesh3D {
+    let m = bloodshot.Mesh3D {}
+    let profile = [
+        ring(-108.0,1.1,2.0,-66.0),ring(-107.0,13.0,14.0,-66.0),ring(-102.0,24.0,22.0,-65.0)
+        ring(-96.0,33.0,29.0,-60.0),ring(-90.0,39.0,42.0,-48.0),ring(-78.0,50.0,57.0,-33.0)
+        ring(-70.0,58.0,63.0,-29.5),ring(-66.0,61.5,65.7,-28.0),ring(-63.0,64.0,67.1,-27.0)
+        ring(-60.0,65.5,69.0,-25.0),ring(-57.4,67.1,71.0,-23.8),ring(-54.0,68.2,73.0,-22.0)
+        ring(-49.0,70.8,78.0,-17.8),ring(-44.0,73.5,83.0,-13.3),ring(-41.0,74.9,85.0,-11.9)
+        ring(-38.0,76.4,87.0,-10.0),ring(-35.0,77.8,89.0,-8.0),ring(-32.0,78.6,91.0,-6.0)
+        ring(-28.0,80.0,93.0,-4.0),ring(-21.0,82.4,96.0,-1.0),ring(-15.0,83.6,98.5,1.0)
+        ring(-8.0,84.9,100.0,3.0),ring(0.0,85.3,101.0,4.0),ring(8.0,85.7,102.6,5.0)
+        ring(16.0,85.9,103.6,5.0),ring(24.0,86.7,104.2,5.0),ring(35.0,87.8,104.0,5.0)
+        ring(54.0,87.1,99.5,5.0),ring(74.0,82.3,89.0,5.0),ring(93.0,72.2,71.3,5.0)
+        ring(113.0,52.6,49.0,4.0),ring(124.0,29.0,28.0,4.0),ring(129.0,1.2,1.0,4.0)
+    ]
+    let n=88u64
+    for row in profile {
+        for j in 0..n {
+            let u = j.to_f32()/n.to_f32()
+            let angle = (u*LOOP+(u*LOOP).sin()*0.516)
+            let z = angle.cos()
+            let x = angle.sin()*row.w
+            let flat = 0.455*eased((row.y+101.0)/53.0)*eased((79.0-row.y)/47.0)
+            let depth = if z < 0.0 {
+                row.z+row.d*z*(1.0+flat*(1.0+z))-sockets(x,row.y)*(-z)
+            } else { row.z+row.d*z }
+            m.vertex(mm(x,row.y,depth),v(1.0,0.0,0.0),u,(row.y+110.0)/242.0)
+        }
+    }
+    panel(mut m,0,n,profile.len)
+    m
+}
+
+priv fn eye_z(x:f32,y:f32) -> f32 {
+    -99.72+0.00485*(x*x-1200.0)+0.0053*sq(x-34.0)+0.024*sq(y-0.141*(x-34.0))
+}
+priv fn eye_point(side:f32,x:f32,y:f32,z:f32) -> bloodshot.V3 {
+    mm(side*x,y,eye_z(x,y)+z)
+}
+priv fn eye_surface(mut mesh:bloodshot.Mesh3D,side:f32,layer:u64) {
+    let base = mesh.positions.len()
+    let rows = 9u64
+    let cols = 20u64
+    for i in 0..rows {
+        let h = i.to_f32()/(rows-1).to_f32()
+        for j in 0..cols {
+            let k = j.to_f32()/(cols-1).to_f32()
+            let u = (k*2.0-1.0)*side
+            let size = if layer==0 { 19.5f32 } else if layer==1 { 9.4f32 } else if layer==2 { 7.9f32 } else { 4.3f32 }
+            let x = u*size+if layer==0 { 35.4 } else { 33.2 }
+            let organic = if layer==0 { 0.82+u*0.176 } else { 1.0 }
+            let radius = if layer==0 { 10.3f32 } else { size*1.13 }
+            let y = (h*2.0-1.0)*sqr(1.00001-u*u)*radius*organic+(x-34.0)*0.141+if layer==0 { -1.8 } else { -0.5 }
+            let kx = (x-35.4)/19.5
+            let bound = sqr(positive(1.0-kx*kx))*10.3*(0.82+kx*0.176)
+            let middle = -1.8+0.141*(x-34.0)
+            if y < middle-bound { y = middle-bound }
+            if y > middle+bound { y = middle+bound }
+            let normal = v((x*0.0097+0.0106*(x-34.0))*side,y*0.046,-1.0).unit()
+            mesh.vertex(eye_point(side,x,y,-0.37*layer.to_f32()),normal,k,h)
+            if i>0 && j>0 {
+                let q = base+i*cols+j
+                mesh.triangle(q-cols-1,q-1,q)
+                mesh.triangle(q-cols-1,q,q-cols)
+            }
+        }
+    }
+}
+priv fn expression(mut s:Studio, mut g:bloodshot.Geometry3D, root:bloodshot.Transform3D) {
+    let white = bloodshot.Mesh3D {}
+    let dark = bloodshot.Mesh3D {}
+    let iris = bloodshot.Mesh3D {}
+    let glint = bloodshot.Mesh3D {}
+    let brow = bloodshot.Mesh3D {}
+    let lip = bloodshot.Mesh3D {}
+    let shade = bloodshot.Mesh3D {}
+    let front = v(0.0,0.0,-1.0)
+    for a in [-1.0f32,1.0f32] {
+        eye_surface(mut white,a,0)
+        eye_surface(mut dark,a,1)
+        eye_surface(mut iris,a,2)
+        eye_surface(mut dark,a,3)
+        let x = 33.2-a*3.6
+        oval_mm(mut glint,a*x,3.13,eye_z(x,3.13)-1.26,2.17,2.43,1.23)
+        oval_mm(mut glint,a*(33.2+a*3.86),-5.5,eye_z(33.2+a*3.86,-5.5)-0.94,0.9,0.89,0.67)
+        // Tapered, slightly upswept top lash.
+        sweep(mut dark,eye_point(a,15.7,-4.1,-0.5),eye_point(a,24.1,10.4,-2.2),
+            eye_point(a,45.3,11.9,-4.2),eye_point(a,55.4,1.7,-2.3),front,0.42,2.21,1.35,0.63,7,12)
+        sweep(mut dark,eye_point(a,42.0,6.1,-1.49),eye_point(a,48.0,6.7,-2.6),
+            eye_point(a,54.1,3.21,-1.4),mm(a*59.0,6.74,-87.4),front,1.5,1.85,0.1,0.77,6,9)
+        sweep(mut dark,eye_point(a,40.5,-9.1,-0.25),eye_point(a,48.0,-7.9,-1.04),
+            eye_point(a,53.3,-4.1,-0.8),eye_point(a,55.0,2.5,-1.02),front,0.15,0.72,1.0,0.8,5,10)
+        sweep(mut brow,mm(a*14.4,15.8,-98.27),mm(a*34.0,18.23,-97.88),
+            mm(a*47.87,32.42,-93.76),mm(a*63.12,19.4,-80.7),front,2.51,3.81,0.24,0.57,7,11)
+        sweep(mut shade,mm(a*4.3,-39.0,-107.75),mm(a*7.2,-36.9,-108.71),
+            mm(a*9.03,-37.49,-108.35),mm(a*11.24,-39.39,-104.2),front,0.33,1.02,0.18,0.53,6,8)
+        sweep(mut lip,mm(0.0,-60.18,-99.12),mm(a*6.71,-59.66,-99.56),
+            mm(a*14.0,-59.98,-97.5),mm(a*22.86,-57.17,-93.14),front,0.89,1.27,0.19,0.68,6,10)
+    }
+    part(mut s,mut g,"head__whites",move white,rgb(248,241,224),root)
+    part(mut s,mut g,"head__lashes",move dark,rgb(27,19,32),root)
+    part(mut s,mut g,"head__iris",move iris,rgb(115,62,29),root)
+    part(mut s,mut g,"head__spark",move glint,rgb(255,255,249),root)
+    part(mut s,mut g,"head__brows",move brow,rgb(47,26,32),root)
+    part(mut s,mut g,"head__lips",move lip,rgb(102,34,35),root)
+    part(mut s,mut g,"head__nostril",move shade,rgb(113,42,39),root)
+}
+
+priv fn earphones(mut s:Studio, mut g:bloodshot.Geometry3D, root:bloodshot.Transform3D) {
+    let cuff = bloodshot.Mesh3D {}
+    let speaker = bloodshot.Mesh3D {}
+    let porcelain = bloodshot.Mesh3D {}
+    let detail = bloodshot.Mesh3D {}
+    for a in [-1.0f32,1.0f32] {
+        tube(mut cuff,mm(a*83.0,-3.0,2.0),mm(a*106.0,-3.0,2.0),0.043,0.049)
+        tube(mut cuff,mm(a*105.0,-3.0,2.0),mm(a*119.0,-3.0,2.0),0.049,0.046)
+        tube(mut porcelain,mm(a*119.0,-3.0,2.0),mm(a*125.0,-3.0,2.0),0.046,0.04)
+        tube(mut speaker,mm(a*125.0,-3.0,2.0),mm(a*131.0,-3.0,2.0),0.04,0.034)
+        tube(mut porcelain,mm(a*131.0,-3.0,2.0),mm(a*132.0,-3.0,2.0),0.022,0.021)
+        patch(mut detail,a*130.0,-30.0,2.0,4.5,4.1,10.7,1.3)
+        for j in 0..3u64 {
+            patch(mut cuff,a*132.4,-3.0,-6.0+j.to_f32()*7.8,1.62,if j==1 {19.7} else {11.4},2.2,0.7)
+        }
+        sweep(mut cuff,mm(101.0*a,20.0,6.4),mm(95.0*a,84.0,31.0),
+            mm(a*103.0,66.0,-21.0),mm(a*46.0,100.0,-14.0),v(a,0.0,0.0),8.0,10.1,6.1,0.44,7,14)
+    }
+    part(mut s,mut g,"head__cuff",move cuff,shadow(),root)
+    part(mut s,mut g,"head__lens",move speaker,rgb(39,151,179),root)
+    part(mut s,mut g,"head__phones",move porcelain,linen(),root)
+    part(mut s,mut g,"head__led",move detail,accent(),root)
+}

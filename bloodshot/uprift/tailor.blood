@@ -1,0 +1,112 @@
+/// Pattern cutting for the courier. Control points and cross sections use mm.
+/// An entire strip shares normals along the circumferential seam. The two
+/// tangents follow the folds, including the uneven gathered hems.
+namespace bloodshot.uprift
+priv const LOOP: f32 = 6.283185307f32
+priv fn mm(x: f32,y: f32,z: f32) -> bloodshot.V3 { v(x*0.001,y*0.001,z*0.001) }
+priv fn sq(x: f32) -> f32 { x*x }
+priv fn sqr(x: f32) -> f32 { std.f32.sqrt(x) }
+priv fn positive(x: f32) -> f32 { if x > 0.0 { x } else { 0.0 } }
+priv fn plateau(x: f32) -> f32 { if x >= 1.0 { 1.0 } else { positive(x) } }
+priv fn eased(x: f32) -> f32 { let a = plateau(x); a*a*(3.0-2.0*a) }
+priv fn peak(x: f32) -> f32 { 1.0/(1.0+x*x) }
+
+priv fn panel(mut mesh: bloodshot.Mesh3D, base: u64, n: u64, count: u64) {
+    for i in 0..count {
+        let row = base+i*n
+        let last = if i > 0 { row-n } else { row }
+        let next = if i+1 < count { row+n } else { row }
+        for j in 0..n {
+            let left = (j+n-1)%n
+            let right = (j+1)%n
+            let u = mesh.positions[row+right].sub(mesh.positions[row+left])
+            let a = mesh.positions[row+j].sub(mesh.positions[last+j]).unit()
+            let b = mesh.positions[next+j].sub(mesh.positions[row+j]).unit()
+            let c = u.cross(a.add(b)).unit()
+            mesh.normals[row+j] = if c.length() > 0.6 { c } else { v(0.0,1.0,0.0) }
+            if i+1 < count {
+                mesh.triangle(row+j,row+right,next+j)
+                mesh.triangle(next+j,row+right,next+right)
+            }
+        }
+    }
+}
+
+@derive(Copy)
+pub struct Fold {
+    y:f32, w:f32, d:f32, z:f32 = 0.0, x:f32 = 0.0
+    slant:f32 = 0.0, pitch:f32 = 0.0, ripple:f32 = 0.0, twist:f32 = 0.0
+}
+priv fn ring(y:f32, w:f32, d:f32, z:f32) -> Fold { Fold { y,w,d,z } }
+pub fn Fold.shift(a: Fold,x:f32) -> Fold { Fold { x, ..a } }
+pub fn Fold.slope(a: Fold,slant:f32,pitch:f32) -> Fold { Fold { slant,pitch, ..a } }
+pub fn Fold.ruche(a: Fold,ripple:f32,twist:f32) -> Fold { Fold { ripple,twist, ..a } }
+priv fn folds(mut m:bloodshot.Mesh3D, sections: Vec<Fold>, n:u64) {
+    let base = m.positions.len()
+    for i in 0..sections.len() {
+        let row = sections[i]
+        for j in 0..n {
+            let u = j.to_f32()/n.to_f32()
+            let a = u*LOOP
+            let x = a.sin()
+            let z = a.cos()
+            let phi = a+row.twist
+            let f = row.ripple
+            let wrinkle = f*((5.0*phi+0.6).sin()*0.52+(3.0*phi-1.3).sin()*0.41
+                +(7.0*phi+0.4).cos()*0.22-(8.0*phi-1.41).sin()*0.18)
+            let y = row.y+row.slant*x+row.pitch*z+f*(3.0*phi+0.33).cos()*0.49
+            let p = mm(row.x+x*(row.w+wrinkle),y,row.z+z*(row.d+wrinkle))
+            m.vertex(p,v(x,0.0,z),u,i.to_f32()/sections.len().to_f32())
+        }
+    }
+    panel(mut m,base,n,sections.len())
+}
+priv fn couture(sections:Vec<Fold>,n:u64) -> bloodshot.Mesh3D {
+    let m = bloodshot.Mesh3D {}
+    folds(mut m,sections,n)
+    m
+}
+priv fn oval_mm(mut m:bloodshot.Mesh3D,x:f32,y:f32,z:f32,w:f32,h:f32,d:f32) {
+    m.push_mesh(bloodshot.Mesh3D.sphere(1.0,1),at(x*0.001,y*0.001,z*0.001).scaled(w*0.001,h*0.001,d*0.001))
+}
+priv fn patch(mut m:bloodshot.Mesh3D,x:f32,y:f32,z:f32,w:f32,h:f32,d:f32,r:f32) {
+    box3(mut m,x*0.001,y*0.001,z*0.001,w*0.001,h*0.001,d*0.001,r*0.001)
+}
+priv fn piping(mut m:bloodshot.Mesh3D,a:bloodshot.V3,b:bloodshot.V3,r:f32,k:f32) {
+    m.push_tube(a,b,bloodshot.TubeOptions {r0:r*0.001,r1:k*0.001,segments:8,cap:true})
+}
+priv fn curve3(a:bloodshot.V3,b:bloodshot.V3,c:bloodshot.V3,d:bloodshot.V3,t:f32) -> bloodshot.V3 {
+    let s = 1.0-t
+    a.mul(s*s*s).add(b.mul(3.0*t*s*s)).add(c.mul(3.0*t*t*s)).add(d.mul(t*t*t))
+}
+/// Sweep a tapered oval along a cubic. Parallel transport keeps the minor
+/// axis stable through a turn, even when the curve crosses a vertical tangent.
+priv fn sweep(mut m:bloodshot.Mesh3D, a:bloodshot.V3,b:bloodshot.V3,c:bloodshot.V3,d:bloodshot.V3,
+            normal:bloodshot.V3, start:f32,wide:f32,end:f32,thickness:f32,n:u64,steps:u64) {
+    let base = m.positions.len()
+    let across = normal
+    for i in 0..(steps+1) {
+        let t = i.to_f32()/steps.to_f32()
+        let here = curve3(a,b,c,d,t)
+        let along = curve3(a,b,c,d,t+0.001).sub(curve3(a,b,c,d,t-0.001)).unit()
+        if along.cross(across).length() < 0.002 {
+            across = if along.y.abs() > 0.92 { v(1.0,0.0,0.0) } else { v(0.0,1.0,0.0) }
+        }
+        let along_side = along.cross(across).unit()
+        across = along_side.cross(along).unit()
+        let w = 0.001*(start*(1.0-t)+end*t+(wide-0.5*(start+end))*4.0*t*(1.0-t))
+        for j in 0..n {
+            let u = j.to_f32()/n.to_f32()
+            let angle = u*LOOP
+            let vertex = here.add(along_side.mul(angle.sin()*w)).add(across.mul(angle.cos()*w*thickness))
+            m.vertex(vertex,across,u,t)
+        }
+    }
+    panel(mut m,base,n,steps+1)
+}
+priv fn seam(mut m:bloodshot.Mesh3D,a:bloodshot.V3,b:bloodshot.V3,c:bloodshot.V3,d:bloodshot.V3,r:f32) {
+    sweep(mut m,a,b,c,d,v(0.0,0.0,1.0),r,r,r,1.0,6,8)
+}
+priv fn lock(mut m:bloodshot.Mesh3D,a:bloodshot.V3,b:bloodshot.V3,c:bloodshot.V3,d:bloodshot.V3,normal:bloodshot.V3,w:f32) {
+    sweep(mut m,a,b,c,d,normal,w*0.85,w,0.12,0.51,8,8)
+}
