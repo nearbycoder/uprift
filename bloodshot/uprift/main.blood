@@ -1,0 +1,75 @@
+/// UPRIFT · Wind test. A courier checks the rig before leaving the signal yard.
+namespace bloodshot.uprift
+
+priv struct Part {
+    name: str, id: bloodshot.MeshId, color: bloodshot.V3, mount: bloodshot.Transform3D
+}
+pub struct Studio { priv parts: Vec<Part> = [] }
+
+priv fn v(x: f32, y: f32, z: f32) -> bloodshot.V3 { bloodshot.v3(x,y,z) }
+priv fn at(x: f32, y: f32, z: f32) -> bloodshot.Transform3D { bloodshot.Transform3D.at(v(x,y,z)) }
+priv fn rgb(r: u8, g: u8, b: u8) -> bloodshot.V3 { bloodshot.V3.srgb(r,g,b) }
+priv fn part(mut s: Studio, mut g: bloodshot.Geometry3D, name: str, move mesh: bloodshot.Mesh3D, c: bloodshot.V3, xf: bloodshot.Transform3D) {
+    let id = g.add(move mesh)
+    s.parts.push(Part { name: name.clone(), id, color: c, mount: xf })
+}
+
+priv fn box3(mut m: bloodshot.Mesh3D, x: f32, y: f32, z: f32, w: f32, h: f32, d: f32, r: f32) {
+    if r > 0.0 { m.push_beveled_box(v(w,h,d),r,1,at(x,y,z)) }
+    else { m.push_box_xform(v(w,h,d),at(x,y,z),1.0) }
+}
+priv fn oval(mut m: bloodshot.Mesh3D, x: f32, y: f32, z: f32, w: f32, h: f32, d: f32) {
+    m.push_mesh(bloodshot.Mesh3D.sphere(1.0,0),at(x,y,z).scaled(w,h,d))
+}
+priv fn tube(mut m: bloodshot.Mesh3D, a: bloodshot.V3, b: bloodshot.V3, r: f32, end: f32) {
+    m.push_tube(a,b,bloodshot.TubeOptions { r0:r, r1:end, segments:12, cap:true })
+}
+priv fn p(r: f32, h: f32) -> bloodshot.Profile3D { bloodshot.profile3d(r,h) }
+priv fn turned(path: Vec<bloodshot.Profile3D>, depth: f32) -> bloodshot.Mesh3D {
+    let m = bloodshot.Mesh3D {}
+    m.push_mesh(bloodshot.Mesh3D.lathe_profile(path,bloodshot.LatheOptions { segments:16, crease_deg:47.0 }),at(0.0,0.0,0.0).scaled(1.0,1.0,depth))
+    m
+}
+
+impl bloodshot.Painter for Studio {
+    fn draw(s: Studio, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut view_root: ui.View<bloodshot.PreviewMsg>) {
+        view_root.stack("Departure", ui.Box { w:ui.Sizing.Fill,h:ui.Sizing.Fill }) { mut _v =>
+            let t = bloodshot.secs(sample.t_ns)
+            let angle = t*1.57
+            let aim = v(0.0,0.95,0.0)
+            let eye = v(3.18*angle.sin(),1.24+0.18*angle.sin(),3.18*angle.cos())
+            let lens = bloodshot.Camera3D.photograph(eye,aim,3.18,0.024,0.036,5.6)
+            stage.scene3d.begin(lens,bloodshot.Trace3D {
+                spp:8,bounces:4,exposure:1.22,environment:v(0.54,0.72,0.92),sample_key:.Some(75)
+            })
+            for piece in s.parts {
+                stage.scene3d.instance(piece.id,piece.mount,bloodshot.Material3D {
+                    albedo:piece.color,roughness:0.68
+                })
+                stage.scene3d.set_instance_name(piece.name)
+            }
+        }
+    }
+}
+
+priv fn film() -> bloodshot.Scene<Studio> fails { bloodshot.Error } {
+    let bank = bloodshot.Geometry3D {}
+    let studio = Studio {}
+    courier(mut studio,mut bank)
+    kit(mut studio,mut bank)
+    let seq = bloodshot.Seq.new()
+    let _ = seq.beat("Signal")
+    seq.seek(bloodshot.ms(4000))
+    bloodshot.Scene<Studio> {
+        title:"UPRIFT / Wind test", duration_ns:bloodshot.ms(4000), rig:move studio,geometry:move bank
+        spec:bloodshot.CanvasSpec.hd1080p60(),tl:seq.compile_timeline()?,audio:[]
+    }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        try { bloodshot.run_cli(film()?) } catch {
+            e => { std.sys.Stdio.eprintln(e.detail); 1u8 }
+        }
+    }
+}

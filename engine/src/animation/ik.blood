@@ -1,0 +1,53 @@
+namespace uprift
+
+// Law of cosines in the plane spanned by the reach and pole vectors.
+// Clamp the target (not the bone scale). The knee cannot stretch to follow
+// a hand placing a fraction too far from the athlete's centre of mass.
+pub fn solve(mut limb: Limb) {
+    let x = limb.x-limb.sx
+    let y = limb.y-limb.sy
+    let z = limb.z-limb.sz
+    let n = hi(0.000001,(x*x+y*y+z*z).sqrt())
+    let dx = x/n
+    let dy = y/n
+    let dz = z/n
+    let d = limit(n,(limb.a-limb.b).abs()+0.004,limb.a+limb.b-0.001)
+    let t = (limb.a*limb.a-limb.b*limb.b+d*d)/(2.0*d)
+    let height = hi(0.0,limb.a*limb.a-t*t).sqrt()
+    let dot = dx*limb.pole_x+dy*limb.pole_y+dz*limb.pole_z
+    let px = limb.pole_x-dx*dot
+    let py = limb.pole_y-dy*dot
+    let pz = limb.pole_z-dz*dot
+    if px*px+py*py+pz*pz < 0.000001 {
+        if dx.abs() < 0.95 {
+            px = 1.0-dx*dx
+            py = -dx*dy
+            pz = -dx*dz
+        } else {
+            px = -dy*dx
+            py = 1.0-dy*dy
+            pz = -dy*dz
+        }
+    }
+    let scale = height/hi(0.00001,(px*px+py*py+pz*pz).sqrt())
+    limb.jx = limb.sx+dx*t+px*scale
+    limb.jy = limb.sy+dy*t+py*scale
+    limb.jz = limb.sz+dz*t+pz*scale
+    limb.x = limb.sx+dx*d
+    limb.y = limb.sy+dy*d
+    limb.z = limb.sz+dz*d
+}
+
+@export("up_ik")
+pub fn inverse(mut chain: [Limb]) {
+    for limb in mut chain { solve(mut limb) }
+}
+
+test "two rigid bone lengths survive an unreachable target" {
+    let limb = Limb { x:1.0,y:2.0,z:0.3,a:0.4,b:0.33,pole_z:-1.0 }
+    solve(mut limb)
+    let d = len(len(limb.jx,limb.jy),limb.jz)
+    let e = len(len(limb.x-limb.jx,limb.y-limb.jy),limb.z-limb.jz)
+    assert (d-0.4).abs()<0.00001
+    assert (e-0.33).abs()<0.00001
+}

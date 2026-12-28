@@ -198,3 +198,20 @@ pub struct Runner {
     takeoff: f64 = 0.0, prior: f64 = 0.0, locked: f64 = 0.0, lean: f64 = 0.0
     stride: f64 = 0.0, side: f64 = 1.0, vault_top: f64 = 0.0
 }
+
+@repr(C) @derive(Copy)
+pub struct Posture {
+    pelvis: f64 = 0.913, pitch: f64 = 0.0, roll: f64 = 0.0, twist: f64 = 0.0
+    flip: f64 = 0.0, spin: f64 = 0.0, cart: f64 = 0.0, bob: f64 = 0.0
+    neck: f64 = 0.0, look: f64 = 0.0, fold: f64 = 0.0
+}
+
+@repr(C) @derive(Copy)
+pub struct Limb {
+    x: f64 = 0.0, y: f64 = 0.0, z: f64 = 0.0
+    pitch: f64 = 0.0, yaw: f64 = 0.0, roll: f64 = 0.0
+    pole_x: f64 = 0.0, pole_y: f64 = 0.0, pole_z: f64 = 0.0
+    sx: f64 = 0.0, sy: f64 = 0.0, sz: f64 = 0.0
+    jx: f64 = 0.0, jy: f64 = 0.0, jz: f64 = 0.0
+    a: f64 = 0.0, b: f64 = 0.0
+}

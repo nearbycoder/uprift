@@ -1,0 +1,72 @@
+// Offline volume integration for the equirectangular cloud bank. Red carries
+// opacity, green carries single-scattering illumination, blue carries cirrus.
+namespace sky
+
+priv fn sat(x: f64) -> f64 { if x > 1.0 { 1.0 } else if x < 0.0 { 0.0 } else { x } }
+priv fn ease(x: f64) -> f64 { x*x*(3.0-2.0*x) }
+priv fn lerp(a: f64, b: f64, t: f64) -> f64 { a+(b-a)*t }
+
+@overflow(wrap)
+priv fn lattice(x: u32, y: u32, z: u32) -> f64 {
+    let t = x*245120327 + y*67108219 + z*8171387
+    t = (t ^ (t >> 13))*1274126177
+    t = t ^ (t >> 16)
+    (t & 65535).to_f64()/65535.0
+}
+
+priv fn cell(x: f64, y: f64, z: f64) -> f64 {
+    let a = (x.floor()+2048.0).to_u32()
+    let b = (y.floor()+2048.0).to_u32()
+    let c = (z.floor()+2048.0).to_u32()
+    let u = ease(x-x.floor())
+    let v = ease(y-y.floor())
+    let w = ease(z-z.floor())
+    let p = lerp(lattice(a,b,c),lattice(a+1,b,c),u)
+    let q = lerp(lattice(a,b+1,c),lattice(a+1,b+1,c),u)
+    let r = lerp(lattice(a,b,c+1),lattice(a+1,b,c+1),u)
+    let s = lerp(lattice(a,b+1,c+1),lattice(a+1,b+1,c+1),u)
+    lerp(lerp(p,q,v),lerp(r,s,v),w)
+}
+priv fn mass(x: f64, y: f64, z: f64) -> f64 {
+    let shape = cell(x*0.42,y*0.43,z*0.42)*0.69 + cell(x*0.927+11.0,y*0.92,z*0.92)*0.31
+    let blanket = 0.73 - (y-1.52).abs()*0.285 + (shape-0.5)*1.46
+    if blanket < 0.57 { return 0.0 }
+    let lump = cell(x*2.13,y*2.13,z*2.13)*0.236 + cell(x*4.96,y*4.96,z*4.96)*0.106
+    let fleck = cell(x*10.4,y*10.4,z*10.4)*0.051+cell(x*23.3,y*23.3,z*23.3)*0.028
+    sat((blanket+lump+fleck-1.031)*3.8)
+}
+@export("sky_scan")
+pub fn scan(mut buf: [u8], start: u32, width: u32, height: u32) {
+    let w = width.to_u64()
+    for k in 0..(buf.len()/3) {
+        let a = ((k%w).to_f64()+0.5)*6.28318530718/width.to_f64()
+        let b = ((start.to_f64()+(k/w).to_f64()+0.5)/height.to_f64()-0.5)*3.14159265359
+        let dx = -a.cos()*b.cos()
+        let dz = a.sin()*b.cos()
+        let dy = b.sin().abs()+0.024
+        let below = b > 0.0
+        let opacity: f64 = 0.0
+        let light: f64 = 0.0
+        let depth = 0.43/dy
+        let step = 0.055+(1.0-dy)*0.074
+        for _ in 0..159u64 {
+            if depth>21.0 || depth*dy>4.67 || opacity > 0.997 { break }
+            let x = dx*depth + if below { 37.0 } else { 5.24 }
+            let z = dz*depth
+            let y = dy*depth
+            let fog = mass(x,y,z)
+            if fog>0.0002 {
+                let shadow = mass(x+0.19,y+0.256,z-0.134)
+                let shine = sat(0.72+(fog-shadow)*0.51+(y-1.55)*0.21)
+                let a0 = (1.0-opacity)*sat(fog*step*4.86)
+                opacity += a0
+                light += (shine*0.95+0.05)*a0
+            }
+            depth += step
+        }
+        let veil = cell(dx*7.1,dy*18.0,dz*9.0)*0.69+cell(dx*14.1,dy*39.0,dz*16.0)*0.31
+        buf[k*3] = (sat(opacity)*255.0).to_u8()
+        buf[k*3+1] = (sat(if opacity>0.001 { light/opacity } else { 1.0 })*255.0).to_u8()
+        buf[k*3+2] = (sat((veil-0.42)*2.6)*255.0).to_u8()
+    }
+}

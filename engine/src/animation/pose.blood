@@ -1,0 +1,217 @@
+namespace uprift
+
+// FK drives the torso. Targets below are in local runner space and are
+// blended before the final IK pass, so the joints keep their true lengths.
+priv fn posture(r: Runner, drive: f64, phase: f64, t: f64) -> Posture {
+    let breathe = (r.time*2.87).sin()
+    let landing = hi(0.0,1.0-r.land_time*5.3)
+    let impact = landing*lo(1.0,r.impact*0.086)
+    let low = r.duck
+    let pose = Posture {
+        pelvis:0.907-0.283*low-0.13*impact+breathe*0.006+(phase*phase-0.5)*0.073*drive
+        pitch:-0.044-0.339*drive-0.43*low-0.24*impact
+        twist:phase*0.29*drive,roll:-0.073*phase*drive-0.24*r.lean-0.28*r.balance
+        neck:0.07*drive,look:0.028*breathe
+    }
+    if r.mode == STATE_AIR {
+        pose.pitch = -0.22-limit(r.vy*0.018,-0.18,0.16)
+        pose.pelvis = 0.884-0.16*low
+        if r.trick == MOVE_DIVE { pose.flip = -1.03; pose.pitch = -0.25 }
+        else if r.trick > 0.0 {
+            let a = r.trick_t
+            let k = ease(a)*TAU
+            pose.fold = (a*TAU*0.5).sin()
+            pose.pitch -= 0.41*pose.fold
+            if r.trick == MOVE_BACKFLIP { pose.flip = k }
+            if r.trick == MOVE_FRONT_FLIP { pose.flip = -k }
+            if r.trick == MOVE_TWIST { pose.spin = k*r.side; pose.flip = -k }
+            if r.trick == MOVE_SIDE_FLIP { pose.cart = -k*r.side }
+        }
+    } else if r.mode == STATE_SLIDE {
+        pose.pelvis = 0.196
+        pose.pitch = 0.64
+        pose.twist = 0.4
+        pose.roll = if r.action == MOVE_POWER_SLIDE { -0.84 } else { -0.35 }
+    } else if r.mode == STATE_ROLL {
+        pose.fold = (t*TAU*0.5).sin()
+        pose.flip = -ease(t)*TAU
+        pose.pelvis = 0.43+0.195*(1.0-pose.fold)
+        pose.pitch = -0.91
+        pose.cart = pose.fold*if r.action == MOVE_SHOULDER_ROLL { -0.89 } else { -0.29 }
+        pose.neck = -0.44
+    } else if r.mode == STATE_STUMBLE {
+        let hit = 1.0-ease(t)
+        pose.pelvis = 0.86-hit*0.58
+        pose.pitch = -1.31*hit
+        pose.roll = (r.age*22.0).sin()*0.32*hit
+        pose.cart = limit((r.impact-16.0)*0.033,0.0,0.89)*hit
+        pose.neck = -0.3*hit
+    } else if r.mode == STATE_VAULT {
+        let q = (t*TAU*0.5).sin()
+        let dash = r.action == MOVE_DASH_VAULT
+        let side = r.action == MOVE_SIDE_VAULT || r.action == MOVE_LAZY_VAULT || r.action == MOVE_RAIL_VAULT
+        pose.pelvis = 0.89-q*0.454
+        pose.pitch = if dash { 0.58*q } else { -0.25-q*0.8 }
+        pose.roll = if side { r.side*0.92*q } else { 0.11*q }
+        pose.twist = if side { r.side*0.79*q } else { 0.0 }
+        pose.neck = q*0.45
+        pose.fold = q
+        if r.action == MOVE_REVERSE_VAULT { pose.spin = TAU*ease(t) }
+        if r.action == MOVE_DIVE_VAULT { pose.pitch -= 0.24*q }
+    } else if r.mode == STATE_MANTLE {
+        let a = (t*TAU*0.5).sin()
+        pose.pitch = -0.21-0.92*a
+        pose.pelvis = 0.85-a*0.36
+        pose.neck = a*0.61
+    } else if r.mode == STATE_WALL {
+        pose.pitch = if r.carry == 2.0 { -0.14 } else { -0.42 }
+        pose.roll = if r.carry == 1.0 { -r.side*0.52 } else { 0.0 }
+        pose.twist = r.side*0.24
+    } else if r.mode == STATE_HANG || r.mode == STATE_CLIMB {
+        pose.pitch = -0.09
+        pose.pelvis = if r.mode == STATE_HANG { 0.74 } else { 0.86 }
+        pose.twist = phase*0.12
+        pose.neck = 0.17
+    } else if r.mode == STATE_SWING {
+        pose.flip = r.theta*0.8
+        pose.pitch = -0.12
+        pose.pelvis = 0.789
+        pose.neck = 0.05
+    }
+    pose
+}
+
+priv fn targets(mut arm: Limb, mut leg: Limb, r: Runner, h: Posture, s: f64, drive: f64, t: f64) {
+    let cycle = r.stride + if s > 0.0 { TAU*0.5 } else { 0.0 }
+    let stride = cycle.sin()
+    let swing = cycle.cos()
+    let low = r.duck
+    let brisk = ease((r.speed-1.6)/5.0)
+    let foot_z = -stride*drive*(0.36+0.14*brisk)
+    let foot_y = hi(0.0,swing)*drive*(0.155+0.27*brisk)*(1.0-0.42*stride)
+    leg = Limb { a:0.432,b:0.409,x:s*(0.115+low*0.053),y:0.10+foot_y,z:foot_z+0.056*low
+        pitch:hi(0.0,swing)*drive*(-0.735+0.57*stride),yaw:-0.083*s
+        pole_x:s*(0.12+0.57*low),pole_y:0.03,pole_z:-1.0 }
+    arm = Limb { a:0.301,b:0.269,x:s*(0.264+drive*0.061)
+        y:h.pelvis-0.109 + drive*(0.235-stride*0.14),z:-0.055+drive*(stride*0.44-0.18)-low*0.24
+        pitch:drive*0.68,pole_x:s*0.481,pole_y:-0.8,pole_z:1.0 }
+    if r.mode == STATE_GROUND && (r.action == MOVE_BALANCE || r.balance.abs() > 0.18) {
+        arm.x = s*0.762
+        arm.y = 1.32+0.18*r.balance*s
+        arm.z = -0.084
+        arm.roll = s*1.28
+    }
+    if r.mode == STATE_GROUND && r.action == MOVE_SIDESTEP {
+        leg.x += stride*0.22
+        leg.z *= 0.28
+        arm.x *= 1.3
+    }
+    if r.mode == STATE_AIR {
+        let time = ease(r.age*4.7)
+        let split = s*(1.0-0.41*time)
+        let falling = ease((-r.vy-5.0)/8.0)
+        let stretch = hi(r.reach,if r.trick == MOVE_DIVE { 1.0 } else { 0.0 })
+        leg.z = mix(0.08+split*0.42,0.135,falling)
+        leg.y = mix(0.31+0.156*split+0.19*low,0.135,falling)
+        leg.x = s*(0.144+0.107*falling)
+        leg.pitch = -0.63-0.42*split
+        arm.x = s*mix(0.478+0.251*falling,0.214,stretch)
+        arm.y = mix(1.167-split*0.345+0.23*falling,1.642,stretch)
+        arm.z = mix(-0.09-split*0.37,-0.604,stretch)
+        arm.pitch = 0.49+1.51*stretch
+        if r.trick == MOVE_DIVE {
+            leg.z = 0.247
+            leg.y = 0.116
+            arm.y = 1.76
+            arm.z = -0.49
+        }
+    }
+    if h.fold > 0.0 && r.mode != STATE_VAULT {
+        leg.z = mix(leg.z,-0.085,h.fold)
+        leg.y = mix(leg.y,h.pelvis-0.276,h.fold)
+        leg.pitch = -0.77
+        arm.x = mix(arm.x,0.221*s,h.fold)
+        arm.y = mix(arm.y,h.pelvis-0.047,h.fold)
+        arm.z = mix(arm.z,-0.394,h.fold)
+    }
+    if r.mode == STATE_ROLL {
+        leg.y = h.pelvis-0.274
+        leg.z = -0.023
+        arm.y = h.pelvis+0.041
+        arm.z = -0.405
+    } else if r.mode == STATE_SLIDE {
+        leg.x = 0.169*s
+        leg.y = 0.10
+        leg.z = if s > 0.0 { -0.808 } else { -0.46 }
+        leg.pitch = 0.63
+        arm.x = s*0.499
+        arm.y = if s > 0.0 { 0.126 } else { 0.59 }
+        arm.z = if s > 0.0 { 0.454 } else { -0.187 }
+    } else if r.mode == STATE_STUMBLE {
+        let hit = 1.0-ease(t)
+        arm.y = mix(arm.y,0.102,hit)
+        arm.z = mix(arm.z,-0.623,hit)
+        arm.x += (t*10.0).sin()*hit*s*0.17
+        leg.z = mix(leg.z,0.44+0.118*s,hit)
+        leg.pitch = -0.88*hit
+    } else if r.mode == STATE_HANG || r.mode == STATE_CLIMB {
+        let moving = r.mode == STATE_CLIMB
+        arm.x = 0.195*s
+        arm.y = if moving { 1.554+stride*0.289 } else { 1.507 }
+        arm.z = -0.361
+        arm.pitch = 2.68
+        arm.pole_z = 1.37
+        leg.z = -0.225
+        leg.y = if moving { 0.362-stride*0.229 } else { 0.28+s*0.149 }
+        leg.pole_x = s*1.32
+        leg.pitch = 0.49
+    } else if r.mode == STATE_SWING {
+        arm.x = s*0.145
+        arm.y = 1.741
+        arm.z = -0.023
+        arm.pitch = 3.0
+        leg.y = 0.24+s*0.073
+        leg.z = -0.32*r.theta+0.127*s
+        leg.pitch = -0.34
+    } else if r.mode == STATE_WALL {
+        let hand = r.carry != 1.0 || s*r.side < 0.0
+        arm.x = if hand && r.carry == 1.0 { 0.31*s } else { 0.271*s }
+        arm.y = 1.484+stride*0.284
+        arm.z = if hand { -0.386 } else { -0.049-0.301*stride }
+        arm.pitch = if hand { 2.42 } else { 0.27 }
+        leg.y = 0.38-stride*0.24
+        leg.z = -0.132+stride*0.197
+    } else if r.mode == STATE_VAULT || r.mode == STATE_MANTLE {
+        let vault = r.mode == STATE_VAULT
+        let side = r.action == MOVE_LAZY_VAULT || r.action == MOVE_SIDE_VAULT
+        let dash = r.action == MOVE_DASH_VAULT
+        let place = limit(r.vault_top-r.y+0.066,0.073,1.62)
+        let q = (t*TAU*0.5).sin()
+        let wave = if r.action == MOVE_DOUBLE_KONG { (t*TAU*2.0).sin()*0.255 } else { 0.0 }
+        arm.x = s*0.248
+        arm.y = if side && s*r.side > 0.0 { 1.234 } else { place }
+        arm.z = if vault { mix(-0.698,0.474,t)+wave } else { -0.47+ease(t)*0.56 }
+        arm.pitch = 0.81
+        arm.pole_y = if vault { 0.32 } else { -0.37 }
+        leg.z = if vault { mix(0.46,-0.36,t)-q*if dash { 0.65 } else { 0.13 } }
+            else { if s > 0.0 { -0.21 } else { 0.142 } }
+        leg.y = 0.12+q*(if s > 0.0 { 0.39 } else { 0.259 })
+        leg.x += if side { q*r.side*0.627 } else { 0.0 }
+        leg.pitch = -q*0.91
+    }
+}
+
+@export("up_pose")
+pub fn pose(r: Runner, mut out: Posture, mut limbs: [Limb]) {
+    if limbs.len() < 4 { return }
+    let drive = limit(r.speed/6.8,0.0,1.0)
+    let t = limit(r.age/hi(r.duration,0.001),0.0,1.0)
+    out = posture(r,drive,r.stride.sin(),t)
+    for k in 0..2u64 {
+        let arm = Limb {}
+        let leg = Limb {}
+        targets(mut arm,mut leg,r,out,if k == 0 { -1.0 } else { 1.0 },drive,t)
+        limbs[k] = arm
+        limbs[k+2] = leg
+    }
+}

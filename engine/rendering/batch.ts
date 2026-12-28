@@ -1,0 +1,196 @@
+import * as T from 'three/webgpu';
+import {printKit} from './decals.ts';
+import type {Library, Palette} from './library.ts';
+import {KIND,type Body} from '../abi.ts';
+
+export const v=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
+export function random(seed:number) {
+  let n=seed>>>0;
+  return ()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296};
+}
+
+const tmp=new T.Object3D();
+const quat=new T.Quaternion(),aim=new T.Vector3(),axis=v(0,1,0);
+const unit=new T.Matrix4();
+const origin=new T.Vector3(),size=new T.Vector3();
+export function transform(b:Body,mat:T.Matrix4){
+  const c=b.cos_y,s=b.sin_y;
+  mat.set(c,0,s,b.x,b.slope_x,1,b.slope_z,b.y,-s,0,c,b.z,0,0,0,1);
+  if(b.off)mat.elements[13]=-1e6;
+  return mat;
+}
+
+type Instance={local:T.Matrix4, root?:Body, shade:T.Color};
+type Bin={geometry:T.BufferGeometry,material:T.Material,items:Instance[],mesh?:T.InstancedMesh};
+type Driver={mesh:T.InstancedMesh,index:number,body:Body,local:T.Matrix4};
+
+function texture(width:number,height:number,draw:(ctx:CanvasRenderingContext2D)=>void){
+  const canvas=document.createElement('canvas'); canvas.width=width;canvas.height=height;
+  const context=canvas.getContext('2d')!;draw(context);
+  const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;
+  tex.anisotropy=4;tex.wrapS=T.RepeatWrapping;tex.wrapT=T.RepeatWrapping;
+  return tex;
+}
+
+function materialMap(){
+  const noise=random(2722);
+  return texture(512,512,ctx=>{
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,512,512);
+    for(let j=0;j<13500;j++){
+      ctx.fillStyle='rgba(42,48,57,'+(noise()*0.105)+')';
+      ctx.fillRect(noise()*512,noise()*512,noise()*3,noise()*3);
+    }
+    for(let j=0;j<4;j++){
+      const x=j*128;
+      ctx.fillStyle='rgba(14,18,24,0.13)';
+      ctx.fillRect(x,0,1.6,512);ctx.fillRect(0,x,512,1.6);
+      ctx.fillStyle='rgba(63,61,72,0.37)';
+      for(let k=0;k<4;k++)for(const i of [5,123])ctx.fillRect(x+i,k*128+5,2,2);
+    }
+    for(let j=0;j<4;j++){
+      ctx.save(); ctx.translate(256,256);ctx.rotate(j*Math.PI/2);ctx.translate(-256,-256);
+      const g=ctx.createLinearGradient(0,0,0,35);
+      g.addColorStop(0,'rgba(62,62,62,0.19)');g.addColorStop(1,'rgba(62,62,62,0)');
+      ctx.fillStyle=g;ctx.fillRect(0,0,512,35);ctx.restore();
+    }
+  })
+}
+
+function facadeMap(variation:number) {
+  return texture(512,1024,ctx=>{
+    const rand=random(variation+77);
+    ctx.fillStyle='#e6e5df';ctx.fillRect(0,0,512,1024);
+    const count=variation?9:6;
+    for(let j=0;j<18;j++) {
+      const h=1024/18, y=j*h;
+      ctx.fillStyle='#b9b9bc';ctx.fillRect(0,y,512,4);
+      ctx.fillStyle='#f7f7fa';ctx.fillRect(0,y+4,512,2);
+      for(let k=0;k<count;k++){
+        const gap=variation?6:14;
+        const w=512/count;
+        const x=k*w+gap/2;
+        ctx.fillStyle=['#577484','#5c7282','#758993','#7897a5','#93a5a8','#abc4ca','#526675','#f4ddab'][Math.floor(rand()*7.24)];
+        ctx.fillRect(x,y+11,w-gap,h-21);
+        ctx.fillStyle='#354c61';ctx.fillRect(x,y+10,w-gap,5);
+        ctx.fillStyle='rgba(34,48,62,.35)';ctx.fillRect(x,y+13,3,h-21);
+        ctx.fillStyle='#b5bcc6';ctx.fillRect(x+(w-gap)*0.45,y+13,2,h-21);
+        if(!variation&&rand()>0.74){ctx.fillStyle='#e6e5df';ctx.fillRect(x+5,y+27,18,18);}
+      }
+    }
+  })
+}
+
+function marks(){
+  return texture(256,256,ctx=>{
+    ctx.clearRect(0,0,256,256);ctx.fillStyle='white';
+    for(const y of [26,124]){
+      ctx.beginPath();
+      ctx.moveTo(30,y+62);ctx.lineTo(128,y);ctx.lineTo(226,y+62);
+      ctx.lineTo(226,y+109);ctx.lineTo(128,y+49);ctx.lineTo(30,y+109);
+      ctx.closePath();ctx.fill();
+    }
+  })
+}
+
+export class Surfaces {
+  library:Library;
+  materials=new Map<string,T.Material>();
+  geometries=new Map<string,T.BufferGeometry>();
+  constructor(library:Library){
+    this.library=library;
+    const geo=this.geometries;
+    geo.set('box',new T.BoxGeometry());geo.set('bar',new T.CylinderGeometry(1,1,1,10));
+    geo.set('plane',new T.PlaneGeometry(1,1));geo.set('ring',new T.TorusGeometry(1,0.057,6,42));
+    geo.set('ball',new T.IcosahedronGeometry(1,0));
+    const mats=this.materials;
+    printKit(mats);
+    mats.set('basic',new T.MeshLambertMaterial());
+    mats.set('deck',new T.MeshLambertMaterial({map:materialMap()}));
+    mats.set('flat',new T.MeshBasicMaterial());
+    mats.set('paint',new T.MeshLambertMaterial({vertexColors:true}));
+    mats.set('mark',new T.MeshBasicMaterial({map:marks(),alphaTest:0.48}));
+    for(let j=0;j<2;j++)mats.set('facade'+j,new T.MeshLambertMaterial({map:facadeMap(j)}));
+    mats.set('glass',new T.MeshLambertMaterial({transparent:true,opacity:0.58,depthWrite:false}));
+  }
+  geo(name:string,palette:Palette={}){
+    const key=name+JSON.stringify(palette);
+    if(this.geometries.has(name))return name;
+    if(!this.geometries.has(key))this.geometries.set(key,this.library.paint(name,palette));
+    return key;
+  }
+  dispose(){
+    for(const g of this.geometries.values())g.dispose();
+    for(const m of this.materials.values()){(m as T.MeshLambertMaterial).map?.dispose();m.dispose()}
+  }
+}
+
+export class Batch {
+  root=new T.Group();
+  bins=new Map<string,Bin>();
+  driven:Driver[]=[];
+  surfaces:Surfaces;
+  cast:boolean;
+  current?:Body;
+  constructor(surfaces:Surfaces,cast=true){this.surfaces=surfaces;this.cast=cast}
+  add(name:string,material:string,color:string,matrix:T.Matrix4){
+    const id=name+'|'+material;
+    if(!this.bins.has(id))this.bins.set(id,{geometry:this.surfaces.geometries.get(name)!,material:this.surfaces.materials.get(material)!,items:[]});
+    const bin=this.bins.get(id)!;
+    const local=matrix.clone();
+    const root=this.current;
+    if(root&&!root.motion)local.premultiply(transform(root,unit));
+    bin.items.push({local,shade:new T.Color(color),root:root?.motion ? root : undefined});
+  }
+  shape(name:string,mat:string,c:string,x:number,y:number,z:number,w=1,h=1,d=1,yaw=0,pitch=0,roll=0){
+    tmp.position.set(x,y,z);tmp.rotation.set(pitch,yaw,roll,'YXZ');tmp.scale.set(w,h,d);tmp.updateMatrix();
+    this.add(name,mat,c,tmp.matrix);
+  }
+  model(name:string,x:number,y:number,z:number,w=1,h=1,d=1,yaw=0,palette:Palette={}){
+    this.shape(this.surfaces.geo(name,palette),'paint','#ffffff',x,y,z,w,h,d,yaw);
+  }
+  box(c:string,x:number,y:number,z:number,w:number,h:number,d:number,yaw=0,mat='basic'){
+    this.shape('box',mat,c,x,y,z,w,h,d,yaw);
+  }
+  tube(c:string,a:T.Vector3,b:T.Vector3,r:number,mat='basic'){
+    const length=aim.subVectors(b,a).length();
+    if(length<1e-5)return;
+    quat.setFromUnitVectors(axis,aim.normalize());
+    origin.lerpVectors(a,b,0.5);size.set(r,length,r);
+    this.add('bar',mat,c,new T.Matrix4().compose(origin,quat,size));
+  }
+  arrow(x:number,y:number,z:number,size:number,yaw=0,c='#fbff83'){
+    this.shape('plane','mark',c,x,y,z,size,size,1,yaw,-Math.PI/2);
+  }
+  seal(){
+    for(const bin of this.bins.values()){
+      const mesh=bin.mesh=new T.InstancedMesh(bin.geometry,bin.material,bin.items.length);
+      mesh.castShadow=this.cast&&bin.material.type!=='MeshBasicMaterial';
+      mesh.receiveShadow=this.cast;
+      bin.items.forEach(({local,shade,root},index)=>{
+        mesh.setMatrixAt(index,local);
+        mesh.setColorAt(index,shade);
+        if(root){
+          mesh.frustumCulled=false;
+          this.driven.push({mesh,index,body:root,local});
+        }
+      });
+      this.root.add(mesh);
+      bin.items.length=0;
+    }
+    this.update();
+    return this.root;
+  }
+  update(){
+    for(const t of this.driven) {
+      t.mesh.setMatrixAt(t.index,transform(t.body,unit).multiply(t.local));
+      t.mesh.instanceMatrix.needsUpdate=true;
+    }
+  }
+  dispose(){
+    this.root.removeFromParent();
+    for(const bin of this.bins.values())bin.mesh?.dispose();
+    this.bins.clear();this.driven.length=0;
+  }
+}
+
+export function isSolid(b:Body){return !b.off && (b.kind<KIND.BAR||b.kind>KIND.PIPE)&&b.kind!==KIND.FAN}

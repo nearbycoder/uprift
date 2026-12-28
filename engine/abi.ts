@@ -310,3 +310,37 @@ export const Runner = {
   "vault_top": 0
 };
 export type Runner = typeof Runner;
+export const Posture = {
+  "pelvis": 0.913,
+  "pitch": 0,
+  "roll": 0,
+  "twist": 0,
+  "flip": 0,
+  "spin": 0,
+  "cart": 0,
+  "bob": 0,
+  "neck": 0,
+  "look": 0,
+  "fold": 0
+};
+export type Posture = typeof Posture;
+export const Limb = {
+  "x": 0,
+  "y": 0,
+  "z": 0,
+  "pitch": 0,
+  "yaw": 0,
+  "roll": 0,
+  "pole_x": 0,
+  "pole_y": 0,
+  "pole_z": 0,
+  "sx": 0,
+  "sy": 0,
+  "sz": 0,
+  "jx": 0,
+  "jy": 0,
+  "jz": 0,
+  "a": 0,
+  "b": 0
+};
+export type Limb = typeof Limb;

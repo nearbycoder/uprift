@@ -1,0 +1,161 @@
+/// Signal Yard. The kit follows a one-metre grid, pivots on the floor or deck surface.
+namespace bloodshot.uprift
+
+priv fn zinc() -> bloodshot.V3 { rgb(138,162,166) }
+priv fn chalk() -> bloodshot.V3 { rgb(227,225,205) }
+priv fn steel() -> bloodshot.V3 { rgb(53,72,87) }
+priv fn pilot() -> bloodshot.V3 { rgb(255,171,33) }
+
+// One root for each module is shared by the turntable and the runtime palette.
+priv fn module_part(mut s: Studio, mut g: bloodshot.Geometry3D, key: str, move mesh: bloodshot.Mesh3D, c: bloodshot.V3) {
+    part(mut s,mut g,key,move mesh,c,at(0.0,-40.0,0.0))
+}
+
+priv fn utility(mut s: Studio, mut g: bloodshot.Geometry3D) {
+    let case = bloodshot.Mesh3D {}
+    box3(mut case,0.0,0.55,0.0,1.8,0.94,1.4,0.061)
+    box3(mut case,0.0,1.044,0.0,1.827,0.079,1.42,0.028)
+    for n in 0..9u64 {
+        box3(mut case,0.0,0.283+n.to_f32()*0.072,0.728,1.043,0.018,0.051,0.0)
+    }
+    module_part(mut s,mut g,"cooler__case",move case,chalk())
+    let vents = bloodshot.Mesh3D {}
+    box3(mut vents,0.0,0.544,0.705,1.12,0.68,0.026,0.0)
+    for a in [-1.0f32,1.0f32] {
+        box3(mut vents,a*0.645,0.07,0.0,0.19,0.14,1.31,0.0)
+        tube(mut vents,v(a*0.429,1.074,0.0),v(a*0.429,1.091,0.0),0.365,0.365)
+        for n in 0..4u64 {
+            let x = a*0.429
+            let y = n.to_f32()*0.088-0.125
+            box3(mut vents,x,1.101,y,0.691,0.011,0.014,0.0)
+        }
+    }
+    module_part(mut s,mut g,"cooler__grille",move vents,steel())
+    let label = bloodshot.Mesh3D {}
+    box3(mut label,0.724,0.721,0.711,0.179,0.18,0.015,0.0)
+    box3(mut label,-0.746,0.45,0.708,0.089,0.667,0.014,0.0)
+    module_part(mut s,mut g,"cooler__warning",move label,shell())
+    let bin = bloodshot.Mesh3D {}
+    box3(mut bin,0.0,0.5,0.0,1.0,0.98,1.0,0.04)
+    for n in 0..6u64 {
+        let x = n.to_f32()*0.14-0.35
+        for a in [-1.0f32,1.0f32] {
+            box3(mut bin,x,0.5,a*0.5,0.056,0.8,0.03,0.0)
+        }
+    }
+    module_part(mut s,mut g,"crate__paint",move bin,shell())
+    let binding = bloodshot.Mesh3D {}
+    for a in [-1.0f32,1.0f32] {
+        box3(mut binding,a*0.359,0.503,0.0,0.046,1.005,1.042,0.0)
+        box3(mut binding,0.0,0.5+a*0.439,0.0,1.03,0.057,1.073,0.0)
+    }
+    module_part(mut s,mut g,"crate__bands",move binding,steel())
+    let marks = bloodshot.Mesh3D {}
+    for a in [-1.0f32,1.0f32] {
+        for n in 0..2u64 {
+            let y = n.to_f32()*0.18+0.312
+            marks.push_strut(v(a*0.178,y,0.523),v(0.0,y+0.15,0.523),0.035,0.014)
+            marks.push_strut(v(a*0.178,y,-0.523),v(0.0,y+0.15,-0.523),0.035,0.014)
+        }
+    }
+    module_part(mut s,mut g,"crate__mark",move marks,linen())
+    let drum = turned([p(0.0,0.0),p(0.377,0.0),p(0.411,0.032),p(0.405,0.93),p(0.363,1.0),p(0.0,1.0)],1.0)
+    module_part(mut s,mut g,"drum__paint",move drum,pilot())
+    let hoops = bloodshot.Mesh3D {}
+    for h in [0.07f32,0.471f32,0.928f32] {
+        tube(mut hoops,v(0.0,h,0.0),v(0.0,h+0.043,0.0),0.422,0.422)
+    }
+    tube(mut hoops,v(0.218,0.996,0.0),v(0.218,1.034,0.0),0.07,0.075)
+    module_part(mut s,mut g,"drum__hoops",move hoops,steel())
+}
+
+priv fn truss(mut s: Studio, mut g: bloodshot.Geometry3D) {
+    let frame = bloodshot.Mesh3D {}
+    let lattice = bloodshot.Mesh3D {}
+    for a in [-1.0f32,1.0f32] {
+        let x = a*0.431
+        for b in [-1.0f32,1.0f32] {
+            box3(mut frame,x,0.43*b-0.5,0.0,0.122,0.116,4.0,0.0)
+        }
+        for j in 0..4u64 {
+            let z = j.to_f32()-2.0
+            let high = if j%2==0 { -0.08f32 } else { -0.92f32 }
+            lattice.push_strut(v(x,high,z),v(x,-1.0-high,z+1.0),0.041,0.043)
+            box3(mut lattice,0.0,-0.83,z,0.86,0.041,0.099,0.0)
+        }
+    }
+    box3(mut frame,0.0,-0.037,0.0,0.83,0.077,4.0,0.0)
+    module_part(mut s,mut g,"truss__paint",move frame,pilot())
+    module_part(mut s,mut g,"truss__brace",move lattice,rgb(207,100,32))
+    let rails = bloodshot.Mesh3D {}
+    for a in [-0.44f32,0.44f32] {
+        tube(mut rails,v(a,0.0,0.0),v(a,-3.0,0.0),0.044,0.044)
+    }
+    for j in 0..9u64 {
+        let y = -j.to_f32()*0.33-0.1
+        tube(mut rails,v(-0.44,y,0.0),v(0.44,y,0.0),0.031,0.031)
+    }
+    module_part(mut s,mut g,"ladder__paint",move rails,pilot())
+    let tower = bloodshot.Mesh3D {}
+    let braces = bloodshot.Mesh3D {}
+    for a in [-0.96f32,0.96f32] {
+        for b in [-0.96f32,0.96f32] {
+            box3(mut tower,a,-1.5,b,0.128,3.0,0.128,0.0)
+        }
+        box3(mut tower,0.0,-0.138,a,1.96,0.137,0.145,0.0)
+        box3(mut tower,a,-0.138,0.0,0.145,0.137,1.96,0.0)
+        braces.push_strut(v(a,-3.0,-0.96),v(a,-0.15,0.96),0.047,0.047)
+        braces.push_strut(v(0.96,-3.0,a),v(-0.96,-0.15,a),0.047,0.047)
+    }
+    module_part(mut s,mut g,"tower__paint",move tower,steel())
+    module_part(mut s,mut g,"tower__brace",move braces,zinc())
+}
+
+priv fn vista(mut s: Studio, mut g: bloodshot.Geometry3D) {
+    let rod = bloodshot.Mesh3D {}
+    let signal = bloodshot.Mesh3D {}
+    box3(mut rod,0.0,0.187,0.0,0.52,0.376,0.53,0.027)
+    tube(mut rod,v(0.0,0.23,0.0),v(0.0,5.5,0.0),0.095,0.035)
+    for k in 0..3u64 {
+        let h = 3.614+k.to_f32()*0.47
+        box3(mut rod,0.0,h,0.0,2.6-k.to_f32()*0.54,0.066,0.064,0.0)
+        box3(mut signal,0.0,h-0.012,0.0,0.207,0.196,0.21,0.0)
+    }
+    tube(mut signal,v(0.0,5.4,0.0),v(0.0,5.7,0.0),0.078,0.075)
+    module_part(mut s,mut g,"aerial__rod",move rod,steel())
+    module_part(mut s,mut g,"aerial__red",move signal,shell())
+    let tank = turned([p(0.0,0.0),p(1.18,0.0),p(1.21,0.11),p(1.21,2.621),p(1.22,2.76),p(0.0,2.762)],1.0)
+    module_part(mut s,mut g,"tank__clad",move tank,rgb(165,93,61))
+    let lid = bloodshot.Mesh3D {}
+    tube(mut lid,v(0.0,2.76,0.0),v(0.0,3.34,0.0),1.36,0.09)
+    for h in [0.12f32,1.11f32,2.55f32] {
+        tube(mut lid,v(0.0,h,0.0),v(0.0,h+0.07,0.0),1.242,1.242)
+    }
+    module_part(mut s,mut g,"tank__roof",move lid,steel())
+    let trunk = bloodshot.Mesh3D {}
+    tube(mut trunk,v(0.0,0.0,0.0),v(0.0,3.3,0.0),0.23,0.11)
+    let leaves = bloodshot.Mesh3D {}
+    let canopy = bloodshot.Mesh3D {}
+    for n in 0..8u64 {
+        let a = n.to_f32()*2.4
+        let b = n.to_f32()*0.25+1.9
+        let end = v(a.sin(),b,a.cos())
+        tube(mut trunk,v(0.0,b-0.94,0.0),end,0.092,0.026)
+        let l = bloodshot.Mesh3D.icosphere(1.0,0)
+        leaves.push_mesh(l,bloodshot.Transform3D.at(end).scaled(0.93,0.91,1.02))
+        canopy.push_mesh(l,bloodshot.Transform3D.at(end.add(v(0.0,0.51,0.0))).scaled(0.915,0.639,0.969))
+    }
+    canopy.push_mesh(bloodshot.Mesh3D.icosphere(1.0,1),at(0.0,4.0,0.0).scaled(1.19,1.05,1.33))
+    module_part(mut s,mut g,"tree__bark",move trunk,rgb(91,63,44))
+    module_part(mut s,mut g,"tree__leaves",move leaves,rgb(27,125,96))
+    module_part(mut s,mut g,"tree__canopy",move canopy,rgb(109,179,87))
+}
+
+priv fn kit(mut s: Studio, mut g: bloodshot.Geometry3D) {
+    let plinth = bloodshot.Mesh3D {}
+    box3(mut plinth,0.0,-0.18,0.0,3.25,0.34,2.45,0.055)
+    part(mut s,mut g,"pod__enamel",move plinth,chalk(),at(0.0,0.0,0.0))
+    utility(mut s,mut g)
+    truss(mut s,mut g)
+    vista(mut s,mut g)
+}

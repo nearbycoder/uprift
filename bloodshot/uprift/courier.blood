@@ -1,0 +1,200 @@
+/// The courier kit is built around joint origins. Front is local -Z. Dimensions in metres.
+namespace bloodshot.uprift
+
+priv fn shell() -> bloodshot.V3 { rgb(255,72,24) }
+priv fn linen() -> bloodshot.V3 { rgb(249,244,217) }
+priv fn slate() -> bloodshot.V3 { rgb(37,43,57) }
+priv fn shadow() -> bloodshot.V3 { rgb(18,24,38) }
+priv fn accent() -> bloodshot.V3 { rgb(212,255,61) }
+priv fn skin() -> bloodshot.V3 { rgb(180,106,77) }
+priv fn hair() -> bloodshot.V3 { rgb(36,27,37) }
+
+priv fn torso(mut s: Studio, mut g: bloodshot.Geometry3D) {
+    let root = at(0.0,0.935,0.0)
+    let jacket = turned([
+        p(0.0,0.015),p(0.16,0.013),p(0.176,0.041),p(0.184,0.063),p(0.174,0.074)
+        p(0.19,0.09),p(0.169,0.161),p(0.208,0.31),p(0.222,0.4),p(0.207,0.446)
+        p(0.148,0.486),p(0.089,0.5),p(0.0,0.5)
+    ],0.673)
+    part(mut s,mut g,"chest__shell",move jacket,shell(),root)
+    let waist = turned([p(0.0,-0.11),p(0.135,-0.109),p(0.182,-0.04),p(0.171,0.039),p(0.0,0.05)],0.684)
+    part(mut s,mut g,"hips__cargo",move waist,slate(),root)
+    let belt = turned([p(0.0,-0.005),p(0.18,-0.005),p(0.178,0.043),p(0.0,0.045)],0.71)
+    box3(mut belt,0.104,-0.017,0.116,0.154,0.099,0.069,0.018)
+    box3(mut belt,-0.14,-0.027,0.095,0.083,0.128,0.056,0.015)
+    part(mut s,mut g,"hips__belt",move belt,shadow(),root)
+    let patches = bloodshot.Mesh3D {}
+    box3(mut patches,0.113,0.0,0.15,0.045,0.019,0.007,0.0)
+    box3(mut patches,0.0,0.021,-0.125,0.074,0.039,0.019,0.006)
+    part(mut s,mut g,"hips__tag",move patches,accent(),root)
+    let neck = bloodshot.Mesh3D {}
+    tube(mut neck,v(0.0,0.45,0.0),v(0.0,0.607,0.0),0.068,0.064)
+    part(mut s,mut g,"chest__skin",move neck,skin(),root)
+    let hoodie = turned([p(0.078,0.429),p(0.16,0.436),p(0.166,0.483),p(0.133,0.537),p(0.093,0.548),p(0.073,0.505)],0.94)
+    oval(mut hoodie,0.0,0.441,0.108,0.168,0.105,0.103)
+    part(mut s,mut g,"chest__hood",move hoodie,rgb(211,40,14),root)
+    let seam = bloodshot.Mesh3D {}
+    seam.push_cable(v(0.0,0.48,-0.147),v(0.0,0.075,-0.13),bloodshot.CableOptions { sag:0.02,radius:0.006,steps:7,segments:7 })
+    for a in [-1.0f32,1.0f32] {
+        seam.push_strut(v(a*0.15,0.42,0.105),v(a*0.13,0.078,0.082),0.029,0.013)
+        seam.push_strut(v(a*0.156,0.463,-0.101),v(a*0.112,0.239,-0.13),0.029,0.013)
+        seam.push_strut(v(a*0.112,0.239,-0.13),v(a*0.145,0.138,-0.085),0.025,0.016)
+        box3(mut seam,a*0.157,0.46,0.0,0.046,0.035,0.22,0.013)
+    }
+    box3(mut seam,0.0,0.294,-0.139,0.224,0.027,0.016,0.003)
+    part(mut s,mut g,"chest__harness",move seam,shadow(),root)
+    let bib = bloodshot.Mesh3D {}
+    for a in [-1.0f32,1.0f32] {
+        box3(mut bib,0.113*a,0.294,-0.152,0.032,0.04,0.011,0.004)
+        bib.push_strut(v(a*0.127,0.053,-0.09),v(a*0.078,0.153,-0.101),0.012,0.006)
+    }
+    part(mut s,mut g,"chest__shirt",move bib,linen(),root)
+    let pack = bloodshot.Mesh3D {}
+    box3(mut pack,0.0,0.23,0.14,0.282,0.342,0.141,0.046)
+    box3(mut pack,0.0,0.196,0.212,0.236,0.225,0.062,0.029)
+    part(mut s,mut g,"chest__pack",move pack,rgb(40,49,62),root)
+    let tabs = bloodshot.Mesh3D {}
+    box3(mut tabs,0.0,0.116,0.243,0.23,0.038,0.023,0.009)
+    box3(mut tabs,0.0,0.307,0.23,0.229,0.027,0.023,0.007)
+    for a in [-1.0f32,1.0f32] {
+        box3(mut tabs,a*0.111,0.203,0.238,0.027,0.179,0.015,0.006)
+        box3(mut tabs,a*0.147,0.22,0.172,0.037,0.233,0.062,0.013)
+    }
+    part(mut s,mut g,"chest__webbing",move tabs,shadow(),root)
+    let flash = bloodshot.Mesh3D {}
+    for a in [-1.0f32,1.0f32] {
+        flash.push_strut(v(a*0.072,0.203,0.247),v(0.0,0.264,0.247),0.013,0.006)
+        flash.push_strut(v(a*0.066,0.158,0.247),v(0.0,0.214,0.247),0.012,0.006)
+    }
+    box3(mut flash,0.077,0.112,0.26,0.023,0.068,0.01,0.0)
+    part(mut s,mut g,"chest__badge",move flash,accent(),root)
+}
+
+priv fn helmet(mut s: Studio, mut g: bloodshot.Geometry3D) {
+    let root = at(0.0,1.593,-0.018)
+    let head = turned([p(0.0,-0.119),p(0.052,-0.115),p(0.091,-0.064),p(0.105,0.012),p(0.1,0.081),p(0.058,0.118),p(0.0,0.125)],1.11)
+    oval(mut head,0.0,-0.042,-0.11,0.018,0.024,0.019)
+    for a in [-1.0f32,1.0f32] { oval(mut head,a*0.101,-0.024,0.003,0.018,0.036,0.025) }
+    part(mut s,mut g,"head__skin",move head,skin(),root)
+    let visor = bloodshot.Mesh3D {}
+    box3(mut visor,0.0,0.016,-0.09,0.218,0.071,0.077,0.024)
+    box3(mut visor,0.0,0.012,0.0,0.23,0.038,0.191,0.017)
+    part(mut s,mut g,"head__visor",move visor,shadow(),root)
+    let lens = bloodshot.Mesh3D {}
+    for a in [-1.0f32,1.0f32] {
+        lens.push_beveled_box(v(0.085,0.046,0.016),0.007,1,at(0.049*a,0.014,-0.128).yaw(-a*0.11))
+        tube(mut lens,v(a*0.116,-0.003,0.005),v(a*0.133,-0.003,0.005),0.04,0.035)
+    }
+    part(mut s,mut g,"head__lens",move lens,rgb(39,169,179),root)
+    let mask = turned([p(0.0,-0.115),p(0.064,-0.118),p(0.097,-0.062),p(0.099,-0.031),p(0.077,-0.024)],1.2)
+    part(mut s,mut g,"head__mask",move mask,rgb(45,49,61),root)
+    let trim = bloodshot.Mesh3D {}
+    trim.push_strut(v(-0.063,0.031,-0.14),v(-0.087,0.001,-0.135),0.004,0.003)
+    for a in [-1.0f32,1.0f32] {
+        tube(mut trim,v(a*0.135,-0.003,0.005),v(a*0.14,-0.003,0.005),0.025,0.023)
+        box3(mut trim,0.036*a,-0.062,-0.113,0.018,0.008,0.009,0.0)
+    }
+    part(mut s,mut g,"head__phones",move trim,linen(),root)
+    let mop = bloodshot.Mesh3D {}
+    oval(mut mop,0.0,0.065,0.014,0.121,0.11,0.132)
+    oval(mut mop,0.0,0.014,0.073,0.106,0.099,0.069)
+    for j in 0..12u64 {
+        let a = j.to_f32()*0.5236
+        let x = a.sin()
+        let z = a.cos()
+        let k = if j%2 == 0 { 0.025f32 } else { 0.0f32 }
+        tube(mut mop,v(x*0.071,0.093,z*0.071),v(x*(0.116+k)+0.015,0.041+k+0.044*z,z*0.151+0.008),0.049,0.003)
+    }
+    part(mut s,mut g,"head__hair",move mop,hair(),root)
+    let knot = bloodshot.Mesh3D {}
+    oval(mut knot,0.0,0.167,0.074,0.083,0.074,0.084)
+    for j in 0..6u64 {
+        let q = j.to_f32()*1.047
+        tube(mut knot,v(0.0,0.166,0.075),v(q.sin()*0.092,0.198+q.cos()*0.04,0.187),0.031,0.002)
+    }
+    part(mut s,mut g,"head__knot",move knot,hair(),root)
+    let tie = bloodshot.Mesh3D {}
+    tube(mut tie,v(0.0,0.145,0.068),v(0.0,0.162,0.077),0.083,0.081)
+    part(mut s,mut g,"head__tie",move tie,shell(),root)
+    let cap = bloodshot.Mesh3D {}
+    oval(mut cap,0.0,0.092,0.018,0.138,0.108,0.145)
+    box3(mut cap,0.0,0.058,-0.144,0.236,0.018,0.132,0.008)
+    part(mut s,mut g,"hat__cap",move cap,slate(),at(0.0,-2.0,0.0))
+}
+
+priv fn arms(mut s: Studio, mut g: bloodshot.Geometry3D, side: f32, label: str) {
+    let shoulder = at(side*0.215,1.358,0.0)
+    let elbow = at(side*0.246,1.065,0.0)
+    let wrist = at(side*0.246,0.805,-0.027)
+    let sleeve = turned([p(0.0,-0.318),p(0.07,-0.3),p(0.077,-0.26),p(0.074,-0.238),p(0.088,-0.218),p(0.084,-0.178),p(0.096,-0.114),p(0.102,-0.072),p(0.09,0.012),p(0.066,0.056),p(0.0,0.076)],1.03)
+    part(mut s,mut g,"arm${label}__shell",move sleeve,shell(),shoulder)
+    let upper = turned([p(0.0,-0.195),p(0.091,-0.188),p(0.095,-0.148),p(0.0,-0.147)],1.06)
+    box3(mut upper,side*0.098,-0.07,0.0,0.009,0.065,0.051,0.0)
+    part(mut s,mut g,"arm${label}__stripes",move upper,linen(),shoulder)
+    let fore = turned([p(0.0,-0.257),p(0.046,-0.261),p(0.062,-0.184),p(0.066,-0.069),p(0.063,0.014),p(0.0,0.047)],1.08)
+    part(mut s,mut g,"fore${label}__shirt",move fore,slate(),elbow)
+    let folded = turned([p(0.0,-0.113),p(0.065,-0.103),p(0.084,-0.059),p(0.077,-0.041),p(0.088,-0.013),p(0.058,0.023),p(0.0,0.032)],1.02)
+    part(mut s,mut g,"fore${label}__shell",move folded,shell(),elbow)
+    let watch = bloodshot.Mesh3D {}
+    tube(mut watch,v(0.0,-0.248,0.0),v(0.0,-0.203,0.0),0.052,0.058)
+    box3(mut watch,side*0.054,-0.224,0.0,0.019,0.042,0.072,0.007)
+    part(mut s,mut g,"fore${label}__trim",move watch,accent(),elbow)
+    let palm = bloodshot.Mesh3D {}
+    box3(mut palm,0.0,-0.044,0.0,0.079,0.124,0.091,0.023)
+    tube(mut palm,v(-side*0.016,-0.042,-0.03),v(-side*0.034,-0.084,-0.065),0.021,0.014)
+    part(mut s,mut g,"hand${label}__gloves",move palm,shadow(),wrist)
+    let fingers = bloodshot.Mesh3D {}
+    for j in 0..4u64 {
+        let z = j.to_f32()*0.02-0.03
+        tube(mut fingers,v(0.0,-0.086,z),v(-side*0.016,-0.143+z.abs()*0.35,z),0.012,0.008)
+    }
+    part(mut s,mut g,"hand${label}__skin",move fingers,skin(),wrist)
+}
+
+priv fn legs(mut s: Studio, mut g: bloodshot.Geometry3D, side: f32, label: str) {
+    let hip = at(side*0.104,0.935,0.0)
+    let knee = at(side*0.112,0.501,-0.012)
+    let ankle = at(side*0.115,0.099,0.0)
+    let pants = turned([p(0.0,-0.48),p(0.063,-0.461),p(0.083,-0.429),p(0.077,-0.383),p(0.091,-0.345),p(0.1,-0.22),p(0.112,-0.122),p(0.104,-0.074),p(0.078,0.001),p(0.0,0.026)],1.21)
+    box3(mut pants,side*0.095,-0.208,0.012,0.052,0.163,0.138,0.019)
+    part(mut s,mut g,"thigh${label}__cargo",move pants,slate(),hip)
+    let straps = bloodshot.Mesh3D {}
+    box3(mut straps,side*0.112,-0.142,0.005,0.035,0.043,0.144,0.007)
+    tube(mut straps,v(0.0,-0.293,0.0),v(0.0,-0.323,0.0),0.111,0.108)
+    box3(mut straps,0.0,-0.426,-0.083,0.119,0.122,0.046,0.022)
+    part(mut s,mut g,"thigh${label}__belt",move straps,shadow(),hip)
+    let gaiter = turned([p(0.0,-0.39),p(0.051,-0.378),p(0.053,-0.315),p(0.066,-0.252),p(0.081,-0.129),p(0.078,-0.087),p(0.073,-0.028),p(0.07,0.008),p(0.043,0.053),p(0.0,0.058)],1.14)
+    part(mut s,mut g,"shin${label}__cargo",move gaiter,slate(),knee)
+    let rib = bloodshot.Mesh3D {}
+    tube(mut rib,v(0.0,-0.387,0.0),v(0.0,-0.281,0.0),0.062,0.071)
+    part(mut s,mut g,"shin${label}__sock",move rib,linen(),knee)
+    let band = bloodshot.Mesh3D {}
+    tube(mut band,v(0.0,-0.341,0.0),v(0.0,-0.323,0.0),0.07,0.071)
+    box3(mut band,side*0.066,-0.164,0.051,0.016,0.109,0.024,0.005)
+    part(mut s,mut g,"shin${label}__trim",move band,shell(),knee)
+    let shoe = bloodshot.Mesh3D {}
+    box3(mut shoe,0.0,-0.02,-0.013,0.149,0.129,0.189,0.039)
+    box3(mut shoe,0.0,-0.042,-0.127,0.152,0.086,0.176,0.035)
+    box3(mut shoe,0.0,-0.072,-0.07,0.165,0.047,0.324,0.02)
+    part(mut s,mut g,"shoe${label}__shoes",move shoe,linen(),ankle)
+    let sole = bloodshot.Mesh3D {}
+    box3(mut sole,0.0,-0.09,-0.068,0.166,0.021,0.313,0.008)
+    box3(mut sole,0.0,0.034,0.067,0.046,0.068,0.036,0.008)
+    for j in 0..3u64 {
+        box3(mut sole,0.0,0.007+j.to_f32()*0.011,-0.134+j.to_f32()*0.025,0.102,0.012,0.012,0.0)
+    }
+    part(mut s,mut g,"shoe${label}__sole",move sole,shadow(),ankle)
+    let stripe = bloodshot.Mesh3D {}
+    stripe.push_strut(v(0.077*side,-0.036,-0.113),v(0.075*side,0.027,0.014),0.013,0.009)
+    box3(mut stripe,0.0,-0.04,0.082,0.128,0.042,0.024,0.009)
+    part(mut s,mut g,"shoe${label}__stripe",move stripe,shell(),ankle)
+}
+
+priv fn courier(mut s: Studio, mut g: bloodshot.Geometry3D) {
+    torso(mut s,mut g)
+    helmet(mut s,mut g)
+    arms(mut s,mut g,-1.0,"L")
+    arms(mut s,mut g,1.0,"R")
+    legs(mut s,mut g,-1.0,"L")
+    legs(mut s,mut g,1.0,"R")
+}

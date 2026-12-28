@@ -29,6 +29,14 @@ pub fn sense(r: Runner, i: Controls, p: Tuning, bodies: [Body]) -> Probe {
         if !b.solid() {
             if r.y > b.y+0.1 || r.y+r.height < b.y-b.h-0.6 { continue }
             let d = b.contact(r.x,r.z)
+            if (b.kind == KIND_LADDER || b.kind == KIND_PIPE) && r.y >= b.y-0.45 { continue }
+            if b.kind == KIND_LADDER {
+                if i.x*d.nx + i.z*d.nz > 0.25 && r.vy > -4.0 { continue }
+                let u = b.local(r.x,r.z)
+                let side = b.rotate(0.0,sign(u.z))
+                let edge = b.rotate(limit(u.x,-b.w*0.45,b.w*0.45),0.0)
+                if !clear_at(bodies,b.x+edge.x+side.x*(0.28+b.d*0.5),r.y,b.z+edge.z+side.z*(0.28+b.d*0.5),1.51,p.radius,b.id) { continue }
+            }
             let hands = r.y + 1.65
             let above = if b.kind == KIND_BAR { (b.y-hands).abs() } else { hi(0.0, b.y-b.h-hands) }
             if b.kind == KIND_BAR && (above > 1.04 || b.y < r.y+0.68) { continue }
@@ -56,7 +64,7 @@ pub fn sense(r: Runner, i: Controls, p: Tuning, bodies: [Body]) -> Probe {
         let intent = hi(approach,facing)
         // Probe through the next fixed step during a fast fall.
         let swept = p.reach + hi(0.0,-r.vy*DT)
-        if y >= 0.32 && y <= swept && k.dist < p.reach_out + look*0.18 && (intent > 0.18 || (fall && i.grip > 0.0)) {
+        if y >= 0.32 && y <= swept && k.dist < p.reach_out + look*0.18 && (intent > 0.48 || (fall && i.grip > 0.0)) {
             let score = k.dist - approach*0.2 + (y-1.48).abs()*0.08
             if score < best_ledge && clear_at(bodies,r.x-k.nx*(k.dist+0.2),k.top,r.z-k.nz*(k.dist+0.2),p.crouch_height,p.radius*0.86,b.id) {
                 q.ledge = b
@@ -65,7 +73,9 @@ pub fn sense(r: Runner, i: Controls, p: Tuning, bodies: [Body]) -> Probe {
         }
         if y > p.step && y < p.vault+0.12 && k.depth < p.vault_width && approach > 0.34 && k.dist < p.radius+0.36+look {
             let score = k.dist + (1.0-approach)*0.2
-            if score < best_vault && clear_at(bodies,r.x-k.nx*(k.dist+0.1),k.top,r.z-k.nz*(k.dist+0.1),p.crouch_height,0.27,b.id) {
+            let travel = (k.dist+0.12)/approach
+            let intercept = b.contact(r.x+forward.x*travel,r.z+forward.z*travel)
+            if intercept.dist < p.radius*0.46 && score < best_vault && clear_at(bodies,r.x-k.nx*(k.dist+0.1),k.top,r.z-k.nz*(k.dist+0.1),p.crouch_height,0.27,b.id) {
                 q.vault = b
                 best_vault = score
             }

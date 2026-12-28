@@ -27,7 +27,7 @@ test('standardized launch envelope, cut jump and braking',async()=>{
 test('running vault to mantle to buffered long jump',async()=>{
   const s=await lab([floor,{x:0,y:1,z:-6,w:3,d:0.7,h:1},{x:0,y:2,z:-15,w:3,d:4,h:2}]);
   const moves=run(s,300,j=>({...sprint,grip:+(j>100),jump:+(j===225),held:+(j>225)}));
-  assert.deepEqual(moves,[MOVE.KONG,MOVE.RUNNING_LAND,MOVE.FAST_MANTLE,MOVE.LONG_JUMP]);
+  assert.deepEqual(moves,[MOVE.SPRINT,MOVE.KONG,MOVE.RUNNING_LAND,MOVE.FAST_MANTLE,MOVE.LONG_JUMP]);
   assert.ok(s.runner.high>3.5&&s.runner.flow>0.3&&s.runner.best_chain>=4);
   run(s,650,{});
   close(s.runner.flow,0);
@@ -140,3 +140,23 @@ test('physics is independent of render rate, replay is bit-stable',async()=>{
   }
   for(const result of outcomes) assert.deepEqual(result,outcomes[0]);
 });
+
+test('Signal Yard can be cleared with continuous inputs from the starting roof',async()=>{
+  const {yardLine}=await import('../game/movement/yard-line.ts');
+  const s=await lab();
+  s.yard();s.spawn({x:0,y:0,z:0});s.tick({});
+  const driver=yardLine(s);
+  const events=new Set<number>();
+  const decks=new Set<number>();
+  for(let tick=0;tick<3000;tick++){
+    const input=driver();
+    if(!input) break;
+    const r=s.tick(input);
+    events.add(r.event);
+    if(r.ground)decks.add(r.ground);
+  }
+  for(const b of s.bodies.filter(b=>b.tag>0))assert.ok(decks.has(b.id),'missed landing '+b.tag);
+  for(const m of [MOVE.SPEED_VAULT,MOVE.FAST_MANTLE,MOVE.BAR_SWING,MOVE.SWING_LAUNCH,MOVE.LADDER,MOVE.BALANCE]) assert.ok(events.has(m));
+  assert.equal(s.byId.get(s.runner.ground)?.kind,KIND.GOAL);
+  assert.equal(s.runner.falls,0);
+})

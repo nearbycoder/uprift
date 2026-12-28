@@ -1,0 +1,84 @@
+namespace uprift
+
+// All colliders use centre X/Z and TOP Y. The render kit follows exactly the
+// same convention. Positive tags are ordered wayfinding marks, never triggers.
+pub fn block(kind: f64, x: f64, y: f64, z: f64, w: f64, h: f64, d: f64) -> Body {
+    Body { kind,x,y,z,w,h,d }
+}
+
+pub fn Body.paint(b: Body, material: f64) -> Body { Body { material, ..b } }
+pub fn Body.line(b: Body, route: f64, tag: f64) -> Body { Body { route,tag, ..b } }
+pub fn Body.turn(b: Body, yaw: f64) -> Body { Body { yaw, ..b } }
+pub fn Body.ride(b: Body, motion: f64, amp: f64, period: f64) -> Body { Body { motion,amp,period, ..b } }
+
+pub fn add(mut bodies: [Body], mut n: u64, item: Body) {
+    if n >= bodies.len() { return }
+    let id = n.to_f64()+1.0
+    bodies[n] = Body { id, ox:item.x,oy:item.y,oz:item.z,angle:item.yaw,cos_y:item.yaw.cos(),sin_y:item.yaw.sin(), ..item }
+    n += 1
+}
+
+/// Signal Yard, a roof loop around an open service court. The inner lane
+/// teaches recovery. The outside switchbacks trade height for wider landings.
+@export("up_yard")
+pub fn yard(mut out: [Body]) -> u32 {
+    let n = 0u64
+    add(mut out,mut n,block(KIND_SAVE,0.0,0.0,-1.7,14.0,12.0,15.4).line(0.0,1.0))
+    add(mut out,mut n,block(KIND_BLOCK,0.0,0.94,-5.52,4.4,0.94,0.79).paint(1.0))
+    add(mut out,mut n,block(KIND_DECK,0.0,0.55,-14.32,6.8,10.0,6.5).line(0.0,2.0))
+    add(mut out,mut n,block(KIND_DECK,0.0,1.51,-22.68,5.5,6.0,5.65).line(0.0,3.0))
+    add(mut out,mut n,block(KIND_WALL,3.44,5.6,-20.06,1.22,14.0,10.36).paint(2.0))
+    add(mut out,mut n,block(KIND_SAVE,0.0,3.52,-30.99,6.72,13.0,6.46).line(0.0,4.0))
+    add(mut out,mut n,block(KIND_RAIL,0.0,4.4,-33.83,6.54,0.88,0.16).paint(3.0))
+    add(mut out,mut n,block(KIND_DECK,7.45,4.31,-30.99,4.5,1.43,4.9).line(0.0,5.0))
+    add(mut out,mut n,block(KIND_BAR,12.29,7.53,-30.99,4.3,0.16,0.16).turn(1.5707963))
+    add(mut out,mut n,block(KIND_DECK,17.55,5.05,-30.99,5.9,8.97,6.0).line(0.0,6.0))
+    add(mut out,mut n,block(KIND_DECK,17.55,8.31,-24.0,5.4,12.0,5.1).line(0.0,7.0))
+    add(mut out,mut n,block(KIND_LADDER,17.55,8.68,-26.66,1.14,4.25,0.12))
+    add(mut out,mut n,block(KIND_BEAM,17.55,8.31,-18.6,0.85,0.52,5.71).paint(3.0).line(0.0,8.0))
+    add(mut out,mut n,block(KIND_SAVE,17.55,8.31,-13.39,5.06,4.65,4.92).line(0.0,9.0))
+    add(mut out,mut n,block(KIND_CRANE,17.55,8.95,-6.82,3.9,0.52,4.02).ride(MOTION_X,1.2,5.4).line(0.0,10.0))
+    add(mut out,mut n,block(KIND_DECK,17.55,10.07,0.0,5.5,11.15,5.6).line(0.0,11.0))
+    add(mut out,mut n,block(KIND_DECK,15.2,11.66,7.33,5.3,2.98,5.8).line(0.0,12.0))
+    add(mut out,mut n,block(KIND_CRANE,10.05,12.31,7.33,2.76,0.68,3.5).ride(MOTION_LIFT,1.25,4.7).line(0.0,13.0))
+    add(mut out,mut n,block(KIND_GOAL,2.7,14.0,7.33,7.0,1.12,6.05).line(0.0,14.0))
+    // Slower route. Broad steps turn onto the water tower terrace.
+    add(mut out,mut n,block(KIND_DECK,-6.39,0.31,-12.51,4.5,11.0,4.34).line(1.0,0.0))
+    add(mut out,mut n,block(KIND_DECK,-9.45,1.13,-17.95,4.5,8.0,4.8).line(1.0,0.0))
+    add(mut out,mut n,block(KIND_RAIL,-9.45,1.97,-18.57,4.45,0.84,0.146).paint(3.0))
+    add(mut out,mut n,block(KIND_DECK,-9.45,1.82,-24.41,4.4,9.0,4.87).line(1.0,0.0))
+    add(mut out,mut n,block(KIND_DECK,-7.36,2.72,-30.29,4.8,9.23,4.98).line(1.0,0.0))
+    add(mut out,mut n,block(KIND_BEAM,-4.82,1.63,-23.55,5.35,0.39,1.2).line(1.0,0.0))
+    add(mut out,mut n,block(KIND_DECK,8.43,4.48,-36.48,5.46,10.74,3.8).line(1.0,0.0))
+    add(mut out,mut n,block(KIND_DECK,15.79,4.83,-36.48,5.4,11.94,3.8).line(1.0,0.0))
+    // Technique bays return to the main circuit.
+    add(mut out,mut n,block(KIND_WALL,-4.66,3.06,-5.51,3.8,1.91,0.64).paint(2.0))
+    add(mut out,mut n,block(KIND_BLOCK,4.49,1.21,-5.46,3.31,1.21,1.69).paint(1.0))
+    add(mut out,mut n,block(KIND_DECK,9.36,1.75,-8.9,3.25,1.2,4.03).line(2.0,0.0))
+    add(mut out,mut n,block(KIND_PIPE,10.97,8.02,-9.6,0.23,7.56,0.23).paint(3.0))
+    add(mut out,mut n,block(KIND_DECK,12.94,7.71,-10.22,3.36,0.81,3.3).line(2.0,0.0))
+    add(mut out,mut n,block(KIND_CRANE,6.6,3.35,-14.8,3.4,0.66,3.4).ride(MOTION_LIFT,3.2,6.6).line(2.0,0.0))
+    add(mut out,mut n,block(KIND_ROPE,10.99,11.23,-17.25,0.12,5.25,0.12))
+    add(mut out,mut n,block(KIND_WALL,7.15,9.9,-22.96,0.75,14.4,7.8).paint(2.0))
+    add(mut out,mut n,block(KIND_BEAM,5.44,5.64,-26.72,1.03,0.5,5.95).paint(3.0).line(2.0,0.0))
+    add(mut out,mut n,block(KIND_DECK,10.35,5.77,-24.97,3.65,5.6,3.57).line(2.0,0.0))
+    add(mut out,mut n,block(KIND_BLOCK,-5.37,1.11,1.51,1.86,1.11,1.43).paint(4.0))
+    add(mut out,mut n,block(KIND_BLOCK,5.37,1.11,2.65,1.86,1.11,1.43).paint(4.0))
+    add(mut out,mut n,block(KIND_DRUM,-2.74,1.55,-16.0,0.823,1.0,0.823).paint(3.0))
+    add(mut out,mut n,block(KIND_RAIL,-6.94,0.78,-1.6,0.1,0.78,15.19).paint(3.0))
+    add(mut out,mut n,block(KIND_RAIL,6.94,0.78,-1.6,0.1,0.78,15.19).paint(3.0))
+    // Recovery courtyard. Deliberate ramps and ladders lead back to the start.
+    add(mut out,mut n,block(KIND_DECK,3.0,-7.8,-10.0,44.0,1.71,58.0).paint(6.0).line(4.0,0.0))
+    add(mut out,mut n,block(KIND_LADDER,0.0,0.31,6.16,1.6,8.28,0.17))
+    add(mut out,mut n,block(KIND_LADDER,-3.52,0.68,-13.57,1.35,8.71,0.12).turn(-1.5707963))
+    add(mut out,mut n,block(KIND_LADDER,-0.85,3.94,-34.35,1.53,11.86,0.13))
+    add(mut out,mut n,block(KIND_LADDER,20.61,5.36,-30.77,1.3,13.1,0.17).turn(1.5707963))
+    add(mut out,mut n,block(KIND_PIPE,21.03,10.42,-0.36,0.25,18.38,0.25).paint(1.0))
+    add(mut out,mut n,Body { slope_z:0.33, ..block(KIND_DECK,-13.59,-5.05,1.55,3.86,0.51,16.54) })
+    add(mut out,mut n,block(KIND_DECK,-11.98,-2.32,11.95,7.04,0.59,4.34))
+    add(mut out,mut n,block(KIND_DECK,-6.19,-1.23,10.82,3.19,0.63,4.28))
+    for side in [-1.0f64,1.0f64] {
+        add(mut out,mut n,block(KIND_WALL,-4.66+1.77*side,1.23,-5.51,0.2,1.23,0.61).paint(6.0))
+    }
+    n.to_u32()
+}

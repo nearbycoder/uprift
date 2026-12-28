@@ -1,0 +1,228 @@
+import {Batch,random,v,type Surfaces} from '../engine/rendering/batch.ts';
+import {KIND,MOTION,type Body} from '../engine/abi.ts';
+const {abs,min,max,cos,sin,PI}=Math;
+export type Finish={concrete:string; fascia:string; wall:string; rail:string; primary:string; glass:string; shade:string; signal:string;};
+export const yard:Finish={concrete:'#d3d4ce',fascia:'#42586b',wall:'#4797a1',rail:'#ffba24',primary:'#ff571d',glass:'#81cbcc',shade:'#263847',signal:'#edff58'};
+const faint='#edf1de';
+const marks='#edff50';
+const dark='#253641';
+function building(batch:Batch,b:Body,p:Finish,rand:()=>number){
+  const {w,h,d}=b, thick=min(h,0.37);
+  const concrete=b.material===6?'#88999b':b.material===7?'#779ab0':p.concrete;
+  batch.box(concrete,0,-thick/2,0,w,thick,d,0,'deck');
+  if(h>thick){
+    const far=b.route===4;
+    const isRoof=h>3.5&&min(w,d)>2.4;
+    const h1=h-thick;
+    const tint=rand()<0.36?'#a5c6c8':rand()<0.4?'#c6b4ac':'#b8c5c4';
+    batch.box(isRoof?tint:p.fascia,0,-thick-h1/2,0,w-0.03,h1,d-0.03,0,isRoof?'facade'+(b.id%2):'basic');
+    if(!far){
+      batch.box(p.shade,0,-thick,0,w+0.025,0.112,d+0.025);
+      for(const sign of [-1,1]){
+        batch.box(p.fascia,sign*(w/2-0.23),-thick/2-0.031,0,0.09,thick-0.055,d+0.025);
+        if(isRoof){
+          for(const s of [-1,1]){
+            batch.box(p.fascia,sign*(w/2-0.092),-h/2-0.1,s*(d/2-0.092),0.204,h-0.2,0.204);
+          }
+          if(h>6)batch.tube('#839295',v(w/2+0.028,-0.36,sign*d*0.33),v(w/2+0.028,-h,sign*d*0.33),0.061);
+        }
+      }
+    }
+  }
+  if(b.route===4)return;
+  if(h>4&&w>3.4&&d>3.9 && rand()<0.51){
+    batch.shape('plane','airmail','#fff',0,-1.72,d*0.5+0.011,min(4.8,w*0.83),min(w*0.31,1.82),1);
+  }
+  if(w>2.6&&d>3.15){
+    batch.shape('plane','warning','#fff',0,0.012,d/2-0.105,min(w*0.53,2.3),0.136,1,0,-PI/2);
+    for(const sign of [-1,1]){
+      batch.shape('plane','warning','#fff',sign*(w*0.5-0.071),0.014,0,1.77,0.09,1,PI/2,-PI/2);
+    }
+  }
+  for(const edge of [-1,1]){
+    const stripe=b.motion? p.rail:b.route===2?'#fd6a29':p.primary;
+    batch.box(stripe,0,-0.11,edge*d*0.5,min(w*0.69,3.4),0.155,0.038);
+    batch.box(stripe,edge*w*0.5,-0.11,0,0.041,0.16,min(d*0.67,2.94));
+    for(const j of [-1,1]){
+      batch.box(faint,j*(w/2-0.39),0.007,edge*(d/2-0.155),0.59,0.014,0.055);
+      batch.box(faint,j*(w/2-0.155),0.007,edge*(d/2-0.39),0.055,0.015,0.59);
+    }
+    batch.box('#f8f3dc',edge*(w/2-0.207),0.005,0,0.044,0.011,d*0.51);
+  }
+  if(b.kind===KIND.SAVE||b.kind===KIND.GOAL){
+    const goal=b.kind===KIND.GOAL;
+    const tint=goal?'#f5ff74':'#37f5ed';
+    const pad=min(2.33,w*0.77,d*0.77);
+    batch.box(p.shade,0,0.013,0,pad,0.025,pad);
+    for(const q of [-1,1]){
+      batch.box(tint,q*pad*0.448,0.032,0,0.063,0.017,pad*0.923,0,'flat');
+      batch.box(tint,0,0.032,q*pad*0.448,pad*0.935,0.017,0.06,0,'flat');
+    }
+    batch.arrow(0,0.046,0,pad*0.59,0,tint);
+    if(goal){
+      for(let i=0;i<3;i++)batch.shape('ring','flat',tint,0,0.25+0.29*i,0,1.02,1.02,1,0,-PI/2);
+      batch.tube(tint,v(0,0,0),v(0,15,0),0.042,'flat');
+    }
+  }
+}
+
+function structure(batch:Batch,b:Body,p:Finish,rand:()=>number){
+  const {w,h,d,kind:k}=b;
+  if(k===KIND.BLOCK){
+    if(b.material===4)batch.model('cooler',0,-h,0,w/1.8,h/1.1,d/1.4);
+    else {
+      batch.model('crate',0,-h,0,w,h,d,0,{paint:p.primary});
+      batch.shape('plane','freight','#fff',-w*0.265,-h*0.376,d*0.527,min(w*0.187,0.65),min(w*0.094,0.326),1);
+      for(const side of [-1,1]){
+        batch.shape('plane','warning','#fff',0,-h*0.94,d*0.542*side,w*0.6,h*0.088,1,side<0?PI:0);
+        batch.box('#293447',w*0.396*side,0.008,0,0.034,0.02,d*1.015);
+      }
+    }
+  } else if(k===KIND.DRUM){batch.model('drum',0,-h,0,w/0.84,h,d/0.84)}
+  else if(k===KIND.RAIL){
+    const across=w>d, x=across?w/2:0,z=across?0:d/2;
+    batch.tube(p.rail,v(-x,-0.051,-z),v(x,-0.051,z),0.066);
+    const count=Math.ceil(max(w,d)/1.85);
+    for(let j=0;j<=count;j++){
+      const u=j/count*1.96-0.98;
+      batch.tube(p.fascia,v(x*u,-h,z*u),v(x*u,-0.062,z*u),0.043);
+    }
+  } else if(k===KIND.WALL) {
+    batch.box(b.material===6?p.shade:p.wall,0,-h/2,0,w,h,d,0,'deck');
+    if(w>3.5 && h>1 && h<2.41){
+      batch.shape('plane','under','#ffffff',0,-h*0.53,d*0.5+0.033,w*0.91,h*0.72,1);
+      batch.shape('plane','warning','#ffffff',0,-h*0.963,d*0.5+0.05,w*0.87,h*0.074,1);
+    }
+    for(const s of [-1,1]){
+      batch.box(p.primary,0,-0.109,s*d/2,w,0.203,0.022);
+      batch.box(p.primary,s*w/2,-0.109,0,0.022,0.203,d);
+      for(const z of [-1,1])batch.box(p.fascia,s*(w/2-0.03),-h/2,z*(d/2-0.03),0.102,h,0.102);
+      if(h>4){
+        batch.shape('plane','stripe','#fff',0,-h*0.42,s*(d/2+0.044),w*0.7,h*0.74,1,s>0?0:PI);
+        for(const q of [-1,1])batch.box('#e7e6dd',s*(w/2+0.021),-h*0.53,q*d*0.468,0.023,h*0.97,0.117);
+        for(let j=0;j<3;j++){
+          batch.box(faint,s*w/2,-h*0.27-j*0.224,0,0.029,0.064,d*0.89);
+        }
+        for(let j=0;j<4;j++)batch.shape('plane','mark',faint,s*(w/2+0.015),-h*0.2,d*(j/4-0.375),0.84,0.84,1,s*PI/2,0,PI/2);
+      }
+    }
+  } else if(k===KIND.BEAM || k===KIND.CRANE){
+    if(w>d)batch.model('truss',0,0,0,d,h,w/4,PI/2,{paint:p.rail});
+    else batch.model('truss',0,0,0,w,h,d/4,0,{paint:p.rail});
+    if(k===KIND.CRANE)for(const s of [-1,1])for(const q of [-1,1]){
+      batch.tube(dark,v(s*w*0.477,0,q*d*0.472),v(s*0.21,5.8,q*0.18),0.026);
+      batch.box(dark,0,5.8,0,0.52,0.5,0.52);
+    }
+  } else if(k===KIND.PIPE||k===KIND.ROPE) {
+    const rope=k===KIND.ROPE;
+    batch.tube(rope?p.rail:p.primary,v(0,0,0),v(0,-h,0),w/2);
+    for(let j=0;j<h;j+=rope?0.51:1.08){
+      batch.tube(rope?dark:faint,v(0,-j,0),v(0,-j-0.09,0),w*0.62);
+    }
+    if(rope)batch.shape('ball','basic',p.shade,0,0.22,0,0.32,0.333,0.32)
+  } else if(k===KIND.LADDER){
+    const steps=Math.ceil(h/3);
+    for(let j=0;j<steps;j++)batch.model('ladder',0,-h*j/steps,0,w,h/(3*steps),1,0,{paint:p.rail});
+  } else if(k===KIND.BAR){
+    batch.tube(p.rail,v(-w/2,-0.059,0),v(w/2,-0.059,0),0.078);
+    for(const s of [-1,1]){
+      batch.tube(p.shade,v(s*w*0.49,-0.09,0),v(s*w*0.49,3.16,0),0.053);
+      batch.box(p.primary,s*w*0.49,0,0,0.24,0.36,0.291)
+    }
+    batch.box(p.fascia,0,3.16,0,w*1.37,0.345,0.51);
+  } else {building(batch,b,p,rand)}
+}
+
+export function course(surface:Surfaces,bodies:Body[],p:Finish){
+  const batch=new Batch(surface);
+  const rand=random(3277);
+  for(const b of bodies){
+    batch.current=b;
+    structure(batch,b,p,rand);
+    if(b.tag>0 && b.kind!==KIND.GOAL && b.route===0){
+      const next=bodies.find(n=>n.zone===b.zone&&n.tag===b.tag+1&&n.route===0);
+      if(next){
+        const a=Math.atan2(b.x-next.x,b.z-next.z)-b.yaw;
+        const scale=min(1.43,b.w*0.61,b.d*0.61);
+        const dist=min(b.w*0.5/(abs(sin(a))+1e-5),b.d*0.5/(abs(cos(a))+1e-5))-scale*0.64;
+        const x=-sin(a)*max(0,dist),z=-cos(a)*max(0,dist);
+        batch.box(p.shade,x,0.023,z,scale*1.04,0.035,scale*1.04,a);
+        batch.arrow(x,0.046,z,scale*0.809,a,marks);
+      }
+    }
+  }
+  batch.current=undefined;
+  if(bodies.some(b=>b.id===1&&b.w===14&&b.z===-1.7)){
+    for(const side of [-1,1]){
+      batch.box(p.primary,side*1.61,0.012,0,0.087,0.023,9.76);
+      batch.box('#f5f1e3',side*1.742,0.009,0,0.061,0.018,9.76);
+      for(let j=0;j<14;j++)batch.box(p.shade,side*1.871,0.013,j*0.691-4.51,0.084,0.026,0.218);
+      batch.model('tower',side*4.66,-0.18,-2,1,2,1);
+      if(side===1)batch.model('tree',-9.18,0.31,-10.96,1.39,1.26,1.37);
+    }
+    batch.model('aerial',-8.71,2.74,-32.26);
+    batch.model('cooler',-10.47,1.82,-25.68,0.85,1,0.85);
+    for(let j=0;j<4;j++){
+      batch.model('tower',11,-2.37,-5.27-j*3.61,1.29,2.1,1.21);
+    }
+  }
+  batch.seal();return batch;
+}
+
+export function skyline(surface:Surfaces,seed=614,base=0){
+  const b=new Batch(surface,false),r=random(seed);
+  const tones=['#e2ceb4','#b9c8c7','#e0c2ac','#729baa','#bba99e','#98acb2','#d5d3bb','#99b2af'];
+  for(let j=0;j<340;j++){
+    const a=r()*2*PI, gap=j<32?1:0;
+    const dist=gap?45+r()*23:66+r()*214;
+    const x=sin(a)*dist,z=cos(a)*dist-11;
+    const perimeter=max(abs(x),abs(z+11));
+    if(perimeter<33)continue;
+    const height=base-19+r()*(gap?18:34)+r()**7*(gap?9:58);
+    const w=5+r()*11,d=6+r()*11;
+    const depth=height-base+89;
+    b.box(tones[j%tones.length],x,height-depth/2,z,w,depth,d,0,'facade'+(j%2));
+    b.box('#bdc1b5',x,height,z,w+0.38,0.58,d+0.42);
+    b.box('#93a7a7',x+w*0.23,height+1,z+d*0.21,w*0.37,2,d*0.43);
+    if(j<128){
+      const k=j%6;
+      if(k===0)b.model('tank',x-w*0.18,height+0.3,z-2,1.53,1.65,1.53);
+      if(k===1)b.model('aerial',x,height+2,z+1,1.54,2.17,1.54);
+      if(k===2||k===3){
+        for(let i=0;i<3;i++)b.model('tree',x-w*0.39,height,z-d*0.25+i*3,0.84,1+r()*0.4,0.95);
+      }
+      if(k===4)b.model('cooler',x,height,z,1.72,1.56,1.87);
+    }
+  }
+  // The Lift has left entire blocks and their utility connections overhead.
+  for(let j=0;j<43;j++){
+    const a=r()*PI*2, dist=42+r()*100;
+    const x=dist*cos(a),y=base+23+79*r(),z=dist*sin(a);
+    const w=5+r()*16,d=6+12*r();
+    b.box(tones[j%tones.length],x,y,z,w,6+r()*10,d,0,'facade'+(j%2));
+    b.box('#536e80',x,y-6.4,z,w+0.28,0.56,d+0.36);
+    b.box('#4c6778',x,y-7.3,z,w*0.6,1.33,d*0.68);
+    for(let k=0;k<4;k++){
+      const ex=x+w*(r()-0.5),ez=z+d*(r()-0.5);
+      b.tube('#445b69',v(ex,y-5.1,ez),v(ex+r()*2,y-8-r()*6,ez),0.059);
+    }
+    b.model('aerial',x,y+6,z,1,1.55,1);
+    if(j%2===1)b.model('tree',x+1.7,y+5.2,z-1.5,1.41,1.44,1.41);
+  }
+  for(const [x,y,z,angle] of [[-20,17,-51,1.08],[46,34,-27,-1.1],[-44,19,9,-0.27],[20,47,62,2.34]]){
+    crane(b,x,y+base,z,angle);
+  }
+  b.seal();return b
+}
+
+export function crane(b:Batch,x:number,y:number,z:number,a:number) {
+  const rand='#e59035';
+  for(let j=0;j<10;j++)b.model('tower',x,y-j*6,z,1.49,2,1.49,0,{paint:rand,brace:'#ca7138'});
+  for(let j=-2;j<6;j++)b.model('truss',x+sin(a)*(j*6+3),y,z+cos(a)*(j*6+3),1.63,1.52,1.5,a,{paint:rand});
+  const hook=v(x,y+7,z);
+  b.box('#f28336',x,y+3.1,z,0.93,7.3,0.89);
+  b.box('#d8d7c2',x-sin(a)*9.7,y-1.6,z-cos(a)*9.7,2.6,3.8,4,a);
+  for(const dz of [-10,10,19,32]) b.tube(dark,hook,v(x+sin(a)*dz,y,z+cos(a)*dz),0.068);
+  b.tube(dark,v(x+sin(a)*22,y,z+cos(a)*22),v(x+sin(a)*22,y-10,z+cos(a)*22),0.058);
+  b.model('crate',x+sin(a)*22,y-12,z+cos(a)*22,3.1,2.2,2.41,a)
+}

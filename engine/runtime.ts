@@ -1,4 +1,4 @@
-import { Body, Controls, Runner, Tuning } from './abi.ts';
+import { Body, Controls, Runner, Tuning, Posture, Limb } from './abi.ts';
 
 export const HZ = 120;
 export const STEP = 1 / HZ;
@@ -13,6 +13,9 @@ interface Exports {
   memory: WebAssembly.Memory;
   __wasm_call_ctors?():void;
   blood_alloc(size:number,align:number):number;
+  up_yard(world:number,n:number):number;
+  up_pose(runner:number,out:number,bones:number,n:number):void;
+  up_ik(bones:number,n:number):void;
   up_tick(runner:number,controls:number,tuning:number,world:number,n:number):void;
 }
 
@@ -37,10 +40,15 @@ function bind<T extends Layout>(layout:T) {
   return {keys,stride,at};
 }
 
+const poseLayout=bind(Posture), limbLayout=bind(Limb);
 const playerLayout=bind(Runner), inputLayout=bind(Controls), tuningLayout=bind(Tuning), bodyLayout=bind(Body);
 
 export class Simulation {
   private wasm:Exports;
+  private staging:Slot<Runner>;
+  private pose:Slot<Posture>;
+  private arms:Slot<Limb>[]=[];
+  readonly limbs:Limb[]=[];
   private player:Slot<Runner>;
   private controls:Slot<Controls>;
   private tuning:Slot<Tuning>;
@@ -58,12 +66,18 @@ export class Simulation {
     this.wasm=wasm;
     this.capacity=capacity;
     wasm.__wasm_call_ctors?.();
-    let ptr = wasm.blood_alloc(playerLayout.stride + inputLayout.stride + tuningLayout.stride + bodyLayout.stride*capacity,16);
+    let ptr = wasm.blood_alloc(2*playerLayout.stride + poseLayout.stride + limbLayout.stride*4 + inputLayout.stride + tuningLayout.stride + bodyLayout.stride*capacity,16);
     if(!ptr) throw Error('Could not reserve simulation memory');
     this.buffer=wasm.memory.buffer;
     this.player=playerLayout.at(this.buffer,ptr); ptr+=playerLayout.stride;
     this.controls=inputLayout.at(this.buffer,ptr); ptr+=inputLayout.stride;
     this.tuning=tuningLayout.at(this.buffer,ptr); ptr+=tuningLayout.stride;
+    this.staging=playerLayout.at(this.buffer,ptr); ptr+=playerLayout.stride;
+    this.pose=poseLayout.at(this.buffer,ptr); ptr+=poseLayout.stride;
+    for(let j=0;j<4;j++){
+      const limb=limbLayout.at(this.buffer,ptr);ptr+=limbLayout.stride;
+      this.arms.push(limb);this.limbs.push(limb.value);
+    }
     this.start=ptr;
     this.runner=Object.assign(this.player.value,Runner);
     this.input=Object.assign(this.controls.value,Controls);
@@ -75,6 +89,16 @@ export class Simulation {
   }
   private slot(j:number):Slot<Body> {
     return this.store[j]??=bodyLayout.at(this.buffer,this.start+j*bodyLayout.stride);
+  }
+  sample(r:Runner) {
+    if(r!==this.runner) Object.assign(this.staging.value,r);
+    this.wasm.up_pose(r===this.runner ? this.player.ptr : this.staging.ptr,this.pose.ptr,this.arms[0].ptr,4);
+    return this.pose.value;
+  }
+  solve() {this.wasm.up_ik(this.arms[0].ptr,4)}
+  yard(){
+    const n=this.wasm.up_yard(this.start,this.capacity);
+    this.replace(Array.from({length:n},(_,j)=>this.slot(j).value));
   }
   replace(items:Obstacle[]){
     if(items.length>this.capacity) throw Error('Too many active obstacles');

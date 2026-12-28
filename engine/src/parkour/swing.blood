@@ -118,7 +118,7 @@ pub fn swing_step(mut r: Runner, i: Controls, p: Tuning, bodies: [Body]) {
     }
     if i.jump > 0.0 || (r.age > 0.18 && i.held+i.grip == 0.0) {
         let heading = if along.abs() > 0.32 { sign(along) } else { sign(tangent) }
-        let kick_speed = limit(4.15+tangent.abs()*0.88+1.2*r.flow,4.2,p.max_speed)
+        let kick_speed = limit(2.03+tangent.abs()*0.76+0.63*r.flow,4.2,p.max_speed)
         r.vx = r.fx*kick_speed*heading + b.dx/DT*0.47
         r.vz = r.fz*kick_speed*heading + b.dz/DT*0.47
         r.vy = limit(p.release+r.vy*0.48,3.8,p.jump+1.6)

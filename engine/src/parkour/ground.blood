@@ -125,7 +125,7 @@ pub fn ground_motion(mut r: Runner, i: Controls, p: Tuning, q: Probe, b: Body) {
         else if i.sprint > 0.0 { MOVE_SPRINT } else { MOVE_JOG }
     if action != r.action {
         r.action = action
-        if action != 0.0 && r.event_age > 0.12 { record(mut r,action,0.0,p) }
+        if action != 0.0 && (r.event_age > 0.12 || r.line <= 1.0) { record(mut r,action,0.0,p) }
     }
     if side && i.sprint == 0.0 { aim(mut r,i.aim_x,i.aim_z,0.145) }
     else { aim(mut r,r.vx,r.vz,0.19) }

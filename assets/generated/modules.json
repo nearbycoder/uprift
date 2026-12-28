@@ -1,0 +1,488 @@
+{
+  "source": "163ddf7961bb8e4405ed354bf281dff53211677e090456b4c56b7686f4350b1f",
+  "files": {
+    "runner.glb": {
+      "bytes": 328184,
+      "hash": "27114127a1cfe20b005327e1d13f098d574a6965d1e24958ee7690a6aa6aa17b",
+      "triangles": 10896
+    },
+    "runner-low.glb": {
+      "bytes": 158320,
+      "hash": "452af4ac3565b99aee8a888756bec42380aecd388f8ced11ed74ac973f639235",
+      "triangles": 5035
+    },
+    "yard.glb": {
+      "bytes": 138752,
+      "hash": "78d5d87a5c9a9c4e873b963b25de9ebab606f0c8d7c06230856f713464fe4452",
+      "triangles": 3752
+    },
+    "yard-low.glb": {
+      "bytes": 106464,
+      "hash": "91115048aa3fc832eeff7bc36a78e135d03fbdf72761cef209d9957dab1d0687",
+      "triangles": 2410
+    }
+  },
+  "modules": {
+    "chest": {
+      "bundle": "runner",
+      "parts": [
+        "chest__shell",
+        "chest__skin",
+        "chest__hood",
+        "chest__harness",
+        "chest__shirt",
+        "chest__pack",
+        "chest__webbing",
+        "chest__badge"
+      ],
+      "min": [
+        -0.222,
+        0.013,
+        -0.15908
+      ],
+      "max": [
+        0.222,
+        0.607,
+        0.265
+      ]
+    },
+    "hips": {
+      "bundle": "runner",
+      "parts": [
+        "hips__cargo",
+        "hips__belt",
+        "hips__tag"
+      ],
+      "min": [
+        -0.182,
+        -0.11,
+        -0.1345
+      ],
+      "max": [
+        0.182,
+        0.05,
+        0.1535
+      ]
+    },
+    "head": {
+      "bundle": "runner",
+      "parts": [
+        "head__skin",
+        "head__visor",
+        "head__lens",
+        "head__mask",
+        "head__phones",
+        "head__hair",
+        "head__knot",
+        "head__tie"
+      ],
+      "min": [
+        -0.14,
+        -0.119,
+        -0.14507
+      ],
+      "max": [
+        0.14,
+        0.241,
+        0.18829
+      ]
+    },
+    "hat": {
+      "bundle": "runner",
+      "parts": [
+        "hat__cap"
+      ],
+      "min": [
+        -0.138,
+        -0.016,
+        -0.21
+      ],
+      "max": [
+        0.138,
+        0.2,
+        0.163
+      ]
+    },
+    "armL": {
+      "bundle": "runner",
+      "parts": [
+        "armL__shell",
+        "armL__stripes"
+      ],
+      "min": [
+        -0.1025,
+        -0.318,
+        -0.10506
+      ],
+      "max": [
+        0.102,
+        0.076,
+        0.10506
+      ]
+    },
+    "foreL": {
+      "bundle": "runner",
+      "parts": [
+        "foreL__shirt",
+        "foreL__shell",
+        "foreL__trim"
+      ],
+      "min": [
+        -0.088,
+        -0.261,
+        -0.08976
+      ],
+      "max": [
+        0.088,
+        0.047,
+        0.08976
+      ]
+    },
+    "handL": {
+      "bundle": "runner",
+      "parts": [
+        "handL__gloves",
+        "handL__skin"
+      ],
+      "min": [
+        -0.0395,
+        -0.14179,
+        -0.07607
+      ],
+      "max": [
+        0.04712,
+        0.018,
+        0.0455
+      ]
+    },
+    "armR": {
+      "bundle": "runner",
+      "parts": [
+        "armR__shell",
+        "armR__stripes"
+      ],
+      "min": [
+        -0.102,
+        -0.318,
+        -0.10506
+      ],
+      "max": [
+        0.1025,
+        0.076,
+        0.10506
+      ]
+    },
+    "foreR": {
+      "bundle": "runner",
+      "parts": [
+        "foreR__shirt",
+        "foreR__shell",
+        "foreR__trim"
+      ],
+      "min": [
+        -0.088,
+        -0.261,
+        -0.08976
+      ],
+      "max": [
+        0.088,
+        0.047,
+        0.08976
+      ]
+    },
+    "handR": {
+      "bundle": "runner",
+      "parts": [
+        "handR__gloves",
+        "handR__skin"
+      ],
+      "min": [
+        -0.04712,
+        -0.14179,
+        -0.07607
+      ],
+      "max": [
+        0.0395,
+        0.018,
+        0.0455
+      ]
+    },
+    "thighL": {
+      "bundle": "runner",
+      "parts": [
+        "thighL__cargo",
+        "thighL__belt"
+      ],
+      "min": [
+        -0.1295,
+        -0.487,
+        -0.13552
+      ],
+      "max": [
+        0.112,
+        0.026,
+        0.13552
+      ]
+    },
+    "shinL": {
+      "bundle": "runner",
+      "parts": [
+        "shinL__cargo",
+        "shinL__sock",
+        "shinL__trim"
+      ],
+      "min": [
+        -0.081,
+        -0.39,
+        -0.09234
+      ],
+      "max": [
+        0.081,
+        0.058,
+        0.09234
+      ]
+    },
+    "shoeL": {
+      "bundle": "runner",
+      "parts": [
+        "shoeL__shoes",
+        "shoeL__sole",
+        "shoeL__stripe"
+      ],
+      "min": [
+        -0.09006,
+        -0.1005,
+        -0.232
+      ],
+      "max": [
+        0.083,
+        0.068,
+        0.094
+      ]
+    },
+    "thighR": {
+      "bundle": "runner",
+      "parts": [
+        "thighR__cargo",
+        "thighR__belt"
+      ],
+      "min": [
+        -0.112,
+        -0.487,
+        -0.13552
+      ],
+      "max": [
+        0.1295,
+        0.026,
+        0.13552
+      ]
+    },
+    "shinR": {
+      "bundle": "runner",
+      "parts": [
+        "shinR__cargo",
+        "shinR__sock",
+        "shinR__trim"
+      ],
+      "min": [
+        -0.081,
+        -0.39,
+        -0.09234
+      ],
+      "max": [
+        0.081,
+        0.058,
+        0.09234
+      ]
+    },
+    "shoeR": {
+      "bundle": "runner",
+      "parts": [
+        "shoeR__shoes",
+        "shoeR__sole",
+        "shoeR__stripe"
+      ],
+      "min": [
+        -0.083,
+        -0.1005,
+        -0.232
+      ],
+      "max": [
+        0.09006,
+        0.068,
+        0.094
+      ]
+    },
+    "pod": {
+      "bundle": "yard",
+      "parts": [
+        "pod__enamel"
+      ],
+      "min": [
+        -1.625,
+        -0.35,
+        -1.225
+      ],
+      "max": [
+        1.625,
+        -0.01,
+        1.225
+      ]
+    },
+    "cooler": {
+      "bundle": "yard",
+      "parts": [
+        "cooler__case",
+        "cooler__grille",
+        "cooler__warning"
+      ],
+      "min": [
+        -0.9135,
+        0,
+        -0.71
+      ],
+      "max": [
+        0.9135,
+        1.1065,
+        0.7535
+      ]
+    },
+    "crate": {
+      "bundle": "yard",
+      "parts": [
+        "crate__paint",
+        "crate__bands",
+        "crate__mark"
+      ],
+      "min": [
+        -0.515,
+        0.0005,
+        -0.558
+      ],
+      "max": [
+        0.515,
+        1.0055,
+        0.558
+      ]
+    },
+    "drum": {
+      "bundle": "yard",
+      "parts": [
+        "drum__paint",
+        "drum__hoops"
+      ],
+      "min": [
+        -0.422,
+        0,
+        -0.422
+      ],
+      "max": [
+        0.422,
+        1.034,
+        0.422
+      ]
+    },
+    "truss": {
+      "bundle": "yard",
+      "parts": [
+        "truss__paint",
+        "truss__brace"
+      ],
+      "min": [
+        -0.492,
+        -0.988,
+        -2.0495
+      ],
+      "max": [
+        0.492,
+        0.0015,
+        2.02766
+      ]
+    },
+    "ladder": {
+      "bundle": "yard",
+      "parts": [
+        "ladder__paint"
+      ],
+      "min": [
+        -0.484,
+        -3,
+        -0.044
+      ],
+      "max": [
+        0.484,
+        0,
+        0.044
+      ]
+    },
+    "tower": {
+      "bundle": "yard",
+      "parts": [
+        "tower__paint",
+        "tower__brace"
+      ],
+      "min": [
+        -1.0325,
+        -3.02626,
+        -1.0325
+      ],
+      "max": [
+        1.0325,
+        0,
+        1.0325
+      ]
+    },
+    "aerial": {
+      "bundle": "yard",
+      "parts": [
+        "aerial__rod",
+        "aerial__red"
+      ],
+      "min": [
+        -1.3,
+        -0.001,
+        -0.265
+      ],
+      "max": [
+        1.3,
+        5.7,
+        0.265
+      ]
+    },
+    "tank": {
+      "bundle": "yard",
+      "parts": [
+        "tank__clad",
+        "tank__roof"
+      ],
+      "min": [
+        -1.36,
+        0,
+        -1.36
+      ],
+      "max": [
+        1.36,
+        3.34,
+        1.36
+      ]
+    },
+    "tree": {
+      "bundle": "yard",
+      "parts": [
+        "tree__bark",
+        "tree__leaves",
+        "tree__canopy"
+      ],
+      "min": [
+        -1.78727,
+        0,
+        -1.85235
+      ],
+      "max": [
+        1.75676,
+        5.05,
+        1.86766
+      ]
+    }
+  }
+}
