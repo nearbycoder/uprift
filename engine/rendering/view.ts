@@ -1,3 +1,5 @@
+import {loadPaving,Pool} from '../../shaders/materials.ts';
+import {FinishPass} from '../../shaders/finish.ts';
 import * as T from 'three/webgpu';
 import {Library} from './library.ts';
 import {Batch,Surfaces,v} from './batch.ts';
@@ -23,6 +25,9 @@ export class View {
   avatar!:Athlete;
   private interpolated={...Runner};
   quality:Quality;
+  finish?:FinishPass;
+  pool?:Pool;
+  region=0;
   backend='';
   light:LightProfile=clear;
   constructor(canvas:HTMLCanvasElement,settings:CameraSettings,quality:Quality,forceGL=false) {
@@ -36,9 +41,10 @@ export class View {
     let done=0;
     const next=()=>loading(++done);
     const low=this.quality===0?'-low':'';
-    const [atlas]=await Promise.all([
+    const [atlas,maps]=await Promise.all([
       
       new T.TextureLoader().loadAsync(import.meta.env.BASE_URL+'models/clouds.webp').then(t=>{next();return t}),
+      this.quality>0?loadPaving():undefined,
       this.library.load('runner'+low).then(next),
       this.library.load('yard'+low).then(next),
       renderer.init().then(next),document.fonts.load('italic 800 32px "Barlow Condensed"')
@@ -46,7 +52,10 @@ export class View {
     this.backend=(renderer.backend as unknown as {isWebGPUBackend:boolean}).isWebGPUBackend?'WebGPU':'WebGL 2';
     this.renderer.shadowMap.enabled=this.quality>0;
     this.renderer.shadowMap.type=T.PCFShadowMap;
-    this.materials=new Surfaces(this.library);
+    this.materials=new Surfaces(this.library,maps);
+    this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.09;
+    this.pool=new Pool(this.scene,this.quality);
+    if(this.quality>0&&maps)this.finish=new FinishPass(this.renderer,this.scene,this.chase.camera,maps.channels,this.quality);
     this.clouds=new Atmosphere(this.scene,atlas,this.quality);
     this.avatar=new Athlete(this.library,outfit);
     this.scene.add(this.avatar.root);
@@ -61,6 +70,7 @@ export class View {
   }
   build(sim:Simulation,style:Finish=yard,base=0){
     this.yard?.dispose();
+    this.pool?.bind(sim.bodies);
     this.yard=course(this.materials,sim.bodies,style);
     this.city?.dispose();
     this.city=skyline(this.materials,471,base);
@@ -71,7 +81,11 @@ export class View {
     this.avatar.root.visible=this.chase.frame(r,sim.bodies,dt);
     this.avatar.animate(sim,r,dt,won);
     this.clouds?.update(this.light,this.chase.camera.position,r.time,1-Math.exp(-dt*1.7));
-    this.renderer.render(this.scene,this.chase.camera);
+    const camera=this.chase.camera;
+    camera.updateMatrixWorld();
+    this.pool?.update(sim.bodies,this.region,camera.position,r.time);
+    if(this.finish && this.clouds)this.finish.render(camera,r.time,this.clouds.fog.color,this.clouds.sun.position.clone().sub(this.clouds.sun.target.position),this.clouds.fog.density);
+    else this.renderer.render(this.scene,camera);
   }
   frame(sim:Simulation,alpha:number,dt:number,won=false){
     const r=Object.assign(this.interpolated,sim.runner);
@@ -80,6 +94,6 @@ export class View {
   }
   dispose(){
     this.size.disconnect();this.avatar.dispose();this.city?.dispose();this.yard?.dispose();
-    this.materials.dispose();this.renderer.dispose();
+    this.finish?.dispose();this.pool?.dispose();this.materials.dispose();this.renderer.dispose();
   }
 }

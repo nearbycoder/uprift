@@ -1,3 +1,4 @@
+import {sportswear} from '../../shaders/materials.ts';
 import * as T from 'three/webgpu';
 import {type Simulation} from '../runtime.ts';
 import {Posture, Limb, STATE, type Runner, type Body} from '../abi.ts';
@@ -37,7 +38,7 @@ export class Athlete {
   private spine=new T.Group();
   private library:Library;
   private mesh: Record<string,T.Mesh>={};
-  private cloth:T.MeshLambertMaterial;
+  private cloth:T.MeshStandardNodeMaterial;
   private trim:T.MeshBasicMaterial;
   private scarf:T.Mesh;
   private posture={...Posture};
@@ -49,7 +50,7 @@ export class Athlete {
   constructor(library:Library,outfit:Outfit,ghost=false) {
     this.outfit=outfit;
     this.library=library;
-    this.cloth=new T.MeshLambertMaterial({vertexColors:true,transparent:ghost,opacity:ghost?0.43:1,depthWrite:!ghost});
+    this.cloth=sportswear(ghost);
     if(ghost) this.cloth.emissive.set(0x009bba);
     this.trim=new T.MeshBasicMaterial({color:0xff531a,side:T.DoubleSide,transparent:ghost,opacity:ghost?0.46:1});
     this.root.add(this.frame);

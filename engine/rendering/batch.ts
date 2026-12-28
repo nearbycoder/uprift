@@ -1,3 +1,4 @@
+import {concrete,leafMaterial,type Paving} from '../../shaders/materials.ts';
 import * as T from 'three/webgpu';
 import {printKit} from './decals.ts';
 import type {Library, Palette} from './library.ts';
@@ -96,7 +97,7 @@ export class Surfaces {
   library:Library;
   materials=new Map<string,T.Material>();
   geometries=new Map<string,T.BufferGeometry>();
-  constructor(library:Library){
+  constructor(library:Library,maps?:Paving){
     this.library=library;
     const geo=this.geometries;
     geo.set('box',new T.BoxGeometry());geo.set('bar',new T.CylinderGeometry(1,1,1,10));
@@ -105,8 +106,9 @@ export class Surfaces {
     const mats=this.materials;
     printKit(mats);
     mats.set('basic',new T.MeshLambertMaterial());
-    mats.set('deck',new T.MeshLambertMaterial({map:materialMap()}));
-    mats.set('flat',new T.MeshBasicMaterial());
+    mats.set('deck',maps?concrete(materialMap(),maps):new T.MeshLambertMaterial({map:materialMap()}));
+    mats.set('flat',new T.MeshBasicMaterial({color:new T.Color(3.4,3.4,3.4)}));
+    mats.set('leaf',leafMaterial());
     mats.set('paint',new T.MeshLambertMaterial({vertexColors:true}));
     mats.set('mark',new T.MeshBasicMaterial({map:marks(),alphaTest:0.48}));
     for(let j=0;j<2;j++)mats.set('facade'+j,new T.MeshLambertMaterial({map:facadeMap(j)}));
@@ -146,7 +148,7 @@ export class Batch {
     this.add(name,mat,c,tmp.matrix);
   }
   model(name:string,x:number,y:number,z:number,w=1,h=1,d=1,yaw=0,palette:Palette={}){
-    this.shape(this.surfaces.geo(name,palette),'paint','#ffffff',x,y,z,w,h,d,yaw);
+    this.shape(this.surfaces.geo(name,palette),name==='tree'||name==='petal'?'leaf':'paint','#ffffff',x,y,z,w,h,d,yaw);
   }
   box(c:string,x:number,y:number,z:number,w:number,h:number,d:number,yaw=0,mat='basic'){
     this.shape('box',mat,c,x,y,z,w,h,d,yaw);

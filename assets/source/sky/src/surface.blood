@@ -1,0 +1,59 @@
+namespace sky
+
+// A tile wraps in both dimensions. Trowel marks, thin hairline fissures and
+// aggregate share a height field, so shadows and roughness follow the cracks.
+priv fn periodic(u: f64,v: f64, n: u32) -> f64 {
+    let x = (u+2.0)*n.to_f64()
+    let y = (v+2.0)*n.to_f64()
+    let a = x.floor().to_u32()
+    let b = y.floor().to_u32()
+    let dx = ease(x-x.floor())
+    let dy = ease(y-y.floor())
+    let x0 = a%n
+    let x1 = (a+1)%n
+    let y0 = b%n
+    let y1 = (b+1)%n
+    let p = lerp(lattice(x0,y0,n),lattice(x1,y0,n),dx)
+    let q = lerp(lattice(x0,y1,n),lattice(x1,y1,n),dx)
+    lerp(p,q,dy)
+}
+
+priv fn relief(u: f64, v: f64) -> f64 {
+    let fine = periodic(u,v,193)
+    let strata = periodic(u,v,17)
+    let fissure = (periodic(u,v,7)-0.48+(strata-0.5)*0.21+(fine-0.5)*0.063).abs()
+    let crack = sat(1.0-fissure*49.0)*sat(periodic(u,v,4)*3.0-1.3)
+    let grooves = sat((0.005-(u*4.0-(u*4.0).floor()).abs())*220.0) + sat((0.005-(v*4.0-(v*4.0).floor()).abs())*220.0)
+    let pebble = periodic(u,v,97)
+    sat(0.33+strata*0.11+fine*0.119+pebble*0.12 - crack*0.39 - grooves*0.33)
+}
+
+@export("sky_paving")
+pub fn paving(mut buf:[u8], size:u32) {
+    let w = size.to_u64()
+    let step = 1.0/size.to_f64()
+    for k in 0..w*w {
+        let u = (k%w).to_f64()*step
+        let v = (k/w).to_f64()*step
+        let h = relief(u,v)
+        let a = relief(u-step,v)
+        let b = relief(u+step,v)
+        let c = relief(u,v-step)
+        let d = relief(u,v+step)
+        let x = (a-b)*1.75
+        let y = (d-c)*1.75
+        let norm = 1.0/(x*x+y*y+1.0).sqrt()
+        let pit = sat(0.51-h)*1.5
+        let shadow = sat(((a+b+c+d)*0.25-h)*2.6 + pit*0.7)
+        let grain = periodic(u,v,9)
+        let wear = periodic(u,v,5)
+        let rough = sat(0.37+grain*0.43+wear*0.15+pit*0.7)
+        buf[k*3] = ((x*norm+1.0)*127.5).to_u8()
+        buf[k*3+1] = ((y*norm+1.0)*127.5).to_u8()
+        buf[k*3+2] = ((norm+1.0)*127.5).to_u8()
+        let j = 3*(k+w*w)
+        buf[j] = (255.0*(1.0-shadow*0.83)).to_u8()
+        buf[j+1] = (rough*255.0).to_u8()
+        buf[j+2] = (255.0*sat(0.83+grain*0.13+wear*0.07-pit*0.78)).to_u8()
+    }
+}

@@ -6,8 +6,8 @@ export interface LightProfile {
   sun:string; vector:[number,number,number]; intensity:number; ambient:number; fog:number;
 }
 export const clear:LightProfile={
-  zenith:'#095db7',sky:'#4eb6fe',haze:'#bddfef',cloud:'#fff6e6',shade:'#79aed4',
-  sun:'#ffe0bb',vector:[0.65,0.8,0.48],intensity:2.82,ambient:2.11,fog:0.0086
+  zenith:'#1149b6',sky:'#238dff',haze:'#a8d7f2',cloud:'#fff6e6',shade:'#79aed4',
+  sun:'#ffe0bb',vector:[0.65,0.8,0.48],intensity:3.31,ambient:1.76,fog:0.0077
 };
 
 // Artist-controlled atmospheric scattering. The same node graph is lowered
@@ -42,7 +42,7 @@ export class Atmosphere {
     const amount=texture(atlas,vec2(uv().x.add(this.clock),uv().y));
     const light=smoothstep(0.28,0.99,amount.g);
     const clouds=mix(this.shadow,this.silver,light);
-    const body=mix(sky,clouds,amount.r.mul(0.96));
+    const body=mix(sky,clouds,smoothstep(0.056,0.94,amount.r));
     const cirrus=mix(body,this.silver,amount.b.mul(0.19));
     const lightDisk=smoothstep(0.99955,0.99976,sun).mul(3.2);
     const sunlit=cirrus.add(this.tint.mul(glow.add(lightDisk)).mul(float(1).sub(amount.r.mul(0.79))));
