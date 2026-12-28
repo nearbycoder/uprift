@@ -44,16 +44,3 @@ export function movePrompt(s:Settings,kind:Source){
   if(kind==='touch')return key('Stick');
   return key(keyLabel(s.keys.up)+keyLabel(s.keys.left)+keyLabel(s.keys.down)+keyLabel(s.keys.right))
 }
-
-// Each physical control has an independent locator so the layout reflects
-// the real buttons/axes being used, including remapped controls.
-export function diagram(){
-  return '<div class="pad-art" role="img" aria-label="Live Xbox controller. Left stick moves and right stick looks.">'+
-  '<svg class="pad-silhouette" viewBox="0 0 320 162" fill="none"><defs><linearGradient id="cover" x2="0" y2="1"><stop stop-color="#455464"/><stop offset="1" stop-color="#18212f"/></linearGradient></defs>'+
-  '<path d="M53 31Q73 21 103 25L121 34H199L217 25Q247 21 267 31L287 53Q303 87 303 133C302 151 291 158 280 153Q267 148 242 118H78Q53 148 40 153C29 158 18 151 17 133Q17 87 33 53Z" fill="url(#cover)" stroke="#788795" stroke-width="1.4"/>'+
-  '<path d="M22 138Q38 106 55 89M298 138Q282 106 265 89M130 118L150 126H170L190 118" stroke="#111b27" stroke-width="2"/>'+
-  '<circle cx="68" cy="65" r="25" stroke="#718192" fill="#131f2e"/><circle cx="204" cy="99" r="23" stroke="#718192" fill="#131f2e"/>'+
-  '<circle cx="115" cy="99" r="22" stroke="#718192" fill="#131f2e"/><path d="M108 82h14v10h10v14h-10v10h-14v-10H98V92h10z" fill="#46566b"/>'+
-  '<circle cx="160" cy="47" r="10" stroke="#8ca2ba" fill="#1b2734"/><path d="m155 47 5-4 5 4m-10 4 5-4 5 4" stroke="#ff6b32" stroke-width="2"/></svg>'+
-  [[254,88],[277,65],[231,65],[254,42],[99,30],[221,30],[74,11],[246,11],[132,65],[188,65],[68,65],[204,99],[115,86],[115,112],[102,99],[128,99]].map(([x,y],i)=>'<i class="part" data-pad="'+i+'" style="left:'+x/3.2+'%;top:'+y/1.62+'%">'+(i<12?xbox(i):'')+'</i>').join('')+'</div>'
-}

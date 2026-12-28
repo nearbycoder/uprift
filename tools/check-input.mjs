@@ -54,7 +54,32 @@ await browse(async(browser,url)=>{
    await snap(page,'jump-pad');
    await tap(9);await screen('pause');
    await click('settings');await click('tab/Controls');await click('controls/gamepad');
+   await page.mouse.move(15,15);await snap(page,'controller-neutral',false);
+   assert.equal(await page.locator('.controller [data-pad]').count(),16);
+   assert.equal(new Set(await page.locator('.face-letter').evaluateAll(els=>els.map(el=>getComputedStyle(el).fill))).size,4,'Xbox colours stay legible');
+   await page.locator('[data-bind-id="0"]').hover();
+   assert.equal(await page.locator('[data-pad="0"].highlight').count(),1);
+   await page.mouse.move(15,15);
    await button(3);await snap(page,'control-map');await button(3,0);
+   await click('pad-test');
+   await axis(.87,.75,-.53,.71);await button(0);await button(1);await button(4);await button(7,.6);await button(14);
+   await screen('settings');
+   assert.equal(await page.locator('.controller .active').count(),5);
+   assert.match(await page.locator('.pad-readout').textContent(),/60%/);
+   assert.notEqual(await page.locator('[data-pad="10"]').getAttribute('transform'),'translate(0.0 0.0)');
+   await snap(page,'test-mode',false);
+   for(const i of [0,1,4,7,14])await button(i,0);
+   await axis(0,0);await tap(9);
+   assert.equal(await page.locator('.pad-lab.testing').count(),0);
+   await page.locator('[data-pad="3"]').click();
+   assert.equal(await page.evaluate(()=>lab.app.padBinding),'trick');
+   await tap(9);await screen('settings');await page.mouse.move(6,6);
+   for(const [width,height] of [[1366,872],[1024,720],[683,436],[390,844],[320,685]]){
+     await page.setViewportSize({width,height});
+     await snap(page,'controller-'+width,false);
+     assert.ok(await page.locator('.controller-dialog').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'no horizontal overflow at '+width)
+   }
+   await page.setViewportSize({width:1332,height:850});
    assert.equal(await page.locator('[data-pad="3"].active').count(),0);
    await click('pad-bind/jump');await tap(5);
    assert.deepEqual(await page.evaluate(()=>[lab.input.options.padMap.jump,lab.input.options.padMap.dive]),[5,0]);

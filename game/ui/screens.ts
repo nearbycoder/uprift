@@ -1,5 +1,6 @@
-import {devices,diagram,prompt,movePrompt,xbox} from './prompts.ts';
-import {padActions,type Source,type PadAction} from '../../engine/input/pad.ts';
+import {diagram} from './gamepad.ts';
+import {devices,prompt,movePrompt,xbox} from './prompts.ts';
+import {type Source,type PadAction} from '../../engine/input/pad.ts';
 import {Tuning, MOVE,STATE} from '../../engine/abi.ts';
 import {defaultKeys,keyLabel,type Binding} from '../../engine/input/controls.ts';
 import {cast,categories,cost,colors,itemCount,defaultOption,rank} from '../characters/wardrobe.ts';
@@ -61,7 +62,7 @@ export function settings(s:Settings,tab:string,run:Run,quality:number,listening?
   if(tab==='Graphics')content='<small>Quality preset</small><div class="tabs">'+['Performance','Balanced','Cinematic'].map((name,i)=>button('quality/'+i,name,undefined,i===s.quality?'active':'')).join('')+'</div><p>'+['Lower resolution meshes and unlit water for slower hardware.','Soft shadows, reflection, normal maps, fog and bloom.','Full effects, fine shadows and screen-space ambient occlusion.'][s.quality]+'</p>'+(quality!==s.quality?button('reload','Apply and reload game','RotateCcw','btn soft')+'<p>This reloads from the last saved relay.</p>':'')+yes('Lightning flashes','flashes')+yes('Fabric streamer','trail')+yes('Performance readout','profile')+button('full','Toggle fullscreen','Maximize','btn soft');
   if(tab==='Audio')content=yes('Mute all','muted')+range('Music','music',s.music,0,1,0.01)+range('Effects','effects',s.effects,0,1,0.01)+'<p>Two original themes per district. High Flow brings in a faster arrangement. The sound of wind and landings follows your speed.</p>';
   if(tab==='Controls'){
-    const buttons=(Object.keys(devices) as Source[]).map(id=>button('controls/'+id,devices[id],undefined,device===id?'active':'')).join('');
+    const buttons=(Object.keys(devices) as Source[]).map(id=>button('controls/'+id,devices[id],id==='keyboard'?'Keyboard':id==='gamepad'?'Gamepad2':'Move',device===id?'active':'','aria-pressed="'+(device===id)+'"')).join('');
     content='<div class="tabs controls-tabs">'+buttons+'</div>';
     if(device==='keyboard'){
       content+='<p>Click the game to capture the pointer. Left click jumps once locked, right click grabs and the middle button aligns the view. Use the wheel to change camera distance.</p>'+
@@ -69,10 +70,15 @@ export function settings(s:Settings,tab:string,run:Run,quality:number,listening?
         '<p>Choose an action and press a key or mouse button. Duplicate bindings swap. Escape cancels.</p><div class="bindings">'+
         (Object.keys(bindNames) as Binding[]).map(a=>'<button class="'+(listening===a?'listening':'')+'" data-act="bind/'+a+'" '+(a==='menu'?'disabled':'')+'>'+bindNames[a]+key(listening===a?'…':keyLabel(s.keys[a]))+'</button>').join('')+'</div>'+button('bindings-reset','Reset keys','RotateCcw','bare');
     }else if(device==='gamepad'){
-      content+=diagram()+'<div class="pad-config"><small id="device-live">Press a controller button</small>'+button('bumper','Bumper jump','Gamepad2','bare')+'</div>'+
-        '<p>'+xbox(10)+' Move &nbsp; '+xbox(11)+' Look. Use the D-pad to navigate, '+xbox(0)+' to select and '+xbox(1)+' to go back. Tap a binding then press its replacement. Menu cancels.</p>'+
-        range('Look speed','stickSpeed',s.stickSpeed,.2,3,.05)+range('Left dead zone','stickDeadzone',s.stickDeadzone,.04,.36,.005)+range('Right dead zone','lookDeadzone',s.lookDeadzone,.04,.36,.005)+yes('Controller vibration','rumble')+
-        '<div class="bindings">'+padActions.map(a=>'<button class="'+(padBinding===a?'listening':'')+'" data-act="pad-bind/'+a+'" '+(a==='menu'?'disabled':'')+'>'+bindNames[a]+(padBinding===a?key('Press…'):xbox(s.padMap[a],true))+'</button>').join('')+'</div>'+button('pad-reset','Reset Xbox layout','RotateCcw','bare');
+      const preset=s.padMap.jump===4&&s.padMap.grip===5&&s.padMap.dive===2;
+      const pair:PadAction[]=['jump','sprint','grip','walk','duck','dive','trick','side','align','view','retry','anchor','guide','replay','photo','menu'];
+      const binds=pair.map(a=>'<button class="'+(padBinding===a?'listening':'')+'" data-bind-id="'+s.padMap[a]+'" data-act="pad-bind/'+a+'" '+(a==='menu'?'disabled':'')+'><span>'+bindNames[a]+'</span>'+(padBinding===a?key('Press…'):xbox(s.padMap[a],true))+'</button>').join('');
+      content+='<div class="pad-layout"><div class="pad-response"><section class="pad-lab"><div class="pad-config"><small id="device-live">Press a button to connect</small>'+button('pad-test','Test inputs','AudioLines','bare','aria-pressed="false"')+'</div>'+
+        diagram(s.padMap,bindNames)+'<div class="pad-caption"><div class="pad-legend"><span>'+xbox(10)+' Move</span><span>'+xbox(11)+' Look</span></div><div class="pad-readout" hidden></div></div></section>'+
+        '<div class="response">'+range('Look speed','stickSpeed',s.stickSpeed,.2,3,.05)+range('Left dead zone','stickDeadzone',s.stickDeadzone,.04,.36,.005)+range('Right dead zone','lookDeadzone',s.lookDeadzone,.04,.36,.005)+yes('Controller vibration','rumble')+'</div></div>'+
+        '<section class="pad-mapping"><div class="mapping-title"><h3>Button layout</h3>'+button('pad-reset','Reset','RotateCcw','bare')+'</div>'+
+        '<p>Choose an action, then press the button to assign it.</p><div class="bindings">'+binds+'</div>'+
+        '<div class="pad-preset">'+button('bumper','Bumper jump','Gamepad2','bare','aria-pressed="'+preset+'"')+'<span>'+xbox(4)+' Jump '+xbox(5)+' Grab</span></div></section></div>';
     }else{
       content+='<p>Drag the stick to move. Swipe the scenery to look around. Push the stick past its rim to sprint or tap Run to toggle sprint. Tap Precision for small landings.</p>'+
         '<p>Slide your thumb from Grab to Jump to launch without letting go. Keep a finger on Jump for height. Under the pause menu, use Quick actions to change view or set a Training anchor.</p>'+
@@ -80,7 +86,7 @@ export function settings(s:Settings,tab:string,run:Run,quality:number,listening?
         button('touch-reset','Reset touch layout','RotateCcw','bare')
     }
   }
-  return '<div class="dialog">'+top('Settings','Preferences')+'<div class="tabs navtabs">'+tabs.map(name=>button('tab/'+name,name,undefined,tab===name?'active':'')).join('')+'</div><div class="settings">'+content+'</div></div>'
+  return '<div class="dialog preferences'+(tab==='Controls'&&device==='gamepad'?' controller-dialog':'')+'">'+top('Settings','Preferences')+'<div class="tabs navtabs">'+tabs.map(name=>button('tab/'+name,name,undefined,tab===name?'active':'')).join('')+'</div><div class="settings">'+content+'</div></div>'
 }
 export function wardrobe(p:Profile,category:string){
   const i=p.dress.courier,c=cast[i],items=p.dress.items;

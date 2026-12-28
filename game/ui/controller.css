@@ -27,19 +27,6 @@ body[data-device=gamepad] #overlay .switch:has(input:focus){background:#ffffff1b
 .pad-help{display:none}
 body[data-device=gamepad] .pad-help{position:absolute;z-index:7;right:var(--pad);bottom:var(--pad);display:flex;align-items:center;gap:10px;border-radius:5px;background:#0c1726ef;color:#f7f5ed;padding:9px 13px;font:600 12px var(--body)}
 .pad-help span{display:flex;align-items:center;gap:6px}
-.pad-art{max-width:322px;margin:18px auto 9px;aspect-ratio:320/162;position:relative}
-.pad-silhouette{display:block;width:100%}
-.pad-art .part{position:absolute;display:grid;place-items:center;translate:-50% -50%;font-style:normal;width:20px;height:20px;will-change:transform}
-.pad-art .part[data-pad="10"] .xbox,.pad-art .part[data-pad="11"] .xbox{width:32px;height:32px;border-color:#637488}
-.pad-art .part:empty{width:10px;height:10px;border-radius:2px}
-.pad-art .part[data-pad="4"] .xbox,.pad-art .part[data-pad="5"] .xbox{height:13px}
-.pad-art .part.active .xbox,.pad-art .part.active:empty{background:var(--lime);color:#0a1221;box-shadow:0 0 9px #e2ff7669}
-.pad-config{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between}
-.pad-config small{font-size:10px}
-.pad-config .pressed{color:var(--lime)}
-.settings .controls-tabs{padding-top:3px}
-.controls-tabs button{padding:10px 11px}
-.controls-tabs button.active,.controls-tabs button.active:hover{background:var(--orange);color:white}
 .bindings .listening{background:#ff5d2340;outline:1px solid var(--orange)}
 .bindings .listening kbd{background:var(--orange)}
 .bindings button{padding:9px 4px}
@@ -48,9 +35,127 @@ body[data-device=gamepad] .pad-help{position:absolute;z-index:7;right:var(--pad)
  .controls-tabs button{font-size:10px;padding:8px 7px}
 }
 @media(max-width:580px){
- .pad-art .part{scale:.78}
  .controls-tabs button{font-size:10px;padding:9px 6px}
 }
 body[data-device=gamepad]:is([data-layer=play],[data-layer=closet],[data-layer=editor],[data-layer=photo],[data-layer=replay]) .pad-help{display:none}
 .quick-actions .buttons{margin-top:5px}
 .quick-actions .soft{font-size:15px;padding:8px;gap:5px}
+
+/* Controller lab. Targets and highlights use the same viewBox as the shell. */
+.preferences .controls-tabs{padding:3px;background:#050d1787;border-radius:6px;gap:3px;margin-bottom:17px}
+.preferences .controls-tabs button{padding:10px 7px;gap:8px;flex:1 0 auto}
+.preferences .controls-tabs button.active,.preferences .controls-tabs button.active:hover{color:var(--ink);background:var(--cloud)}
+.preferences .controls-tabs .active svg{color:#cf400f}
+.controller-dialog{width:min(1000px,calc(100% - 44px));padding:clamp(20px,3.6vh,34px) clamp(22px,3vw,38px) clamp(24px,3.6vh,36px);background:#0b1422f5}
+.controller-dialog .dialog-head{margin:0 0 20px}
+.controller-dialog .dialog-head small{display:none}
+.controller-dialog .dialog-head h1,.controller-dialog .dialog-head h2{font-size:clamp(42px,5vh,56px)}
+.controller-dialog .controls-tabs{margin-bottom:23px}
+.pad-layout{display:grid;grid-template-columns:1fr 1.07fr;gap:clamp(26px,3.3vw,44px)}
+.pad-response,.pad-mapping{min-width:0}
+.pad-lab{position:relative;border-radius:7px;background:radial-gradient(ellipse at 50% 62%,#3443547d 0,transparent 72%),linear-gradient(165deg,#1d2c3e,#142032);box-shadow:inset 0 0 0 1px #a4bed819}
+.pad-config{padding:8px 17px 0;display:flex;align-items:center;justify-content:space-between;gap:5px}
+.pad-config small{display:inline-flex;align-items:center;gap:8px;font:500 10px var(--mono);color:#bcc9d6;letter-spacing:.07em}
+.pad-config small:before{content:'';height:7px;width:7px;border-radius:50%;background:#8591a0}
+.pad-config .pressed{color:#deebf6}
+.pad-config .pressed:before{background:#aee97c;box-shadow:0 0 8px #baf37042}
+.pad-config .bare,.mapping-title .bare,.pad-preset .bare{color:#e8eef5;font:700 12px var(--body);text-transform:none;letter-spacing:0;padding:6px 3px}
+.pad-config .bare:hover,.mapping-title .bare:hover,.pad-preset .bare:hover{color:var(--lime)}
+.pad-config .bare svg,.mapping-title .bare svg{width:16px}
+.pad-config .bare[aria-pressed=true],.pad-preset .bare[aria-pressed=true]{color:var(--lime)}
+.pad-art{width:min(90%,41vh,370px);margin:0 auto}
+.pad-art svg.controller{display:block;width:100%;height:auto;overflow:visible;user-select:none}
+.controller .pad-part{color:#f7f9fc;cursor:default}
+.controller .pad-part[data-act]{cursor:pointer}
+.controller text:not(.face-letter){fill:currentColor}
+.controller text{font:800 24px var(--body);text-anchor:middle;pointer-events:none}
+.controller .pad-part .face-letter{font:800 39px var(--body)}
+.controller .light{stroke:transparent;stroke-linejoin:round;stroke-width:6;fill:transparent}
+.controller .pad-part.highlight .light{stroke:#ff5a21;fill:#ff6e1640}
+.controller .pad-part.active .light{fill:var(--lime);stroke:#bfff45}
+.controller .pad-part.active{color:#0c1727}
+.controller .pad-part.active .face-letter{fill:#0c1727}
+.controller .pad-part:is(.active,.highlight) .thumb .light{fill:#ff6e1614}
+.controller .pad-part.active .thumb .light{stroke-width:9;fill:#cfff603b}
+.controller .active .cap{transform:translateY(4px) scale(.945)}
+.controller .active .shoulder{transform:translateY(6px)}
+.pad-caption{height:42px;color:#d8e3f0;font:700 13px var(--body);text-align:center;display:grid;align-items:center;padding:0 9px 9px}
+.pad-legend,.pad-legend span,.pad-preset span{display:flex;align-items:center;justify-content:center;gap:8px}
+.pad-legend{gap:27px}
+.pad-readout{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;color:#fff}
+.pad-lab.testing .pad-readout{color:var(--lime);font-family:var(--mono)}
+.pad-lab.testing{box-shadow:inset 0 0 0 1px #dcfc4d6b}
+.pad-lab.testing .pad-part{cursor:default}
+.pad-mapping{display:flex;flex-direction:column}
+.pad-mapping h3{font:italic 800 29px/.95 var(--head);text-transform:uppercase;letter-spacing:.012em;margin:0}
+.mapping-title,.pad-preset{display:flex;gap:12px;align-items:center;justify-content:space-between}
+.pad-mapping p{color:#b4c0d2;font-size:13px;margin:9px 0 14px}
+.pad-mapping .bindings{gap:0 18px;flex:1}
+.pad-mapping .bindings button{border-bottom:1px solid #ffffff18;font-weight:650;letter-spacing:0;gap:5px;text-align:left;padding:7px 4px;min-height:41px;font-size:13px}
+.pad-mapping .bindings button span{overflow-wrap:anywhere}
+.pad-mapping .bindings button.pressed{color:var(--lime)}
+.pad-mapping .bindings button.highlight{color:#ff8458}
+.pad-mapping .bindings button.listening{color:white;padding-inline:7px}
+.pad-preset{margin-top:19px}
+.pad-preset .bare{padding:8px 11px;border:1px solid var(--edge);border-radius:4px}
+.pad-preset>span{font-size:12px;color:var(--mute);gap:6px}
+.pad-preset>span kbd:last-of-type{margin-left:7px}
+.controller-dialog .response{margin-top:11px}
+.controller-dialog .response label{padding:9px 0}
+.controller-dialog .response label:last-child{border:0}
+.controller-dialog .slider{grid-template-columns:minmax(105px,1fr) minmax(80px,1.25fr) 50px}
+@media(min-width:891px){
+ .controller-dialog{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+ .controller-dialog .dialog-head{grid-column:1/-1;grid-row:1;align-items:center}
+ .controller-dialog .navtabs{grid-column:2;grid-row:1;margin:0 65px 20px 0;z-index:1;border:none;padding:0}
+ .controller-dialog .settings{grid-column:1/-1}
+}
+@media(max-height:795px) and (min-width:891px){
+ .controller-dialog{padding:19px 28px}
+ .controller-dialog .dialog-head,.controller-dialog .navtabs,.controller-dialog .controls-tabs{margin-bottom:13px}
+ .controller-dialog .pad-art{width:min(87%,38vh)}
+ .controller-dialog .response label{padding:7px 0}
+ .controller-dialog .response{margin-top:5px}
+ .pad-mapping .bindings button{min-height:38px;padding:6px 3px}
+ .pad-mapping p{margin:6px 0 9px}
+ .pad-preset{margin-top:13px}
+}
+@media(max-width:890px){
+ .controller-dialog{width:min(590px,calc(100% - 24px))}
+ .pad-layout{display:flex;flex-direction:column;gap:21px}
+ .pad-art{width:min(88%,332px)}
+ .controller-dialog .dialog-head{margin-bottom:12px}
+ .controller-dialog .navtabs,.controller-dialog .controls-tabs{margin-bottom:12px}
+}
+@media(max-width:570px){
+ .controller-dialog{padding:17px 15px;width:calc(100% - 16px);max-height:calc(100dvh - 16px)}
+ .preferences .controls-tabs button{font-size:10.5px;padding:10px 6px}
+ .preferences .controls-tabs button svg{display:none}
+ .pad-config{padding:7px 12px 0}
+ .pad-config small{font-size:9px;letter-spacing:0}
+ .pad-mapping .bindings{gap:0 10px}
+ .pad-mapping .bindings button{font-size:12px;padding:7px 1px;min-height:44px}
+ .pad-legend span{font-size:12px}
+ .pad-preset{flex-wrap:wrap;gap:7px}
+}
+@media(max-height:520px) and (min-width:660px){
+ .controller-dialog{width:min(830px,calc(100% - 28px));padding:13px 19px;max-height:calc(100dvh - 22px)}
+ .controller-dialog{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+ .controller-dialog .dialog-head{grid-column:1/-1;grid-row:1;align-items:center;margin-bottom:9px}
+ .controller-dialog .dialog-head h1{font-size:34px}
+ .controller-dialog .navtabs{grid-column:2;grid-row:1;margin:0 51px 9px 0;z-index:1;border:none;padding:0}
+ .controller-dialog .settings{grid-column:1/-1}
+ .controller-dialog .controls-tabs{margin-bottom:13px}
+ .controller-dialog .controls-tabs button,.controller-dialog .navtabs button{padding:8px 6px;font-size:11px}
+ .controller-dialog .pad-art{width:min(43vh,82%)}
+ .controller-dialog .pad-config{padding:2px 8px}
+ .controller-dialog .pad-mapping h3{font-size:23px}
+ .controller-dialog .pad-mapping p{font-size:12px;margin:6px 0 8px}
+ .controller-dialog .pad-mapping .bindings{gap:0 10px}
+ .controller-dialog .pad-mapping .bindings button{font-size:11.5px;min-height:37px}
+ .pad-layout{display:grid;grid-template-columns:1fr 1.1fr;gap:22px}
+}
+
+.pad-lab.testing .pad-readout{font-size:11px;white-space:normal;line-height:1.2;max-height:29px}
+.controller-dialog button.bare:focus{border-radius:4px}
+@media(max-height:700px){body[data-device=gamepad]:has(.controller-dialog) .pad-help{display:none}}

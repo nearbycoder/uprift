@@ -38,7 +38,6 @@ export class PadMenu{
   private all:HTMLElement[]=[];
   private screen='';
   private node:Element|null=null;
-  private controls?:{element:HTMLElement,id:number}[];
   private allowStick=true;
   private scroll=0;
   private initial(root:HTMLElement){
@@ -46,27 +45,17 @@ export class PadMenu{
     if(screen!==this.screen) {this.choice='';this.index=-1;this.scroll=0;this.allowStick=false}
     this.node=root.firstElementChild;this.screen=screen;this.last='';
     this.all=controls(root);
-    this.controls=Array.from(root.querySelectorAll<HTMLElement>('[data-pad]'),element=>({element,id:Number(element.dataset.pad)}));
     const match=this.choice&&this.all.find(b=>b.dataset.act===this.choice);
     const recent=match||this.all[this.index];
-    const focus=this.all.find(b=>b.classList.contains('primary'))??this.all[0];
+    const focus=this.all.find(b=>b.classList.contains('primary'))??this.all.find(b=>b.closest('.controls-tabs')&&b.classList.contains('active'))??this.all[0];
     if(this.scroll&&root.firstElementChild)root.firstElementChild.scrollTop=this.scroll;
     setFocus(recent??focus)
   }
-  reset(){this.node=null;this.screen='';this.all=[];this.controls=undefined}
+  reset(){this.node=null;this.screen='';this.all=[]}
   tick(input:Input,root:HTMLElement,time:number,back:()=>void){
     const pad=input.controller;
     if(!input.pad||!pad.active)return;
     if(this.node!==root.firstElementChild||this.screen!==root.dataset.screen)this.initial(root);
-    if(this.controls?.length){
-      const status=root.querySelector<HTMLElement>('#device-live');
-      if(status){status.textContent='Controller connected';status.classList.add('pressed')}
-      for(const {element,id} of this.controls){
-        element.classList.toggle('active',pad.down.has(id));
-        const stick=id===10?pad.move:id===11?pad.aim:null;
-        if(stick)element.style.transform='translate('+stick.x*7+'px,'+stick.y*7+'px)'
-      }
-    }
     if(pad.taps.has(1)){back();return}
     if(!this.all.length)return;
     const canStick=!['photo','editor','replay'].includes(this.screen);

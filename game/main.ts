@@ -26,6 +26,7 @@ import {anchor,band} from '../worlds/atlas.ts';
 import {Studio} from '../editor/studio.ts';
 import {unpack,type Route} from '../editor/route.ts';
 import {Playback} from './replay.ts';
+import {ControllerPanel} from './ui/gamepad.ts';
 import {PadMenu,padHelp} from './ui/stream.ts';
 import {filters,cameraPanel} from './ui/modes.ts';
 import * as panels from './ui/screens.ts';
@@ -64,6 +65,7 @@ class Game{
   playback?:Playback;
   binding?:Binding;
   padBinding?:PadAction;
+  private controllerPanel?:ControllerPanel;
   configDevice:Source='keyboard';
   private lastDevice?:Source;
   private restoreChase?:()=>void;
@@ -134,6 +136,9 @@ class Game{
       if(this.binding){
         e.preventDefault();e.stopImmediatePropagation();
         rebind(e.code);return
+      }
+      if(this.controllerPanel?.testing&&e.key==='Escape'){
+        e.preventDefault();e.stopImmediatePropagation();this.controllerPanel.toggle();this.input.clear();return
       }
       if(this.padBinding&&e.key==='Escape'){
         e.preventDefault();e.stopImmediatePropagation();this.padBinding=undefined;this.paint();return
@@ -294,6 +299,7 @@ class Game{
     if(s==='photo'&&this.lens)box.innerHTML=this.hiddenControls?tool('hide-camera','Show controls','Eye'):cameraPanel(this.lens,this.view.quality,p.achievements.length>0,this.input.device);
     if(s==='lab')box.innerHTML=panels.labPanel(this.run.sim,this.instruments.debug);
     if(s==='play')box.replaceChildren();
+    this.controllerPanel=s==='settings'&&this.configDevice==='gamepad'&&this.tab==='Controls'?new ControllerPanel(box):undefined;
     if((s==='settings'||s==='closet')&&box.firstElementChild){
       box.firstElementChild.scrollTop=page;
       if(active?.dataset.slot!==undefined)box.querySelector<HTMLElement>('[data-slot]')?.focus({preventScroll:true})
@@ -360,6 +366,7 @@ class Game{
   private key(k:Binding){
     const p=this.profile.settings;
     if(k==='menu'){
+      if(this.controllerPanel?.testing){this.controllerPanel.toggle();this.input.clear();return}
       if(this.padBinding||this.binding){this.binding=undefined;this.padBinding=undefined;this.paint();return}
       this.back();return
     }
@@ -495,7 +502,10 @@ class Game{
       }
       case 'quick':this.display('play');this.key(value as Binding);return;
       case 'controls':this.configDevice=value as Source;this.binding=undefined;this.padBinding=undefined;this.paint();return;
-      case 'pad-bind':
+      case 'pad-test':
+        this.controllerPanel?.toggle();this.input.controller.waitForRelease();return;
+      case 'pad-face':case 'pad-bind':
+        if(this.controllerPanel?.testing)return;
         if(padActions.includes(value as PadAction)&&value!=='menu')this.padBinding=value as PadAction;
         this.input.controller.waitForRelease();this.paint();return;
       case 'bumper':case 'pad-reset':
@@ -571,7 +581,8 @@ class Game{
         if(['moves','pause','photo'].includes(this.screen))this.paint();
         if(!input.pad)this.padMenu.reset();
       }
-      if(input.pad){
+      this.controllerPanel?.update(input.controller);
+      if(input.pad&&!this.controllerPanel?.testing){
         if(input.controller.taps.size||input.stick.x||input.stick.y)this.mixer.unlock();
         if(this.padBinding){
           const code=input.controller.taps.values().next().value;
