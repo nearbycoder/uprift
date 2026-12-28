@@ -55,7 +55,7 @@ Open the printed local address for the site or append `play/` to launch the game
 
 ### Change the Blood engine
 
-On a supported machine with Bash, Git, curl and a C toolchain, run the following from the repository root.
+Use a supported machine with Bash, Git, curl, a C toolchain and LLVM 23’s `wasm-ld`. For the same linker as CI, install rustup and run `export BLOOD_WASM_LD="$(tools/linker.sh)"` first. The helper installs a pinned minimal Rust toolchain only to supply LLD. No Rust source is compiled.
 
 ~~~sh
 npm run setup
