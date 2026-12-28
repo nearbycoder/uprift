@@ -1,0 +1,107 @@
+{
+  "models": {
+    "inputs": {
+      "tools/setup.sh": "009d061bf9ca3a1b1047b7d598833073294e3d4d3634bc2660b0508c143264f9",
+      "tools/export.sh": "90d1f3062be96e3701b288c7b2c76f4cd8ec728a81a62cafdf24e9a7a62e9359",
+      "bloodshot/uprift/corner.blood": "5bec852fc0978bf8cf14c77151248e5a8efd5111926df25542d47c13ecbf6cbd",
+      "bloodshot/uprift/courier.blood": "1414a26ff0a1dbe951bce25b1ef72aead0e4b1851f916ef366c2f69662a5dc87",
+      "bloodshot/uprift/equipment.blood": "3895cafbe1035f368338782c7e2d6348eba167e7099d8ca7f62297157166c4b0",
+      "bloodshot/uprift/face.blood": "c510b35a380ad0f379be7d4c06d3b205dce7d548fdd1d1e9c5d185bb078bcfca",
+      "bloodshot/uprift/footwear.blood": "331227b9943e9ec1b01210932894baa137397cc0b71e430fe11c1ce784cb514b",
+      "bloodshot/uprift/gardens.blood": "a3103f78ac40bc7322939cf02cb5d803420414eece9b53c84f232c7b88d68bed",
+      "bloodshot/uprift/hair.blood": "b9a224f32de9ce6955f344fa0dd337d51cae28c7fd23a58fe3f1aa1cd08f97a6",
+      "bloodshot/uprift/jacket.blood": "b2fbe0e9d05bf6a284b83b9cf5d0763473fd9894656e584eb00da740778f9950",
+      "bloodshot/uprift/kit.blood": "ebc7fa9535bde45a761dfb9020f56f986aa199ab34970d80157af614d77c3c8b",
+      "bloodshot/uprift/lift.blood": "b6be6036077fd75425fe9394e298a1d3e1e6688a0d11d40e7f1aa4a188f80efe",
+      "bloodshot/uprift/main.blood": "9f39e0eda1295a5fb33c2601e1f380dda4627c04d328bb11056f7a8732cf5c54",
+      "bloodshot/uprift/millinery.blood": "ab2a4d504656465730823189471e0a5e537be26e6718b524a4aebaac7cb40255",
+      "bloodshot/uprift/sleeves.blood": "a3fda82b95a2721d7819e730ef377c65593e1def0421b8d27842de998ab41a05",
+      "bloodshot/uprift/tailor.blood": "fa893ceb49e0f774ba8e541b355ae4e9c263d4dc43af86ada871f0ab51f1299c",
+      "bloodshot/uprift/trousers.blood": "08146c86456266b3753d449ada0bdc0e8202a5f4171225e90bb4b44aa5bd46d5",
+      "tools/pack.mjs": "32a96f23adf6a76565bb3d13b0ce92e30104cb5624c591caf1a7068b5880cefa",
+      "tools/occlusion.mjs": "7b238efeeba2f30ce273cb7668dc93081224028439658864ee4a9dd8b6f9d251",
+      "tools/check-glb.mjs": "eea2b0b85f8be0282416ee9891e8c9b50f067bb6e105cac426c166c57fa3c896"
+    },
+    "versions": {
+      "@gltf-transform/core": "4.5.1",
+      "@gltf-transform/functions": "4.5.1",
+      "meshoptimizer": "1.3.0",
+      "gltf-validator": "2.0.0-dev.3.10"
+    },
+    "outputs": {
+      "public/models/runner.glb": "7efb2c1b1df9ac691a88f76be154f44d36a63f4d8a5885065e68055c79eff28e",
+      "public/models/runner-low.glb": "c0914fc6697f59711ada451a36785ed54967fdb8bdb6e2987741d97ce84203a4",
+      "public/models/yard.glb": "c69282e1f4fd48f6eac5706cd23e67e4f8fa28f8de4e562d10da4768086f6634",
+      "public/models/yard-low.glb": "027a4259c60260e59c31c715afd965d8b96c82f367c46128789c5831522b221b",
+      "assets/generated/modules.json": "cade3a6f3e2c8752a65a57733feec86fa45890ea070292a462ccc9b63939625c"
+    }
+  },
+  "collision": {
+    "inputs": {
+      "public/models/runner.glb": "7efb2c1b1df9ac691a88f76be154f44d36a63f4d8a5885065e68055c79eff28e",
+      "public/models/yard.glb": "c69282e1f4fd48f6eac5706cd23e67e4f8fa28f8de4e562d10da4768086f6634",
+      "tools/collision.mjs": "e368ed6c91b7ffa753803cd3111f70c1adbe1a8d8b4bdd22d2b283ff03cce1b1",
+      "tools/check-glb.mjs": "eea2b0b85f8be0282416ee9891e8c9b50f067bb6e105cac426c166c57fa3c896"
+    },
+    "versions": {
+      "three": "0.188.0",
+      "@gltf-transform/core": "4.5.1",
+      "@gltf-transform/functions": "4.5.1",
+      "gltf-validator": "2.0.0-dev.3.10"
+    },
+    "outputs": {
+      "assets/generated/collision.glb": "b72f49b2e11a54ebcc533d339e5239e3bb83c63ee60da42b8fa5d91d87f613a4"
+    }
+  },
+  "thumbnails": {
+    "inputs": {
+      "public/models/yard.glb": "c69282e1f4fd48f6eac5706cd23e67e4f8fa28f8de4e562d10da4768086f6634",
+      "tools/thumbnails.mjs": "f262d83a3aad916f9436f174714c3b12b73d5dbcc95ba31c0b80c3ffcaa8314a"
+    },
+    "versions": {
+      "three": "0.188.0",
+      "@gltf-transform/core": "4.5.1",
+      "sharp": "0.35.6"
+    },
+    "outputs": {
+      "public/parts/pod.webp": "67d074ad286722c558c3d8fd039cd7fbac5bc7c22b90dab609a66c5b66d6229a",
+      "public/parts/cooler.webp": "69ef13a81c5c9ae894a5ae843931d2a67def2763e186343d7a9c6c66b9373b16",
+      "public/parts/crate.webp": "41c49e25a1d8bb7897a93f51ab26e9f02df7b99c7a2c45ab027ea325e002ffb9",
+      "public/parts/drum.webp": "8ada3a3f5bd93a32f44254ed1c59af81a5fd148588b97fefe0e3125758f5b49c",
+      "public/parts/truss.webp": "0b1d77faca3768bf8ff278c7f267e7aa1e1241ebb373725a63280263044b2fe0",
+      "public/parts/ladder.webp": "68c02e8309564808599471d210767f906c555ad463670b8fda0849114261d63d",
+      "public/parts/tower.webp": "5628baaa29d6c858f8367bf4dfa000dc50b51796ef4b5bcea72eae21b75f0b16",
+      "public/parts/aerial.webp": "0d9043e9c5236178f82b62a052fb9799ee7f90026e16212b7672a818948d3b62",
+      "public/parts/tank.webp": "0becb1276766452032378a98e02507abad5d67142c27a47709d9c2b48cb04add",
+      "public/parts/tree.webp": "8a7b26bdefde71efb8a77774c15ec791f27b5642ce0eab7242cb051be6962df3",
+      "public/parts/tram.webp": "58c65ba7088c5a4b0d9d30b5c5af851a207a0d93c025b4de34530bf2ce79f245",
+      "public/parts/wheel.webp": "52e771f74e2dc5cf1c9f9d269d664dd4cb9530a4a716e773d3d276a913c0913f",
+      "public/parts/piston.webp": "63caf8dfedfa3bbf9db6d810de6a7fb18bf9f05d249424504dee05cf1d4896ed",
+      "public/parts/island.webp": "3f6aafd44ff7e44d77ba8001e6ab465fa32aa691a6f820453e85d9ac4638e197",
+      "public/parts/petal.webp": "cfe11124493bb6af94dce593fc6d899b5c0560c05c7a1d577a38bb08eea062db",
+      "public/parts/dish.webp": "d58c14c3f1646c35b2ccf41553503255b1c11f94ebc8b5100887d99d96dc8bae",
+      "public/parts/wing.webp": "88bdc9db04c839c4f88d943de3c3e49185bccf418957941c078511064d3bcf0a",
+      "public/parts/kiosk.webp": "06af236df9cf77c73374ba0c165bc9aa066dee7811aefde95cbd938d0645bb6a",
+      "assets/generated/library.webp": "e424ca818735ca463b6ba8a0d200e5a4484a5f86a3b3b1f513d90d275d607666"
+    }
+  },
+  "surfaces": {
+    "inputs": {
+      "tools/setup.sh": "009d061bf9ca3a1b1047b7d598833073294e3d4d3634bc2660b0508c143264f9",
+      "tools/paving.mjs": "f0fa4d701e58a2d96d9480abccea01e70cec5e6c2462b2f3398c69c6afadc1b5",
+      "tools/sky.mjs": "13dd24dbe417a1770d15d1f0881d0eec36de0736596d79cf6fc366d5ba5bea32",
+      "tools/sky.sh": "851449ec24a95e594ffd1f51721c2b0611aa7901a0f35b5f635d8184d7988847",
+      "assets/source/sky/package.blood": "33de7bf65f5b93330d41a6b846278f4560d5a305416945a9f47eb903fda5d305",
+      "assets/source/sky/src/sky.blood": "9b4cd5addb870af15aa6f6af3ba1d2b8ac8784fb07b5861073ff3dc57f673668",
+      "assets/source/sky/src/surface.blood": "3fb3b9ae3f4cc0d55421a4d9e944f4d01003b1788bc693a58267ca1f9df860fd"
+    },
+    "versions": {
+      "sharp": "0.35.6"
+    },
+    "outputs": {
+      "public/models/clouds.webp": "dc2cdc51e9a76e18936796a41e61681b969e3eea70963fd5b8f89b2e1f310ee8",
+      "public/models/paving-normal.webp": "c6d823a2a0b3f98c2a4b1b3019c80168fa3c96188a8320150e41533312490789",
+      "public/models/paving-arm.webp": "2c9a491db05325030d0ef44e6e055f530cb6ab1ece4a6342c6084c1350b8784a"
+    }
+  }
+}

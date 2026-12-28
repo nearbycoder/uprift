@@ -2,14 +2,14 @@
   "source": "008bbe71b9e16eeb794fa3774e5738895d95453b5fdaea49b03be857b7f2cbbc",
   "files": {
     "runner.glb": {
-      "bytes": 3419644,
-      "hash": "1e5d8d37b2fb4423d4ae6957603760d93f5dc920d62beffcac7551c9e7fd5992",
-      "triangles": 136036
+      "bytes": 3013396,
+      "hash": "7efb2c1b1df9ac691a88f76be154f44d36a63f4d8a5885065e68055c79eff28e",
+      "triangles": 135960
     },
     "runner-low.glb": {
-      "bytes": 1416312,
-      "hash": "575029d842b713931c1b0c1af50de438348131666bf2a9f4fd99904d3a323e54",
-      "triangles": 59624
+      "bytes": 1415380,
+      "hash": "c0914fc6697f59711ada451a36785ed54967fdb8bdb6e2987741d97ce84203a4",
+      "triangles": 59590
     },
     "yard.glb": {
       "bytes": 525152,

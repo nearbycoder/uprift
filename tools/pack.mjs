@@ -1,3 +1,4 @@
+import {validateGLB} from './check-glb.mjs';
 import {occlusion} from './occlusion.mjs';
 // Bloodshot supplies the geometry, material values, part names and mounts.
 // This deterministic postpass splits bundles and derives bounds and LODs.
@@ -42,11 +43,29 @@ for(const bundle of ['runner','yard']){
     }
   }
   await doc.transform(prune({keepLeaves:false}),dedup(),weld());
-  if(bundle==='runner')occlusion(doc)
+  // Welded lathe poles can collapse two vertices to one. Strip these
+  // zero-area triangles and release replaced colour attributes.
+  const cleaned=new Set();
+  for(const mesh of doc.getRoot().listMeshes())for(const prim of mesh.listPrimitives()){
+    const ids=prim.getIndices();
+    if(cleaned.has(ids))continue;
+    cleaned.add(ids);
+    const src=ids.getArray();
+    let end=0;
+    for(let i=0;i<src.length;i+=3){
+      const a=src[i],b=src[i+1],c=src[i+2];
+      if(a===b||b===c||a===c)continue;
+      src[end++]=a;src[end++]=b;src[end++]=c
+    }
+    if(end<src.length)ids.setArray(src.slice(0,end))
+  }
+  if(bundle==='runner')occlusion(doc);
+  await doc.transform(prune());
   for(const lod of [0,1]){
     if(lod)await doc.transform(simplify({simplifier:MeshoptSimplifier,ratio:0.44,error:0.04}),prune());
     const filename=bundle+(lod?'-low':'')+'.glb';
     const bytes=await io.writeBinary(doc);
+    await validateGLB(filename,bytes);
     const path='public/models/'+filename;
     if(!existsSync(path)||digest(readFileSync(path))!==digest(bytes))writeFileSync(path,bytes);
     const triangles=doc.getRoot().listMeshes().reduce((total,m)=>total+m.listPrimitives().reduce((n,p)=>n+p.getIndices().getCount()/3,0),0);
