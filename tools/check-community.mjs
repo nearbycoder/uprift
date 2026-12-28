@@ -95,7 +95,7 @@ await browse(async (browser, base) => {
   await click('ed/test');
   await page.locator('[data-screen=play]').waitFor({ state: 'attached' });
   console.log('Editor imported a shared challenge, prepared a GitHub draft and invalidated it on edit.');
-  if (!process.env.UPRIFT_URL) {
+  if (!process.env.UPRIFT_URL && !process.env.BUILD) {
     await launch(page, base + 'play/?mode=yard&studio', 'play');
     await page.evaluate(async () => {
       const { yardLine } = await import('/game/movement/yard-line.ts');

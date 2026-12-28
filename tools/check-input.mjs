@@ -118,6 +118,12 @@ await browse(async (browser, url) => {
       await click('controls/gamepad');
       await page.mouse.move(15, 15);
       await snap(page, 'controller-neutral', false);
+      if (process.env.DOCS) {
+        await page.locator('#overlay > .dialog').screenshot({
+          path: 'docs/images/xbox.png',
+          animations: 'disabled',
+        });
+      }
       assert.equal(await page.locator('.controller [data-pad]').count(), 16);
       assert.equal(
         new Set(

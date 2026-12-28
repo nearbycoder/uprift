@@ -1,0 +1,16 @@
+name: Design or tooling suggestion
+description: Propose a parkour transition, route, accessibility option or tool.
+title: "[Idea] "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would improve the game?
+      description: Describe a specific moment in play or in the editor.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: How could we try it?
+      description: Include a route, an input sequence, an original sketch or a test case.

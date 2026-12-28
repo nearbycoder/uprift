@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Create a community route
+    url: https://nearbycoder.github.io/uprift/play/?mode=creator
+    about: Build and check a route, then choose Share a challenge to start a public draft.
+  - name: Post a leaderboard run
+    url: https://nearbycoder.github.io/uprift/#community
+    about: Choose a category and finish a run. Use Share result on the finish screen.

@@ -26,7 +26,8 @@
     "test:studio": "node tools/check-studio.mjs",
     "test:offline": "node tools/check-offline.mjs",
     "test:ui": "node tools/check-ui.mjs && node tools/check-kit.mjs",
-    "check": "npm run format:check && npm run assets:check && npm run typecheck && npm test"
+    "check": "npm run format:check && npm run assets:check && npm run audit:release && npm run typecheck && npm test",
+    "audit:release": "node tools/audit-release.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "6.0.0",

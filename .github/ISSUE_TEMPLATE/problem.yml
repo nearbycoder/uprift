@@ -1,0 +1,27 @@
+name: Game or website problem
+description: Report a reproducible gameplay, accessibility or browser problem.
+title: "[Bug] "
+body:
+  - type: input
+    id: location
+    attributes:
+      label: Mode, district and height
+      placeholder: Signal Yard, 3.5 m, after the first mantle
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps and outcome
+      description: Include the difficulty, assistance setting, movement inputs and what you expected.
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Browser, OS, graphics preset and input device
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Optional evidence
+      description: Add a screenshot, seed or short recording. Remove account details, private messages, sign-in codes and access tokens.

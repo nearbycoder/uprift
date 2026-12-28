@@ -1,0 +1,46 @@
+# Checks and performance
+
+Run commands at the repository root after `npm ci`. The prebuilt WASM is sufficient for the host tests. The Blood compiler is required for the native tests and for edits to the simulation.
+
+| Command | Coverage |
+| --- | --- |
+| `npm run check` | Formatting, generated assets, strict type checking and host tests |
+| `npm run setup && npm run test:engine && npm run engine` | Pinned Blood toolchain, native tests, ABI and WASM |
+| `npm test` | Movement, collision, animation, streaming, goals, inputs, editor, records, replay and ghost files |
+| `npm run assets:check` | Dependency graph, Khronos glTF validation, hashes and texture dimensions |
+| `npx playwright install chromium` | Browser for local interaction tests |
+| `npm run test:browser` | Launch, move, jump, pause, resume, guide and demonstration |
+| `npm run test:controls` | Keyboard, mouse, virtual gamepad, menus, live drawing, remapping, disconnection and multi-touch |
+| `npm run test:studio` | Visual pieces, undo, route validation, cancellation and small screens |
+| `npm run test:site` | Responsive pages, media, gallery, embedded game, wardrobe and simulated community responses |
+| `npm run test:ui` | Menus, photo export, kit changes, replay, ghost exchange, lab and custom runs |
+| `npm run build && npm run test:offline` | Cold start with HTTP cache cleared and network disabled, media range response, offline controller layout and cache removal |
+
+The browser probes use local Vite instances and isolated profiles. They never post community scores. Chromium defaults to the Vulkan path on the tested Linux host. Use `SW=1 GL=1 npm run test:browser` on a software renderer. `BROWSER=firefox GL=1` and `BROWSER=webkit GL=1` select other installed Playwright browsers. On supported Linux distributions, install native libraries with Playwright's `--with-deps` option. `UPRIFT_BROWSER_PATH` can specify a matching executable.
+
+`BUILD=1` runs a production-compatible probe against the last build. Set the same `UPRIFT_BASE` at build and test time. `UPRIFT_URL` points a compatible test at an existing release and must end in a slash. Input injection, shot production and profiling use development-only access to the simulation. That interface is absent from production.
+
+## Continuous climb proof
+
+[adventure.test.ts](../tests/adventure.test.ts) starts at Signal Yard and uses directional inputs, jump and grab through one ordinary Adventure session. It does not teleport between the 120 sectors. The test checks the position, single finish, stored result, accepted activities and trace. [routes.test.ts](../tests/routes.test.ts) checks individual sectors, neighbourhood eviction, side streets and a fall through the ten districts. [vocabulary.test.ts](../tests/vocabulary.test.ts) observes every movement event under stock physics.
+
+The controller comparison in [input.test.ts](../tests/input.test.ts) runs at several render rates, including 30, 60, 120 and 240 Hz. Audio, browser event timing, hardware friction, gamepad drivers and display latency remain hardware concerns. A passing deterministic climb establishes a feasible route. It does not measure a first-time player's completion time.
+
+## Measure before and after
+
+~~~sh
+Q=1 W=1440 H=900 N=1050 OUT=yard node tools/profile.mjs
+Q=1 OUT=world node tools/streaming.mjs
+GL=1 Q=0 OUT=low node tools/profile.mjs
+~~~
+
+The profile follows a repeatable line, records display frame intervals and CPU submission separately and records camera and player movement. The streaming probe exercises changes in the active window. Keep resolution, operating system, GPU, mode and browser fixed for comparisons. Warm the browser before collecting a second sample. A 60 Hz display has about 16.7 ms per frame. GPU capture and screenshot runs can skew the results.
+
+Use the Physics lab overlay for a live forecast, current state, local geometry, simulation cost and renderer statistics. The developer URL `play/?sector=42&debug` opens a selected sector in a local development build. The normal verification path always starts at the ground.
+
+## Before a public build
+
+1. Reproduce generated files on a clean checkout. Check for new secrets, paths, unlicensed media and unexpected assets.
+2. Run native tests, host tests, the production build, browser smoke probes and the offline test. Exercise at least one physical gamepad and one phone whenever available. Document what was simulated.
+3. Open the site and direct play URL over HTTPS. Test a course link, the controller tester and a save after a reload. Check that the current WebAssembly revision and model files load.
+4. Make sure the public board stays optional, local records remain usable offline and every posted URL is intentional.
