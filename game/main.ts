@@ -1,3 +1,5 @@
+import {Offline} from '../engine/storage/offline.ts';
+import {asset as fileURL} from '../engine/storage/asset.ts';
 import '@fontsource/barlow-condensed/latin-800-italic.css';
 import '@fontsource/ibm-plex-mono/latin-500.css';
 import '@fontsource-variable/manrope';
@@ -53,6 +55,7 @@ class Game{
   readonly hud:Hud;
   readonly overlay:HTMLElement;
   readonly editor:Studio;
+  readonly offline=new Offline();
   readonly scratch:Simulation;
   run!:Run;
   screen:Screen='play';
@@ -107,6 +110,7 @@ class Game{
       if(this.screen==='stream')this.paint()
     };
     this.bind();
+    this.offline.onUpdate=()=>this.updateOffline();void this.offline.init();
   }
   private bind(){
     const unlock=()=>this.mixer.unlock();
@@ -303,12 +307,23 @@ class Game{
     if(o.mode==='endless')target.searchParams.set('seed',''+o.seed);
     history.replaceState({},'',target)
   }
+  private updateOffline(){
+    const block=el<HTMLElement>('#offline',this.overlay);
+    if(!block)return;
+    block.hidden=this.offline.state==='unavailable';
+    const control=el<HTMLButtonElement>('button',block);
+    const saved=this.offline.state==='saved';
+    control.disabled=this.offline.state==='working';
+    control.textContent=saved?'Remove offline copy':'Save for offline play';
+    el('p',block).textContent=this.offline.message||(saved?'Ready offline. Open this play page to run without a connection.':'Keep the game and all 20 tracks on this device. Allow about 35 MB.')
+  }
   private paint(){
     const s=this.screen,r=this.run,p=this.profile,box=this.overlay;
     const page=box.firstElementChild?.scrollTop??0;
     const active=box.contains(document.activeElement)?document.activeElement as HTMLElement:undefined;
     if(s==='pause')box.innerHTML=panels.pause(r,this.input.device);
     if(s==='settings')box.innerHTML=panels.settings(p.settings,this.tab,r,this.view.quality,this.binding,this.configDevice,this.padBinding);
+    if(s==='settings'&&this.tab==='Gameplay')this.updateOffline();
     if(s==='modes')box.innerHTML=panels.choose(p,this.pending,this.lastGhost?this.lastGhost.meta.name+' · '+this.lastGhost.meta.mode+' · '+this.lastGhost.meta.seconds.toFixed(2)+' s':'');
     if(s==='moves')box.innerHTML=panels.guide(p.settings,this.section,p,this.input.device);
     if(s==='closet')box.innerHTML=panels.wardrobe(p,this.category);
@@ -481,6 +496,7 @@ class Game{
         this.run.returnToMark();
         if(!this.run.done)this.display('play');
         return;
+      case 'offline':await this.offline.toggle();return;
       case 'restart':this.restart();return;
       case 'finish':this.run.end();return;
       case 'continue':this.playPending(true);return;
@@ -700,7 +716,7 @@ async function start(){
     if(done===5)el('.wait small').textContent='Warming up the renderer';
   };
   const [sims]=await Promise.all([
-    loadModule(base+'uprift.wasm').then(module=>Promise.all(Array.from({length:4},()=>Simulation.create(module)))).then(set=>{next();return set}),
+    loadModule(fileURL('uprift.wasm')).then(module=>Promise.all(Array.from({length:4},()=>Simulation.create(module)))).then(set=>{next();return set}),
     view.init(outfit(p.dress,p.settings.trail),next)
   ]);
   const game=new Game(p,sims,view);

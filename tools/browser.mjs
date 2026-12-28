@@ -1,5 +1,5 @@
 import {chromium,firefox,webkit} from 'playwright';
-import {createServer} from 'vite';
+import {createServer,preview} from 'vite';
 import {mkdirSync} from 'node:fs';
 import sharp from 'sharp';
 import assert from 'node:assert/strict';
@@ -12,8 +12,12 @@ export async function browse(body,name=process.env.BROWSER||'chromium'){
   try{
     let url=process.env.UPRIFT_URL;
     if(!url){
-      server=await createServer({server:{port:0},logLevel:'error'});
-      await server.listen();
+      if(process.env.BUILD){
+        server=await preview({preview:{host:'127.0.0.1',port:0},logLevel:'error'});
+      }else{
+        server=await createServer({server:{port:0},logLevel:'error'});
+        await server.listen()
+      }
       url=server.resolvedUrls.local[0];
     }
     browser=await web.launch({...(process.env.UPRIFT_BROWSER_PATH?{executablePath:process.env.UPRIFT_BROWSER_PATH}:{}),headless:!process.env.WINDOWED,...(name==='chromium'?{channel:'chromium',args:['--no-sandbox',...gpu]}:name==='firefox'?{firefoxUserPrefs:{'webgl.force-enabled':true,'webgl.disabled':false}}:{})});

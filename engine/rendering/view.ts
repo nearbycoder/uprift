@@ -1,3 +1,4 @@
+import {asset as fileURL} from '../storage/asset.ts';
 import {loadPaving,Pool} from '../../shaders/materials.ts';
 import {FinishPass} from '../../shaders/finish.ts';
 import * as T from 'three/webgpu';
@@ -59,7 +60,7 @@ export class View {
     const low=this.quality===0?'-low':'';
     const [atlas,maps]=await Promise.all([
       
-      new T.TextureLoader().loadAsync(import.meta.env.BASE_URL+'models/clouds.webp').then(t=>{next();return t}),
+      new T.TextureLoader().loadAsync(fileURL('models/clouds.webp')).then(t=>{next();return t}),
       this.quality>0?loadPaving():undefined,
       this.library.load('runner'+low).then(next),
       Promise.all([this.library.load('yard'+low),this.quality?this.library.load('yard-low','~'):undefined]).then(next),

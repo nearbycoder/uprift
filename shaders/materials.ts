@@ -1,3 +1,4 @@
+import {asset as fileURL} from '../engine/storage/asset.ts';
 import * as T from 'three/webgpu';
 import {color,dot,normalWorld,attribute,vertexColor,normalView,positionViewDirection,float,pow,clamp,texture,uv,vec3,vec2,mix,uniform,reflector,screenUV,positionWorld,abs,sin,smoothstep} from 'three/tsl';
 import type {Body} from '../engine/abi.ts';
@@ -5,7 +6,7 @@ import {KIND} from '../engine/abi.ts';
 
 export type Paving={normal:T.Texture;channels:T.Texture};
 export async function loadPaving():Promise<Paving>{
-  const [normal,channels]=await Promise.all(['normal','arm'].map(n=>new T.TextureLoader().loadAsync(import.meta.env.BASE_URL+'models/paving-'+n+'.webp')));
+  const [normal,channels]=await Promise.all(['normal','arm'].map(n=>new T.TextureLoader().loadAsync(fileURL('models/paving-'+n+'.webp'))));
   for(const t of [normal,channels]){
     t.wrapS=t.wrapT=T.RepeatWrapping;
     t.anisotropy=4;t.colorSpace=T.NoColorSpace;

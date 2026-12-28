@@ -1,3 +1,4 @@
+import {asset as fileURL} from '../storage/asset.ts';
 import * as T from 'three/webgpu';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -8,7 +9,7 @@ export class Library {
   readonly list=new Map<string, ModelPart[]>();
   private loader=new GLTFLoader();
   async load(file:string,prefix=""){
-    const scene=(await this.loader.loadAsync(import.meta.env.BASE_URL+'models/'+file+'.glb')).scene;
+    const scene=(await this.loader.loadAsync(fileURL('models/'+file+'.glb'))).scene;
     scene.traverse(node=>{
       if(!(node as T.Mesh).isMesh)return;
       const mesh=node as T.Mesh<T.BufferGeometry,T.MeshStandardMaterial>;

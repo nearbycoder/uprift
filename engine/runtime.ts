@@ -173,6 +173,10 @@ export async function loadModule(url:string){
   if(typeof WebAssembly==='undefined') throw Error('This browser needs WebAssembly to run UPRIFT.');
   const response = await fetch(url);
   if(!response.ok) throw Error('Movement engine download failed. Check your connection and retry.');
+  // Compile while downloading on hosts serving the WASM MIME type.
+  if(WebAssembly.compileStreaming&&/^application\/wasm(?:;|$)/i.test(response.headers.get('content-type')||'')){
+    return WebAssembly.compileStreaming(response)
+  }
   return WebAssembly.compile(await response.arrayBuffer());
 }
 

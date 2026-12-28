@@ -1,3 +1,4 @@
+import {asset as fileURL} from '../engine/storage/asset.ts';
 import * as T from 'three/webgpu';
 import {Body,KIND,MOTION} from '../engine/abi.ts';
 import {body,type Simulation} from '../engine/runtime.ts';
@@ -171,7 +172,7 @@ export class Studio{
    const b=body(this.route.items[this.focus],this.focus),a=this.analysis;
    const library=this.showKit?'<div class="kitpane"><div class="fieldgrid"><label>Direction<select data-ed="heading">'+options([...bearings],this.heading)+'</select></label><label>Gap (m)<input data-ed="gap" type="number" value="'+this.gap+'" min="-3" max="16" step=".25"></label></div>'+
      '<p>Pick a piece to add it beside the selected obstacle.</p>'+
-     '<div class="kit-list">'+pieces.map(({name,asset},i)=>'<button data-act="ed/piece-'+i+'"><img alt="" src="'+import.meta.env.BASE_URL+'parts/'+asset+'.webp">'+name+'</button>').join('')+'</div></div>':'';
+     '<div class="kit-list">'+pieces.map(({name,asset},i)=>'<button data-act="ed/piece-'+i+'"><img alt="" src="'+fileURL('parts/'+asset+'.webp')+'">'+name+'</button>').join('')+'</div></div>':'';
    const listing=this.sim.bodies.map((item,i)=>'#'+(i+1)+'  '+kinds[item.kind]+' · '+item.y.toFixed(1)+' m');
    const possible=a.edges.find(e=>e.from===this.focus+1&&e.to===this.destination+1);
    const msg=possible?possible.difficulty+' · span '+possible.span.toFixed(1)+' m · rise '+possible.rise.toFixed(1)+' m':'Outside estimated reach';

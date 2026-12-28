@@ -1,3 +1,4 @@
+import {asset as fileURL} from '../storage/asset.ts';
 import type {Runner} from '../abi.ts';
 import {MOVE,STATE} from '../abi.ts';
 import {tracks} from '../../audio/catalog.ts';
@@ -58,7 +59,7 @@ export class Mixer {
       if(current.element.paused)void current.element.play().catch(()=>{});
       return;
     }
-    const element=new Audio(import.meta.env.BASE_URL+'audio/'+tracks[index].file);
+    const element=new Audio(fileURL('audio/'+tracks[index].file));
     element.loop=true;element.preload='auto';
     const source=bus.context.createMediaElementSource(element);
     const gain=bus.context.createGain();source.connect(gain);gain.connect(bus.music);

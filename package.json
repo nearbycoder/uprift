@@ -11,11 +11,14 @@
     "dev": "vite",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "build": "npm run typecheck && vite build",
+    "build": "npm run typecheck && vite build && node tools/release.mjs",
     "engine": "node tools/abi.mjs && tools/blood build uprift --emit cdylib --target wasm32-unknown-unknown --opt 3 -o ../public/uprift.wasm",
     "test": "node --test tests/*.test.ts",
     "test:engine": "tools/blood test",
-    "assets": "bash tools/assets.sh"
+    "assets": "bash tools/assets.sh",
+    "assets:check": "bash tools/assets.sh --check",
+    "setup": "bash tools/setup.sh --wasm",
+    "test:browser": "node tools/smoke.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "6.0.0",
