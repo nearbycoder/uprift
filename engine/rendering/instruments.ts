@@ -50,7 +50,8 @@ export class Instruments {
   }
   draw(sim:Simulation,camera:T.Camera,renderer:T.WebGPURenderer,backend:string){
     const canvas=this.overlay,c=this.brush;
-    canvas.hidden=!this.debug&&!this.training;
+    canvas.hidden=!this.debug&&(!this.training||!!sim.runner.ground&&sim.runner.speed<0.2);
+    if(canvas.hidden)this.at=-1;
     if(canvas.hidden)return;
     this.camera=camera;
     this.w=canvas.clientWidth;this.h=canvas.clientHeight;
@@ -87,14 +88,17 @@ export class Instruments {
       c.font='12px monospace';rows.forEach((row,index)=>{c.fillStyle=index===5?'#ffd36d':'#ecf6ff';c.fillText(row,30,h*0.22+22+index*18)});
     }
     const cue=landed?'#ebff3e':'#ff9047';
-    c.lineWidth=1.4;
+    c.lineWidth=1.15;
     for(let k=0;k<this.line.length;k+=4){
       const a=this.project(this.line[k],this.line[k+1]+0.095,this.line[k+2]);if(!a)continue;
       const last=k+4===this.line.length;
-      const radius=last?8:3;
+      if(!last&&!this.debug&&(k%8!==0||k===0))continue;
+      const radius=last?5.5:this.debug?3:2;
+      c.globalAlpha=last||this.debug?1:0.8;
       c.beginPath();c.arc(a.x,a.y,radius,0,Math.PI*2);
       c.fillStyle=cue;c.strokeStyle='#112b40d0';c.fill();c.stroke();
-      if(last){c.beginPath();c.arc(a.x,a.y,12,0,Math.PI*2);c.strokeStyle=cue;c.stroke()}
+      if(last){c.beginPath();c.arc(a.x,a.y,10,0,Math.PI*2);c.strokeStyle=cue;c.stroke()}
+      c.globalAlpha=1;
     }
   }
 }

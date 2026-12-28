@@ -2,7 +2,7 @@ import {concrete,leafMaterial,type Paving} from '../../shaders/materials.ts';
 import * as T from 'three/webgpu';
 import {printKit} from './decals.ts';
 import type {Library, Palette} from './library.ts';
-import {KIND,type Body} from '../abi.ts';
+import {KIND,STATE,MOTION,type Runner,type Body} from '../abi.ts';
 
 export const v=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
 export function random(seed:number) {
@@ -14,11 +14,39 @@ const tmp=new T.Object3D();
 const quat=new T.Quaternion(),aim=new T.Vector3(),axis=v(0,1,0);
 const unit=new T.Matrix4();
 const origin=new T.Vector3(),size=new T.Vector3();
-export function transform(b:Body,mat:T.Matrix4){
-  const c=b.cos_y,s=b.sin_y;
-  mat.set(c,0,s,b.x,b.slope_x,1,b.slope_z,b.y,-s,0,c,b.z,0,0,0,1);
+export function transform(b:Body,mat:T.Matrix4,alpha=1){
+  const lag=b.motion===MOTION.BELT?0:1-alpha;
+  const c=lag&&b.da?Math.cos(b.yaw-lag*b.da):b.cos_y,s=lag&&b.da?Math.sin(b.yaw-lag*b.da):b.sin_y;
+  mat.set(c,0,s,b.x-lag*b.dx,b.slope_x,1,b.slope_z,b.y-lag*b.dy,-s,0,c,b.z-lag*b.dz,0,0,0,1);
   if(b.off)mat.elements[13]=-1e6;
   return mat;
+}
+
+// The local rope is modelled along -Y. A moving grip drives the whole
+// assembly about the eyelet. On release keep its angular velocity and
+// let it settle smoothly. This is presentation-only pendulum motion.
+const down=v(0,-1,0),swingMatrix=new T.Matrix4(),anchor=v(0,0,0);
+export class RopeMotion {
+  private time=-Infinity;
+  private fx=0;
+  private fz=-1;
+  private theta=0;
+  private omega=0;
+  move(mat:T.Matrix4,b:Body,r:Runner){
+    const age=r.time-this.time;
+    if(r.grabbed===b.id){
+      if(r.mode!==STATE.SWING){this.time=-Infinity;return}
+      this.fx=r.fx;this.fz=r.fz;this.theta=r.theta;this.omega=r.omega;this.time=r.time;
+    } else if(age<0||age>3.6)return;
+    const t=r.time-this.time;
+    const w=Math.sqrt(22/Math.max(0.4,b.h*0.68)),damp=1.83;
+    const a=(this.theta*Math.cos(w*t)+(this.omega+damp*this.theta)*Math.sin(w*t)/w)*Math.exp(-damp*t);
+    const sin=Math.sin(a);
+    aim.set(this.fx*sin,-Math.cos(a),this.fz*sin).normalize();
+    quat.setFromUnitVectors(down,aim);
+    anchor.setFromMatrixPosition(mat);
+    mat.setPosition(0,0,0).premultiply(swingMatrix.makeRotationFromQuaternion(quat)).setPosition(anchor);
+  }
 }
 
 type Instance={local:T.Matrix4, root?:Body, shade:T.Color};
@@ -130,6 +158,7 @@ export class Batch {
   root=new T.Group();
   bins=new Map<string,Bin>();
   driven:Driver[]=[];
+  private ropes=new Map<number,RopeMotion>();
   surfaces:Surfaces;
   cast:boolean;
   current?:Body;
@@ -140,8 +169,9 @@ export class Batch {
     const bin=this.bins.get(id)!;
     const local=matrix.clone();
     const root=this.current;
-    if(root&&!root.motion)local.premultiply(transform(root,unit));
-    bin.items.push({local,shade:new T.Color(color),root:root?.motion ? root : undefined});
+    const driven=root&&(root.motion||root.kind===KIND.ROPE);
+    if(root&&!driven)local.premultiply(transform(root,unit));
+    bin.items.push({local,shade:new T.Color(color),root:driven?root:undefined});
   }
   shape(name:string,mat:string,c:string,x:number,y:number,z:number,w=1,h=1,d=1,yaw=0,pitch=0,roll=0){
     tmp.position.set(x,y,z);tmp.rotation.set(pitch,yaw,roll,'YXZ');tmp.scale.set(w,h,d);tmp.updateMatrix();
@@ -182,9 +212,16 @@ export class Batch {
     this.update();
     return this.root;
   }
-  update(){
+  update(r?:Runner,alpha=1){
     for(const t of this.driven) {
-      t.mesh.setMatrixAt(t.index,transform(t.body,unit).multiply(t.local));
+      const b=t.body;
+      transform(b,unit,alpha);
+      if(r&&b.kind===KIND.ROPE){
+        let rope=this.ropes.get(b.id);
+        if(!rope)this.ropes.set(b.id,rope=new RopeMotion());
+        rope.move(unit,b,r)
+      }
+      t.mesh.setMatrixAt(t.index,unit.multiply(t.local));
       t.mesh.instanceMatrix.needsUpdate=true;
     }
   }

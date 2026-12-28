@@ -3,7 +3,7 @@ import {Streamer} from './streamer.ts';
 import {sportswear} from '../../shaders/materials.ts';
 import * as T from 'three/webgpu';
 import {type Simulation} from '../runtime.ts';
-import {Posture, Limb, STATE, type Runner, type Body} from '../abi.ts';
+import {Posture, Limb, STATE, KIND, type Runner, type Body} from '../abi.ts';
 import {type Library,type Palette} from '../rendering/library.ts';
 
 const V=T.Vector3;
@@ -17,9 +17,19 @@ export type Outfit={colors:Palette; hide?:string[]; hat?:number; identity?:numbe
 const sides=['L','R'];
 
 
-function joint(mesh:T.Object3D,a:T.Vector3,b:T.Vector3) {
+const hinge=new V(),along=new V(),across=new V(),basis=new T.Matrix4();
+const bend=new T.Quaternion(),inverse=new T.Quaternion();
+function joint(mesh:T.Object3D,a:T.Vector3,b:T.Vector3,knee=false) {
   mesh.position.copy(a);
   mesh.quaternion.setFromUnitVectors(down,axes.subVectors(b,a).normalize());
+  if(!knee||hinge.x<0.07)return;
+  // Keep pockets and knee pads facing with the bend of the leg. Fade to
+  // the neutral twist where the knee plane becomes poorly conditioned.
+  axes.negate();
+  along.crossVectors(hinge,axes).normalize();
+  across.crossVectors(axes,along);
+  bend.setFromRotationMatrix(basis.makeBasis(across,axes,along));
+  mesh.quaternion.slerp(bend,min(0.91,(hinge.x-0.07)*1.6));
 }
 
 function floorUnder(bodies:Body[],x:number,y:number,z:number) {
@@ -47,6 +57,9 @@ export class Athlete {
   private filtered=Array.from({length:4},()=>({...Limb}));
   private yaw=0;
   private first=true;
+  private lastMode=0;
+  private catchOffset=new V();
+  private attachAge=0;
   private outfit:Outfit;
 
   constructor(library:Library,outfit:Outfit,ghost=false) {
@@ -78,7 +91,11 @@ export class Athlete {
     const first=this.first;
     const pose=sim.sample(r,this.outfit.identity,this.outfit.gait,won?this.outfit.pose??0:-1,display);
     const mode=r.mode;
-    const amount=first?1:smooth(dt,(mode===STATE.HANG||mode===STATE.VAULT||mode===STATE.SWING)?32:19);
+    const grounded=mode===STATE.GROUND;
+    const swing=mode===STATE.SWING;
+    const caught=swing||mode===STATE.HANG||mode===STATE.CLIMB;
+    const placing=mode===STATE.VAULT||mode===STATE.MANTLE;
+    const amount=first?1:smooth(dt,caught||placing?38:grounded?33:24);
     const h=this.posture;
     for(const prop of Object.keys(h) as (keyof Posture)[]){
       let delta=pose[prop]-h[prop];
@@ -88,8 +105,21 @@ export class Athlete {
       if(angle) h[prop]=wrap(h[prop]);
     }
     const target=atan2(-r.fx,-r.fz);
-    this.yaw+=wrap(target-this.yaw)*(first?1:smooth(dt,mode===STATE.HANG?52:20));
-    this.root.position.set(r.x,r.y,r.z);
+    this.yaw+=wrap(target-this.yaw)*(first?1:smooth(dt,caught?52:placing?39:24));
+    // On a grab physics immediately establishes a constraint. Blend out
+    // the small separation that remains between the last free pose and
+    // the constrained one, without filtering ordinary running or jumps.
+    if(first)this.catchOffset.setScalar(0);
+    else if(caught&&this.lastMode!==mode)this.attachAge=0;
+    if(!first&&caught&&this.attachAge<0.05){
+      const residual=temp.copy(this.root.position).sub(this.catchOffset);
+      residual.sub(axes.set(r.x,r.y,r.z)).addScaledVector(axes.set(r.vx,r.vy,r.vz),dt);
+      if(residual.lengthSq()>0.05)this.catchOffset.add(residual).clampLength(0,1.08);
+      this.attachAge+=dt;
+    }
+    this.lastMode=mode;
+    this.catchOffset.multiplyScalar(Math.exp(-dt*24));
+    this.root.position.set(r.x,r.y,r.z).add(this.catchOffset);
     this.root.rotation.y=this.yaw;
     this.frame.rotation.set(h.flip,h.spin,h.cart,'YXZ');
     const c=h.pelvis;
@@ -107,14 +137,24 @@ export class Athlete {
     this.mesh.brows.position.y=0.02+0.0011*sin(r.time*1.74)+(mode===STATE.AIR?0.0032:0);
     this.mesh.tail.rotation.set(0.032*sin(r.time*8.8)+0.021*min(r.speed,10)+0.009*r.vy,0.081*sin(r.time*5.52),-0.082*r.lean);
     const fcos=cos(this.yaw), fsin=sin(this.yaw);
+    const bar=swing?sim.byId.get(r.grabbed):undefined;
+    if(bar?.kind===KIND.BAR)inverse.copy(this.frame.quaternion).invert();
     for(let j=0;j<4;j++){
       const arm=j<2;
       const s=j%2?1:-1;
       const limb=sim.limbs[j];
       if(arm){
         start.set(0.194*s*(this.outfit.build??1),0.42,0).applyQuaternion(this.spine.quaternion).add(this.spine.position);
-        limb.x*=1+((this.outfit.build??1)-1)*0.62;
-
+        if(bar?.kind===KIND.BAR) {
+          // A bar can be approached diagonally. Place each palm along
+          // its actual axis, even when the swing plane is oblique.
+          const direction=bar.cos_y*fcos+bar.sin_y*fsin<0?-1:1;
+          const grip=s*0.165*direction;
+          const x=r.ax+grip*bar.cos_y-this.root.position.x;
+          const z=r.az-grip*bar.sin_y-this.root.position.z;
+          temp.set(x*fcos-z*fsin,r.ay-0.059-this.root.position.y-c,x*fsin+z*fcos).applyQuaternion(inverse);
+          limb.x=temp.x;limb.y=temp.y+c-0.083;limb.z=temp.z-0.015;
+        } else if(!caught&&!placing)limb.x*=1+((this.outfit.build??1)-1)*0.62;
       } else {
         start.set(0.097*s,0,0).applyQuaternion(this.mesh.hips.quaternion).add(this.mesh.hips.position);
         if(r.ground && mode===STATE.GROUND){
@@ -123,8 +163,9 @@ export class Athlete {
         }
       }
       const f=this.filtered[j];
+      const blend=first?1:arm&&caught?1:arm&&placing?smooth(dt,65):grounded?smooth(dt,arm?43:78):amount;
       for(const prop of ['x','y','z','pitch','roll','yaw','pole_x','pole_y','pole_z'] as const){
-        f[prop]+=(limb[prop]-f[prop])*(arm&&mode===STATE.HANG?1:amount);
+        f[prop]+=(limb[prop]-f[prop])*blend;
         limb[prop]=f[prop];
       }
       limb.sx=start.x;limb.sy=start.y;limb.sz=start.z;
@@ -133,8 +174,9 @@ export class Athlete {
     for(let j=0;j<4;j++){
       const limb=sim.limbs[j], side=sides[j%2], arm=j<2;
       start.set(limb.sx,limb.sy,limb.sz);mid.set(limb.jx,limb.jy,limb.jz);end.set(limb.x,limb.y,limb.z);
-      joint(this.mesh[(arm?'arm':'thigh')+side],start,mid);
-      joint(this.mesh[(arm?'fore':'shin')+side],mid,end);
+      if(!arm)hinge.crossVectors(along.subVectors(end,mid),across.subVectors(mid,start)).normalize();
+      joint(this.mesh[(arm?'arm':'thigh')+side],start,mid,!arm);
+      joint(this.mesh[(arm?'fore':'shin')+side],mid,end,!arm);
       const foot=this.mesh[(arm?'hand':'shoe')+side];
       foot.position.copy(end);
       if(arm){

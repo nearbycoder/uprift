@@ -8,7 +8,7 @@ priv fn posture(r: Runner, drive: f64, phase: f64, t: f64) -> Posture {
     let impact = landing*lo(1.0,r.impact*0.086)
     let low = r.duck
     let pose = Posture {
-        pelvis:0.928-0.292*low-0.147*impact+breathe*0.005+(phase*phase-0.5)*0.073*drive
+        pelvis:0.928-0.292*low-0.147*impact+breathe*0.005-0.036*ease(r.speed/1.65)+(phase*phase-0.47)*0.081*drive
         pitch:-0.058-0.275*drive-0.43*low-0.24*impact
         twist:phase*0.305*drive-0.039*(1.0-drive),roll:-0.067*phase*drive-0.22*r.lean-0.28*r.balance+0.022*(1.0-drive)
         neck:0.07*drive,look:0.028*breathe
@@ -18,9 +18,9 @@ priv fn posture(r: Runner, drive: f64, phase: f64, t: f64) -> Posture {
         pose.pitch = -0.22-limit(r.vy*0.018,-0.18,0.16)-glide*0.19
         pose.pelvis = 0.884-0.16*low
         pose.roll = 0.157*glide-0.22*r.lean
-        pose.twist = -0.236*glide
+        pose.twist = 0.083*glide
         pose.neck = 0.175*glide
-        pose.look = -0.132*glide
+        pose.look = -0.202*glide
         if r.trick == MOVE_DIVE { pose.flip = -1.03; pose.pitch = -0.25 }
         else if r.trick > 0.0 {
             let a = r.trick_t
@@ -78,9 +78,12 @@ priv fn posture(r: Runner, drive: f64, phase: f64, t: f64) -> Posture {
         pose.twist = phase*0.12
         pose.neck = 0.17
     } else if r.mode == STATE_SWING {
-        pose.flip = r.theta*0.8
-        pose.pitch = -0.12
-        pose.pelvis = 0.789
+        // Pivot the frame about the very same point as the pendulum.
+        pose.flip = r.theta
+        pose.pitch = -0.046
+        pose.pelvis = 0.73
+        pose.twist = 0.0
+        pose.roll = 0.0
         pose.neck = 0.05
     }
     pose
@@ -89,16 +92,35 @@ priv fn posture(r: Runner, drive: f64, phase: f64, t: f64) -> Posture {
 priv fn targets(mut arm: Limb, mut leg: Limb, r: Runner, h: Posture, s: f64, drive: f64, t: f64) {
     let cycle = r.stride + if s > 0.0 { TAU*0.5 } else { 0.0 }
     let stride = cycle.sin()
-    let swing = cycle.cos()
     let low = r.duck
     let brisk = ease((r.speed-1.6)/5.0)
     let step = ease(r.speed/1.65)
-    let extension = step*(0.237+0.215*drive)
-    let foot_z = -stride*extension+0.052*s*(1.0-step)
-    let foot_y = hi(0.0,swing)*step*(0.08+0.336*brisk)*(1.0-0.47*stride)
-    leg = Limb { a:0.432,b:0.409,x:s*(0.122-0.038*drive+low*0.053),y:0.099+foot_y,z:foot_z+0.056*low
-        pitch:hi(0.0,swing)*step*(-0.687+0.57*stride)*drive+0.11*stride*brisk,yaw:-0.114*s
-        pole_x:s*(0.12+0.57*low),pole_y:0.03,pole_z:-1.0 }
+    // In the stance phase the sole travels exactly as far backward as
+    // the runner moves forward. The faster the runner, the smaller the
+    // fraction of a stride spent on the ground. Recover via a heel kick.
+    let meters = stride_length(r.speed)/TAU
+    let span = lo(1.58,(0.345+0.055*drive)/meters)
+    let angle = cycle-(cycle/TAU).floor()*TAU-TAU*0.5
+    let reach = span*meters
+    let toe = angle/span
+    let foot_z = angle*meters
+    let foot_y = toe*toe*(0.029+0.041*drive)
+    let shoe_pitch = -toe*(0.193+0.175*drive)
+    if angle.abs()>span {
+        let u = (angle+if angle<0.0 { TAU } else { 0.0 }-span)/(TAU-2.0*span)
+        let lift = (u*TAU*0.5).sin()
+        let fold = (u*TAU*0.5).cos()
+        foot_z = (1.0-2.0*ease(u))*reach+(u*TAU).sin()*(0.063+0.167*brisk)
+        foot_y = 0.029+0.041*drive+lift*lift*(0.081+0.257*brisk)*(1.0+0.69*fold)
+        shoe_pitch = -fold*(0.193+0.175*drive)-lift*(0.268+0.559*brisk+0.41*fold*brisk)
+    }
+    let x = if r.speed>0.01 { (r.vz*r.fx-r.vx*r.fz)/r.speed } else { 0.0 }
+    let z = if r.speed>0.01 { (r.vx*r.fx+r.vz*r.fz)/r.speed } else { 1.0 }
+    let lateral = limit(-x*foot_z*step,-0.26,0.26)
+    leg = Limb { a:0.432,b:0.409,x:s*(0.122-0.038*drive+low*0.053)+lateral
+        y:0.099+step*foot_y,z:foot_z*step*z+0.056*low+0.052*s*(1.0-step)
+        pitch:shoe_pitch*step*(1.0-x.abs()*0.74),yaw:-0.114*s-0.27*x,roll:x*foot_z*step*0.21
+        pole_x:s*(0.12+0.57*low)+0.52*x,pole_y:0.03,pole_z:-1.0 }
     arm = Limb { a:0.301,b:0.269,x:s*(0.262+drive*0.032)+s*0.007*(r.time*2.87).sin()
         y:h.pelvis-0.117 + drive*(0.248-stride*0.181),z:-0.07+step*(stride*(0.12+0.314*drive)-0.173*drive)-low*0.24
         pitch:drive*0.68,pole_x:s*0.386,pole_y:-0.8,pole_z:1.0 }
@@ -109,8 +131,7 @@ priv fn targets(mut arm: Limb, mut leg: Limb, r: Runner, h: Posture, s: f64, dri
         arm.roll = s*1.28
     }
     if r.mode == STATE_GROUND && r.action == MOVE_SIDESTEP {
-        leg.x += stride*0.22
-        leg.z *= 0.28
+        leg.pole_x += s*0.36
         arm.x *= 1.3
     }
     if r.mode == STATE_AIR {
@@ -132,14 +153,14 @@ priv fn targets(mut arm: Limb, mut leg: Limb, r: Runner, h: Posture, s: f64, dri
         // driving. Reaching overrides the open arms before a wall or bar.
         let glide = ease((r.speed-3.6)/3.8)*ease((9.0-r.vy)/6.5)*ease((r.vy+7.2)/5.4)*(1.0-h.fold)
         let spread = glide*(1.0-stretch)
-        arm.x = mix(arm.x,0.739*s,spread)
-        arm.y = mix(arm.y,1.308+s*0.139,spread)
-        arm.z = mix(arm.z,-0.218+s*0.127,spread)
+        arm.x = mix(arm.x,0.79*s,spread)
+        arm.y = mix(arm.y,1.293+s*0.152,spread)
+        arm.z = mix(arm.z,-0.175-s*0.111,spread)
         arm.pole_y += spread*0.29
-        leg.x = mix(leg.x,if s>0.0 { 0.322 } else { -0.205 },glide)
-        leg.y = mix(leg.y,if s>0.0 { 0.608 } else { 0.193 },glide)
-        leg.z = mix(leg.z,if s>0.0 { -0.117 } else { 0.429 },glide)
-        leg.pole_x = mix(leg.pole_x,if s>0.0 { 0.443 } else { -0.081 },glide)
+        leg.x = mix(leg.x,if s>0.0 { 0.284 } else { -0.191 },glide)
+        leg.y = mix(leg.y,if s>0.0 { 0.61 } else { 0.166 },glide)
+        leg.z = mix(leg.z,if s>0.0 { -0.132 } else { 0.403 },glide)
+        leg.pole_x = mix(leg.pole_x,if s>0.0 { 0.318 } else { -0.081 },glide)
         leg.pitch = mix(leg.pitch,if s>0.0 { -1.092 } else { -0.876 },glide)
         if r.trick == MOVE_DIVE {
             leg.z = 0.247
@@ -188,9 +209,10 @@ priv fn targets(mut arm: Limb, mut leg: Limb, r: Runner, h: Posture, s: f64, dri
         leg.pole_x = s*1.32
         leg.pitch = 0.49
     } else if r.mode == STATE_SWING {
-        arm.x = s*0.145
-        arm.y = 1.741
-        arm.z = -0.023
+        let rope = r.action==MOVE_ROPE_SWING || r.length>1.045
+        arm.x = s*if rope { 0.037 } else { 0.165 }
+        arm.y = if rope { 1.579+s*0.078 } else { 1.607 }
+        arm.z = -0.018
         arm.pitch = 3.0
         leg.y = 0.24+s*0.073
         leg.z = -0.32*r.theta+0.127*s

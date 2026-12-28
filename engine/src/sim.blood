@@ -1,5 +1,7 @@
 namespace uprift
 
+@inline pub fn stride_length(speed:f64) -> f64 { limit(1.38+speed*0.245,1.32,3.86) }
+
 priv fn timers(mut r: Runner, i: Controls, p: Tuning) {
     r.time += DT
     r.age += DT
@@ -92,7 +94,7 @@ pub fn simulate(mut r: Runner, i: Controls, p: Tuning, mut bodies: [Body]) {
     r.lean = mix(r.lean,limit((r.fx*r.vz-r.fz*r.vx)*0.18,-1.0,1.0),0.14)
     r.speed = len(r.vx,r.vz)
     let distance = len(r.x-old_x,r.z-old_z)
-    if r.ground != 0.0 { r.stride += distance*TAU/limit(1.38+r.speed*0.245,1.32,3.86) }
+    if r.ground != 0.0 { r.stride += distance*TAU/stride_length(r.speed) }
     r.path += distance
     r.climbed += hi(0.0,r.y-old_y)
     r.apex = hi(r.apex,r.y)

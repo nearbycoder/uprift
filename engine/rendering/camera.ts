@@ -40,6 +40,17 @@ export class Chase {
   yaw=0;pitch=0.205;range=1;
   base=v(0,0,0);
   private first=true;
+  private wall=0;
+  private fall=0;
+  private shoulder=0;
+  bookmark(){
+    const {yaw,pitch,range,wall,fall,shoulder,first}=this;
+    const base=this.base.clone(),fov=this.camera.fov;
+    return ()=>{
+      Object.assign(this,{yaw,pitch,range,wall,fall,shoulder,first});
+      this.base.copy(base);this.camera.fov=fov;this.camera.updateProjectionMatrix()
+    }
+  }
   private settings:CameraSettings;
   constructor(settings:CameraSettings){this.settings=settings}
   reset(yaw=0){this.yaw=yaw;this.pitch=0.205;this.first=true}
@@ -54,18 +65,19 @@ export class Chase {
     const air=r.mode===STATE.AIR,fp=p.firstPerson;
     const follow=1-exp(-dt*(air?14:24));
     const lead=fp?0:min(0.16,r.speed*0.009);
-    const dropping=clamp((-r.vy-10)/21,0,1);
     const climb=r.mode===STATE.CLIMB||r.mode===STATE.HANG||r.mode===STATE.WALL;
+    const dropping=this.fall=lerp(this.fall,clamp((-r.vy-10)/21,0,1),this.first?1:1-exp(-dt*8.5));
+    const wall=this.wall=lerp(this.wall,+climb,this.first?1:1-exp(-dt*13.5));
     const height=fp?1.556-0.59*r.duck:climb?1.43:1.46-0.33*r.duck;
     focus.set(r.x+r.vx*lead,r.y+height+clamp(r.vy*0.035,-0.43,0.37),r.z+r.vz*lead);
     this.base.lerp(focus,this.first||fp?1:follow);
-    const pitch=this.pitch+(fp?0:dropping*0.37+(climb?-0.134:0));
+    const pitch=this.pitch+(fp?0:dropping*0.37-0.134*wall);
     const sa=sin(this.yaw),ca=cos(this.yaw),cp=cos(pitch);
     look.set(sa*cp,-sin(pitch),-ca*cp);
-    const shoulder=p.side*(fp?0:p.shoulder+(climb?0.287:0));
+    const shoulder=this.shoulder=lerp(this.shoulder,p.side*(fp?0:p.shoulder+wall*0.287),this.first||fp?1:1-exp(-dt*16));
     focus.copy(this.base);
     focus.x+=ca*shoulder;focus.z+=sa*shoulder;
-    const length=fp?0:p.distance+(climb?0.5:0)+dropping*0.82;
+    const length=fp?0:p.distance+wall*0.5+dropping*0.82;
     offset.copy(look).multiplyScalar(-length);
     const allowance=fp?0:max(0.104,boom(focus,offset,bodies)-0.012);
     this.range=this.first?allowance:min(allowance,lerp(this.range,allowance,1-exp(-dt*11)));

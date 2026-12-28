@@ -66,6 +66,7 @@ class Game{
   padBinding?:PadAction;
   configDevice:Source='keyboard';
   private lastDevice?:Source;
+  private restoreChase?:()=>void;
   private lastImpact=0;
   private menuClick=false;
   private moveOrigin:Screen='pause';
@@ -196,6 +197,7 @@ class Game{
     }
   }
   start(o:Options,args:Launch={}){
+    this.restoreChase=undefined;
     this.poll.cancel();this.view.dusk=false;this.view.storm=0;
     this.editor.close();this.view.compose=undefined;this.lens=undefined;this.playback=undefined;
     this.clock.elapsed=0;
@@ -303,10 +305,12 @@ class Game{
     if(before==='photo'||before==='editor'||before==='replay'){
       this.view.compose=undefined;this.lens=undefined;this.playback=undefined;
       if(before==='editor')this.editor.close();
-      this.lastBuild=-1;this.view.avatar.reset();
+      this.restoreChase?.();this.restoreChase=undefined;
+      if(before!=='photo'){this.lastBuild=-1;this.view.avatar.reset();this.refresh()}
       if(this.view.finish)this.view.finish.aperture.value=0;
-      canvas.style.filter='';this.refresh()
+      canvas.style.filter='';
     }
+    if(s==='photo'||s==='editor'||s==='replay')this.restoreChase=this.view.chase.bookmark();
     if(s==='moves'&&before!=='replay')this.moveOrigin=before;
     if(s==='settings'&&before!=='settings')this.configDevice=this.input.device;
     this.previous=before;
@@ -385,6 +389,7 @@ class Game{
   }
   private restart(){
     const source=this.currentOptions;
+    if(this.run.options.mode==='ascent'){this.profile.resume=null;this.store()}
     this.start(this.run.options,{ghost:source?.ghost,custom:source?.custom,start:source?.start})
   }
   private replay(demo=false){
@@ -455,9 +460,11 @@ class Game{
       case 'continue':this.playPending(true);return;
       case 'start':this.playPending();return;
       case 'ascent':{
-        const o=rules({mode:'ascent',difficulty:'Adventure',assist:s.assist});
+        const o=rules(p.resume?.options??{mode:'ascent',difficulty:'Adventure',assist:s.assist});
         const pos=anchor(0);
-        this.start(o,{resume:p.resume??{options:o,point:{...pos,yaw:0},seconds:this.run.elapsed,high:this.sim.runner.high,lost:this.sim.runner.lost,falls:this.sim.runner.falls}});
+        const first=this.sim.chart(0,0,o.seed).find(b=>b.tag===1&&b.route===0);
+        const yaw=first?Math.atan2(first.x-pos.x,pos.z-first.z):0;
+        this.start(o,{resume:p.resume??{options:o,point:{...pos,yaw},seconds:this.run.elapsed,high:this.sim.runner.high,lost:this.sim.runner.lost,falls:this.sim.runner.falls}});
         history.replaceState({},'',base+'play/');return
       }
       case 'practice':
@@ -611,7 +618,7 @@ class Game{
           else if(state.event===MOVE.SWING_LAUNCH||state.event===MOVE.WALL_JUMP||state.event===MOVE.LONG_JUMP)input.rumble(0,.39,69)
         }
         view.echo=run.ghost?.sample(run.elapsed);
-        view.frame(this.sim,alpha,step,run.done&&!run.failure);
+        view.frame(this.sim,alpha,step,run.done&&!run.failure,!run.started);
         if(!run.done){
           this.instruments.training=run.options.difficulty==='Training'&&s.trajectory;
           this.instruments.draw(this.sim,camera.camera,view.renderer,view.backend);
@@ -627,7 +634,7 @@ class Game{
       }else if(this.screen==='photo'&&this.lens){
         this.lens.move(input,step);
         if(view.finish){view.finish.aperture.value=this.lens.aperture;view.finish.focus.value=this.lens.focus}
-        view.frame(this.sim,1,step,run.done&&!run.failure);
+        view.frame(this.sim,1,step,run.done&&!run.failure,false,true);
       }else if(this.screen==='closet'){
         this.portrait?.draw(this.scratch,view.avatar,el('.wardrobe'),input,this.category,step)
       }else if(now-this.lastPaint>64||now-this.stateSince<120){

@@ -48,6 +48,7 @@ function bind<T extends Layout>(layout:T) {
 const trialLayout=bind(Trial),poseLayout=bind(Posture), limbLayout=bind(Limb);
 const playerLayout=bind(Runner), inputLayout=bind(Controls), tuningLayout=bind(Tuning), bodyLayout=bind(Body);
 
+const channels=['x','y','z','vx','vy','vz','fx','fz','age','time','stride','theta','lean','duck','land_time','speed','balance','trick_t','reach'] as const;
 export class Simulation {
   private wasm:Exports;
   private points:Float64Array;
@@ -143,10 +144,23 @@ export class Simulation {
   tick(input?:Partial<Controls>){
     if(input) Object.assign(this.input,Controls,input);
     const prev=this.previous, r=this.runner;
-    prev.x=r.x; prev.y=r.y; prev.z=r.z; prev.fx=r.fx; prev.fz=r.fz;
-    prev.vx=r.vx; prev.vy=r.vy; prev.vz=r.vz;
+    for(const key of channels)prev[key]=r[key];
+    prev.mode=r.mode;prev.trick=r.trick;
     this.wasm.up_tick(this.player.ptr,this.controls.ptr,this.tuning.ptr,this.start,this.bodies.length);
     return r;
+  }
+  // Rendering between fixed ticks must interpolate the phase of the gait
+  // with the centre of mass, including when a display runs above 120 Hz.
+  interpolate(out:Runner,alpha:number) {
+    const prev=this.previous,r=this.runner;
+    Object.assign(out,r);
+    if(alpha>=1)return out;
+    for(const key of channels){
+      if(prev.mode!==r.mode&&key!=='x'&&key!=='y'&&key!=='z'&&key!=='time')continue;
+      if(key==='trick_t'&&prev.trick!==r.trick||key==='land_time'&&prev.land_time>r.land_time)continue;
+      out[key]=prev[key]+(r[key]-prev[key])*alpha;
+    }
+    return out;
   }
   snapshot(){return {runner:{...this.runner},bodies:this.bodies.map(b=>({...b}))}}
   restore(data:ReturnType<Simulation['snapshot']>){

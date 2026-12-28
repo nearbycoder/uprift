@@ -39,7 +39,7 @@ body[data-device=gamepad] .pad-help{position:absolute;z-index:7;right:var(--pad)
 .pad-config .pressed{color:var(--lime)}
 .settings .controls-tabs{padding-top:3px}
 .controls-tabs button{padding:10px 11px}
-.controls-tabs button.active{background:var(--orange);color:white}
+.controls-tabs button.active,.controls-tabs button.active:hover{background:var(--orange);color:white}
 .bindings .listening{background:#ff5d2340;outline:1px solid var(--orange)}
 .bindings .listening kbd{background:var(--orange)}
 .bindings button{padding:9px 4px}

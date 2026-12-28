@@ -30,6 +30,10 @@ export class View {
   private materials!:Surfaces;
   avatar!:Athlete;
   private interpolated={...Runner};
+  private ambient=0;
+  private alpha=1;
+  private frozen=false;
+  private current?:Simulation;
   quality:Quality;
   finish?:FinishPass;
   pool?:Pool;
@@ -96,16 +100,16 @@ export class View {
     }
   }
   private draw(sim:Simulation,r:Runner,dt:number,won:boolean){
-    this.yard?.update();this.city?.update(r.time,r.y);
+    this.yard?.update(r,this.alpha);this.city?.update(r.time,r.y);
     if(this.compose){
       this.avatar.root.visible=true;
       this.compose(this.chase.camera,r)
     }else this.avatar.root.visible=this.chase.frame(r,sim.bodies,dt);
     if(this.ghost){
       this.ghost.root.visible=!!this.echo;
-      if(this.echo)this.ghost.animate(sim,this.echo,dt)
+      if(!this.frozen&&this.echo)this.ghost.animate(sim,this.echo,dt)
     }
-    this.avatar.animate(sim,r,dt,won);
+    if(!this.frozen)this.avatar.animate(sim,r,dt,won);
     const flash=this.weather.update(r,sim.bodies,this.chase.camera,this.region,this.storm);
     this.clouds?.update(this.storm<0?clear:this.storm>0?climates[6].sky:this.dusk?climates[5].sky:this.light,this.chase.camera.position,r.time,1-Math.exp(-dt*1.7),flash);
     const camera=this.chase.camera;
@@ -131,10 +135,19 @@ export class View {
     this.ghost?.dispose();this.ghost=undefined;this.echo=undefined;
     if(dress){this.ghost=new Athlete(this.library,dress,true);this.scene.add(this.ghost.root)}
   }
-  frame(sim:Simulation,alpha:number,dt:number,won=false){
-    const r=Object.assign(this.interpolated,sim.runner);
-    for(const k of ['x','y','z'] as const)r[k]=T.MathUtils.lerp(sim.previous[k],r[k],alpha);
-    this.draw(sim,r,dt,won);
+  frame(sim:Simulation,alpha:number,dt:number,won=false,idling=false,photo=false){
+    this.frozen=photo&&this.current===sim;
+    if(!this.frozen){
+      if(this.current!==sim)this.ambient=0;
+      this.current=sim;this.alpha=alpha;
+      const r=sim.interpolate(this.interpolated,alpha);
+      // A breathing pose, wind and a victory gesture should still move
+      // while the stopwatch is waiting for input or has stopped.
+      if(idling||won)this.ambient+=dt;
+      r.time+=this.ambient;
+      if(won){r.speed=0;r.vx=r.vy=r.vz=0;r.land_time+=this.ambient}
+    }
+    this.draw(sim,this.interpolated,dt,won);
   }
   dispose(){
     this.ghost?.dispose();this.size.disconnect();this.avatar.dispose();this.city?.dispose();this.yard?.dispose();
