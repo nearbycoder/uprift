@@ -4,7 +4,7 @@ import {KIND,STATE} from '../../engine/abi.ts';
 // Closed-loop input driver, used both by the yard regression test and the
 // in-game demonstration. No teleports or overrides after the initial spawn.
 export function yardLine(sim:Simulation) {
-  const tags=sim.bodies.filter(b=>b.tag>0).sort((a,b)=>a.tag-b.tag);
+  const tags=sim.bodies.filter(b=>b.zone===0&&b.tag>0).sort((a,b)=>a.tag-b.tag);
   let next=1;
   return ()=>{
     const r=sim.runner;

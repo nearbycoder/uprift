@@ -22,7 +22,9 @@ priv fn context(mut r: Runner, i: Controls, p: Tuning, q: Probe, bodies: [Body])
     let auto = i.assist > 0.0
     let hold = i.grip > 0.0 || i.held > 0.0
     let attempt = i.grip > 0.0 || (auto && hold)
-    if q.grip.id != 0.0 && (i.grip != 0.0 || air && i.held > 0.0 && (r.age > 0.12 || r.vy <= 0.0)) {
+    let launched = r.takeoff == MOVE_SWING_LAUNCH || r.takeoff == MOVE_POLE_JUMP || r.takeoff == MOVE_BACK_LAUNCH
+    // Holding a launch must not snare the same cable on the way back down.
+    if q.grip.id != 0.0 && (i.grip != 0.0 || auto && !launched && air && i.held > 0.0 && (r.age > 0.12 || r.vy <= 0.0)) {
         latch(mut r,i,q.grip,p)
         return true
     }

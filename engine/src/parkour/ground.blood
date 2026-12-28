@@ -60,7 +60,7 @@ pub fn ground_motion(mut r: Runner, i: Controls, p: Tuning, q: Probe, b: Body) {
     let slow = i.walk > 0.0
     let duck = i.duck > 0.0 || q.ceiling < p.height
     let under = q.low != 0.0 && i.grip > 0.0
-    let beam = b.kind == KIND_BEAM || b.kind == KIND_RAIL || lo(b.w,b.d) < 0.66
+    let beam = b.kind == KIND_BEAM && lo(b.w,b.d) < 2.2 || b.kind == KIND_RAIL || lo(b.w,b.d) < 0.66
     if beam { balance(mut r,b,p,i) } else { r.balance = 0.0 }
     let side = i.side.abs() > 0.78 && i.forward.abs() < 0.37
     let dir = unit(i.x,i.z)

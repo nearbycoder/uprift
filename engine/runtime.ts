@@ -15,6 +15,7 @@ interface Exports {
   blood_alloc(size:number,align:number):number;
   up_forecast(player:number,controls:number,params:number,world:number,n:number,out:number,count:number):number;
   up_yard(world:number,n:number):number;
+  up_chart(index:number,biome:number,seed:number,world:number,n:number):number;
   up_pose(runner:number,out:number,bones:number,n:number):void;
   up_ik(bones:number,n:number):void;
   up_tick(runner:number,controls:number,tuning:number,world:number,n:number):void;
@@ -68,7 +69,7 @@ export class Simulation {
     this.wasm=wasm;
     this.capacity=capacity;
     wasm.__wasm_call_ctors?.();
-    let ptr = wasm.blood_alloc(2048+2*playerLayout.stride + poseLayout.stride + limbLayout.stride*4 + inputLayout.stride + tuningLayout.stride + bodyLayout.stride*capacity,16);
+    let ptr = wasm.blood_alloc(2048+2*playerLayout.stride + poseLayout.stride + limbLayout.stride*4 + inputLayout.stride + tuningLayout.stride + bodyLayout.stride*(capacity+128),16);
     if(!ptr) throw Error('Could not reserve simulation memory');
     this.buffer=wasm.memory.buffer;
     this.player=playerLayout.at(this.buffer,ptr); ptr+=playerLayout.stride;
@@ -103,9 +104,16 @@ export class Simulation {
     const n=this.wasm.up_forecast(this.player.ptr,this.controls.ptr,this.tuning.ptr,this.start,this.bodies.length,this.points.byteOffset,this.points.length);
     return this.points.subarray(0,n*4)
   }
-  yard(){
-    const n=this.wasm.up_yard(this.start,this.capacity);
-    this.replace(Array.from({length:n},(_,j)=>this.slot(j).value));
+  private authored(emit:(address:number)=>number):Body[]{
+    const start=this.start+this.capacity*bodyLayout.stride;
+    const count=emit(start);
+    if(count>128)throw Error('Course generator exceeded its budget');
+    return Array.from({length:count},(_,j)=>({...this.slot(this.capacity+j).value}));
+  }
+  courtyard(){return this.authored(ptr=>this.wasm.up_yard(ptr,128))}
+  yard(){this.replace(this.courtyard())}
+  chart(index:number,biome:number,seed:number){
+    return this.authored(ptr=>this.wasm.up_chart(index,biome,seed,ptr,128))
   }
   replace(items:Obstacle[]){
     if(items.length>this.capacity) throw Error('Too many active obstacles');
