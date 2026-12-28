@@ -1,0 +1,85 @@
+namespace uprift
+
+pub const DT: f64 = 0.008333333333333333
+pub const TAU: f64 = 6.283185307179586
+
+@inline pub fn lo(a: f64, b: f64) -> f64 { if a < b { a } else { b } }
+@inline pub fn hi(a: f64, b: f64) -> f64 { if a > b { a } else { b } }
+@inline pub fn limit(a: f64, low: f64, high: f64) -> f64 { lo(high, hi(low, a)) }
+@inline pub fn sign(a: f64) -> f64 { if a < 0.0 { -1.0 } else { 1.0 } }
+@inline pub fn len(x: f64, z: f64) -> f64 { (x*x + z*z).sqrt() }
+@inline pub fn mix(a: f64, b: f64, t: f64) -> f64 { a + (b-a)*t }
+@inline pub fn towards(a: f64, b: f64, delta: f64) -> f64 { a + limit(b-a, -delta, delta) }
+@inline pub fn ease(x: f64) -> f64 {
+    let u = limit(x, 0.0, 1.0)
+    u*u*(3.0 - 2.0*u)
+}
+
+@derive(Copy)
+pub struct V2 { x: f64, z: f64 }
+
+@inline pub fn unit(x: f64, z: f64) -> V2 {
+    let d = hi(0.000001, len(x,z))
+    V2 { x: x/d, z: z/d }
+}
+
+@inline pub fn Body.local(b: Body, x: f64, z: f64) -> V2 {
+    let dx = x-b.x
+    let dz = z-b.z
+    V2 { x: dx*b.cos_y - dz*b.sin_y, z: dx*b.sin_y + dz*b.cos_y }
+}
+
+@inline pub fn Body.rotate(b: Body, x: f64, z: f64) -> V2 {
+    V2 { x: x*b.cos_y + z*b.sin_y, z: z*b.cos_y - x*b.sin_y }
+}
+
+@inline pub fn Body.top(b: Body, x: f64, z: f64) -> f64 {
+    b.y + b.slope_x*limit(x,-b.w*0.5,b.w*0.5) + b.slope_z*limit(z,-b.d*0.5,b.d*0.5)
+}
+
+@inline pub fn Body.solid(b: Body) -> bool {
+    b.off == 0.0 && (b.kind < KIND_BAR || b.kind > KIND_PIPE) && b.kind != KIND_FAN
+}
+
+@inline pub fn Body.broad(b: Body, x: f64, z: f64, extra: f64) -> bool {
+    let rx = (b.w*b.cos_y.abs() + b.d*b.sin_y.abs())*0.5
+    let rz = (b.w*b.sin_y.abs() + b.d*b.cos_y.abs())*0.5
+    (b.x-x).abs() < rx + extra && (b.z-z).abs() < rz + extra
+}
+
+@derive(Copy)
+pub struct Contact {
+    dist: f64, nx: f64, nz: f64, top: f64, depth: f64, along: f64
+}
+
+// Signed distance from a point to an oriented footprint. A corner normal
+// is radial. Interior points escape through their nearest face.
+pub fn Body.contact(b: Body, x: f64, z: f64) -> Contact {
+    let p = b.local(x,z)
+    let dx = p.x.abs() - b.w*0.5
+    let dz = p.z.abs() - b.d*0.5
+    let n = if dx > 0.0 && dz > 0.0 {
+        unit(dx*sign(p.x),dz*sign(p.z))
+    } else if dx > dz { V2 { x: sign(p.x), z: 0.0 } }
+    else { V2 { x: 0.0, z: sign(p.z) } }
+    let world = b.rotate(n.x, n.z)
+    let dist = if dx > 0.0 && dz > 0.0 { len(dx,dz) } else { hi(dx,dz) }
+    Contact { dist, nx: world.x, nz: world.z, top: b.top(p.x,p.z)
+        depth: n.x.abs()*b.w+n.z.abs()*b.d, along: if dx > dz { dz } else { dx } }
+}
+
+pub fn clear_at(bodies: [Body], x: f64, y: f64, z: f64, height: f64, radius: f64, skip: f64) -> bool {
+    for b in bodies {
+        if b.id == skip || !b.solid() || !b.broad(x,z,radius) { continue }
+        let p = b.contact(x,z)
+        if p.dist < radius - 0.001 && y < p.top - 0.012 && y + height > p.top-b.h+0.012 { return false }
+    }
+    true
+}
+
+pub fn by_id(bodies: [Body], id: f64) -> Body {
+    if id != 0.0 {
+        for b in bodies { if b.id == id { return b } }
+    }
+    Body { off: 1.0 }
+}

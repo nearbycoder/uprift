@@ -1,0 +1,158 @@
+namespace uprift
+
+@derive(Copy)
+pub struct Probe {
+    wall: Body = Body {}, ledge: Body = Body {}, vault: Body = Body {}
+    grip: Body = Body {}, floor: Body = Body {}
+    low: f64 = 0.0, ceiling: f64 = 100.0, gap: f64 = 100.0
+    wind: f64 = 0.0
+}
+
+// Separate candidates allow a bar to take precedence over the wall behind it
+// while still reporting that wall when the runner releases the bar.
+pub fn sense(r: Runner, i: Controls, p: Tuning, bodies: [Body]) -> Probe {
+    let q = Probe {}
+    let best_wall = 0.69
+    let best_ledge = 2.0
+    let best_vault = 3.0
+    let best_grip = 5.0
+    let dx = if i.x*i.x+i.z*i.z > 0.02 { i.x } else { r.fx }
+    let dz = if i.x*i.x+i.z*i.z > 0.02 { i.z } else { r.fz }
+    let look = lo(0.92, r.speed*0.093)
+    let forward = unit(dx,dz)
+    for b in bodies {
+        if b.off != 0.0 || !b.broad(r.x,r.z,2.6) { continue }
+        if b.kind == KIND_FAN {
+            if b.contact(r.x,r.z).dist <= 0.0 && r.y >= b.y-0.15 && r.y <= b.y+b.h { q.wind = b.amp }
+            continue
+        }
+        if !b.solid() {
+            if r.y > b.y+0.1 || r.y+r.height < b.y-b.h-0.6 { continue }
+            let d = b.contact(r.x,r.z)
+            let hands = r.y + 1.65
+            let above = if b.kind == KIND_BAR { (b.y-hands).abs() } else { hi(0.0, b.y-b.h-hands) }
+            if b.kind == KIND_BAR && (above > 1.04 || b.y < r.y+0.68) { continue }
+            if b.kind == KIND_ROPE && (hands > b.y-0.15 || hands < b.y-b.h-0.65) { continue }
+            if d.dist > p.reach_out+0.18 { continue }
+            let score = d.dist + above*0.34 + (forward.x*d.nx+forward.z*d.nz)*0.18
+            if score < best_grip { q.grip = b; best_grip = score }
+            continue
+        }
+        let k = b.contact(r.x,r.z)
+        let y = k.top-r.y
+        if k.dist < p.radius*0.91 {
+            if y-b.h > p.crouch_height-0.03 { q.ceiling = lo(q.ceiling,y-b.h) }
+            if y <= p.step && -y < q.gap { q.gap = -y; q.floor = b }
+        }
+        if b.id == r.ground || y < 0.16 || y-b.h > p.height+0.1 { continue }
+        let approach = -(forward.x*k.nx+forward.z*k.nz)
+        if y-b.h > p.crouch_height && y-b.h < p.height && k.dist < 1.2 && approach > 0.5 {
+            q.low = b.id
+            continue
+        }
+        if k.dist < -0.035 || y-b.h > r.height-0.04 { continue }
+        let facing = -(r.fx*k.nx+r.fz*k.nz)
+        let fall = r.vy < -4.8
+        let intent = hi(approach,facing)
+        // Probe through the next fixed step during a fast fall.
+        let swept = p.reach + hi(0.0,-r.vy*DT)
+        if y >= 0.32 && y <= swept && k.dist < p.reach_out + look*0.18 && (intent > 0.18 || (fall && i.grip > 0.0)) {
+            let score = k.dist - approach*0.2 + (y-1.48).abs()*0.08
+            if score < best_ledge && clear_at(bodies,r.x-k.nx*(k.dist+0.2),k.top,r.z-k.nz*(k.dist+0.2),p.crouch_height,p.radius*0.86,b.id) {
+                q.ledge = b
+                best_ledge = score
+            }
+        }
+        if y > p.step && y < p.vault+0.12 && k.depth < p.vault_width && approach > 0.34 && k.dist < p.radius+0.36+look {
+            let score = k.dist + (1.0-approach)*0.2
+            if score < best_vault && clear_at(bodies,r.x-k.nx*(k.dist+0.1),k.top,r.z-k.nz*(k.dist+0.1),p.crouch_height,0.27,b.id) {
+                q.vault = b
+                best_vault = score
+            }
+        }
+        if y > 1.1 && y-b.h < 0.65 && k.along < 0.15 && k.dist < best_wall {
+            q.wall = b
+            best_wall = k.dist
+        }
+    }
+    q
+}
+
+pub fn hint(mut r: Runner, q: Probe, p: Tuning) {
+    r.cue = 0.0
+    r.target = 0.0
+    r.feet = q.gap
+    if r.mode == STATE_HANG {
+        r.cue = MOVE_PULL_UP
+    } else if r.mode == STATE_CLIMB {
+        r.cue = MOVE_POLE_JUMP
+    } else if r.mode == STATE_SWING {
+        r.cue = MOVE_SWING_LAUNCH
+    } else if r.mode == STATE_WALL {
+        r.cue = MOVE_WALL_JUMP
+    } else if r.mode == STATE_AIR || r.mode == STATE_GROUND || r.mode == STATE_SLIDE {
+        if q.grip.id != 0.0 {
+            r.target = q.grip.id
+            r.cue = if q.grip.kind == KIND_BAR { MOVE_BAR_SWING }
+                else if q.grip.kind == KIND_ROPE { MOVE_ROPE_SWING }
+                else if q.grip.kind == KIND_LADDER { MOVE_LADDER } else { MOVE_PIPE_CLIMB }
+        } else if q.low != 0.0 {
+            r.target = q.low
+            r.cue = MOVE_UNDERBAR
+        } else if q.vault.id != 0.0 && r.vy > -3.0 {
+            r.target = q.vault.id
+            r.cue = if r.speed > p.jog { MOVE_KONG } else { MOVE_SAFETY_VAULT }
+        } else if q.ledge.id != 0.0 {
+            r.target = q.ledge.id
+            r.cue = if r.ground == 0.0 { MOVE_LEDGE_GRAB } else { MOVE_MANTLE }
+        } else if q.wall.id != 0.0 {
+            r.target = q.wall.id
+            r.cue = MOVE_WALL_RUN
+        } else if r.vy < -10.0 && q.gap < -0.48*r.vy { r.cue = MOVE_LANDING_ROLL }
+    }
+}
+
+pub fn record(mut r: Runner, event: f64, weight: f64, p: Tuning) {
+    r.event = event
+    r.serial += 1.0
+    r.event_age = 0.0
+    if weight <= 0.0 { return }
+    r.chain = if r.combo > 0.0 { r.chain+1.0 } else { 1.0 }
+    r.combo = p.chain_grace
+    r.best_chain = hi(r.best_chain,r.chain)
+    r.flow = limit(r.flow + weight*p.flow_gain,0.0,1.0)
+    r.style += (weight*(70.0 + lo(22.0,r.chain)*8.0)).floor()
+}
+
+pub fn transition(mut r: Runner, mode: f64, action: f64, duration: f64, weight: f64, p: Tuning) {
+    r.prior = r.mode
+    r.mode = mode
+    r.action = action
+    r.age = 0.0
+    r.duration = duration
+    if action != 0.0 { record(mut r, action, weight, p) }
+}
+
+pub fn release(mut r: Runner, p: Tuning) {
+    r.grabbed = 0.0
+    r.ground = 0.0
+    r.grace = 0.0
+    r.cooldown = 0.21
+    r.locked = 0.0
+    transition(mut r, STATE_AIR, MOVE_DROP, 0.0, 0.0, p)
+}
+
+pub fn break_chain(mut r: Runner, loss: f64) {
+    r.combo = 0.0
+    r.chain = 0.0
+    r.flow = hi(0.0,r.flow-loss)
+}
+
+pub fn rescued(mut r: Runner, p: Tuning) {
+    if r.drop > 3.0 {
+        r.recoveries += 1.0
+        r.near += 1.0
+        record(mut r,MOVE_RECOVERY,1.65,p)
+        r.apex = r.y
+    }
+}

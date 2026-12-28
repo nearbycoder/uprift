@@ -1,0 +1,200 @@
+// Doubles keep metre precision even in a very tall endless run. Fields are in SI units.
+namespace uprift
+
+pub const STATE_GROUND: f64 = 0.0
+pub const STATE_AIR: f64 = 1.0
+pub const STATE_SLIDE: f64 = 2.0
+pub const STATE_ROLL: f64 = 3.0
+pub const STATE_VAULT: f64 = 4.0
+pub const STATE_HANG: f64 = 5.0
+pub const STATE_MANTLE: f64 = 6.0
+pub const STATE_WALL: f64 = 7.0
+pub const STATE_CLIMB: f64 = 8.0
+pub const STATE_SWING: f64 = 9.0
+pub const STATE_STUMBLE: f64 = 10.0
+
+// Events are the vocabulary for the HUD, replay markers, sound and scoring.
+pub const MOVE_IDLE: f64 = 0.0
+pub const MOVE_WALK: f64 = 1.0
+pub const MOVE_JOG: f64 = 2.0
+pub const MOVE_SPRINT: f64 = 3.0
+pub const MOVE_PIVOT: f64 = 4.0
+pub const MOVE_SIDESTEP: f64 = 5.0
+pub const MOVE_CROUCH: f64 = 6.0
+pub const MOVE_SLIDE: f64 = 7.0
+pub const MOVE_POWER_SLIDE: f64 = 8.0
+pub const MOVE_ROLL: f64 = 9.0
+pub const MOVE_SHOULDER_ROLL: f64 = 10.0
+pub const MOVE_BALANCE: f64 = 11.0
+pub const MOVE_VERTICAL_JUMP: f64 = 12.0
+pub const MOVE_JUMP: f64 = 13.0
+pub const MOVE_RUNNING_JUMP: f64 = 14.0
+pub const MOVE_PRECISION_JUMP: f64 = 15.0
+pub const MOVE_LONG_JUMP: f64 = 16.0
+pub const MOVE_SLIDE_JUMP: f64 = 17.0
+pub const MOVE_STRIDE_JUMP: f64 = 18.0
+pub const MOVE_SIDE_LEAP: f64 = 19.0
+pub const MOVE_DIVE: f64 = 20.0
+pub const MOVE_TUCK: f64 = 21.0
+pub const MOVE_FRONT_FLIP: f64 = 22.0
+pub const MOVE_BACKFLIP: f64 = 23.0
+pub const MOVE_SIDE_FLIP: f64 = 24.0
+pub const MOVE_TWIST: f64 = 25.0
+pub const MOVE_REACH: f64 = 26.0
+pub const MOVE_SAFETY_VAULT: f64 = 27.0
+pub const MOVE_SPEED_VAULT: f64 = 28.0
+pub const MOVE_KONG: f64 = 29.0
+pub const MOVE_DASH_VAULT: f64 = 30.0
+pub const MOVE_LAZY_VAULT: f64 = 31.0
+pub const MOVE_REVERSE_VAULT: f64 = 32.0
+pub const MOVE_DIVE_VAULT: f64 = 33.0
+pub const MOVE_DOUBLE_KONG: f64 = 34.0
+pub const MOVE_UNDERBAR: f64 = 35.0
+pub const MOVE_RAIL_VAULT: f64 = 36.0
+pub const MOVE_SIDE_VAULT: f64 = 37.0
+pub const MOVE_WALL_RUN: f64 = 38.0
+pub const MOVE_WALL_CLIMB: f64 = 39.0
+pub const MOVE_WALL_JUMP: f64 = 40.0
+pub const MOVE_REBOUND: f64 = 41.0
+pub const MOVE_TIC_TAC: f64 = 42.0
+pub const MOVE_WALL_SLIDE: f64 = 43.0
+pub const MOVE_WALL_CATCH: f64 = 44.0
+pub const MOVE_WALL_TRANSFER: f64 = 45.0
+pub const MOVE_LEDGE_GRAB: f64 = 46.0
+pub const MOVE_CAT_HANG: f64 = 47.0
+pub const MOVE_SHIMMY: f64 = 48.0
+pub const MOVE_CORNER: f64 = 49.0
+pub const MOVE_HANG_JUMP: f64 = 50.0
+pub const MOVE_PULL_UP: f64 = 51.0
+pub const MOVE_MANTLE: f64 = 52.0
+pub const MOVE_FAST_MANTLE: f64 = 53.0
+pub const MOVE_PIPE_CLIMB: f64 = 54.0
+pub const MOVE_LADDER: f64 = 55.0
+pub const MOVE_ROPE_CLIMB: f64 = 56.0
+pub const MOVE_POLE_JUMP: f64 = 57.0
+pub const MOVE_BAR_SWING: f64 = 58.0
+pub const MOVE_ROPE_SWING: f64 = 59.0
+pub const MOVE_SWING_LAUNCH: f64 = 60.0
+pub const MOVE_TRANSFER: f64 = 61.0
+pub const MOVE_PRECISION_LAND: f64 = 62.0
+pub const MOVE_SOFT_LAND: f64 = 63.0
+pub const MOVE_RUNNING_LAND: f64 = 64.0
+pub const MOVE_LANDING_ROLL: f64 = 65.0
+pub const MOVE_RECOVERY: f64 = 66.0
+pub const MOVE_STUMBLE: f64 = 67.0
+pub const MOVE_SLIDE_LAND: f64 = 68.0
+pub const MOVE_BALANCE_SAVE: f64 = 69.0
+pub const MOVE_WALL_TO_RAIL: f64 = 70.0
+pub const MOVE_VAULT_TO_PRECISION: f64 = 71.0
+pub const MOVE_SWING_TO_WALL: f64 = 72.0
+pub const MOVE_CAT_LEAP: f64 = 73.0
+pub const MOVE_DROP: f64 = 74.0
+pub const MOVE_SCRAMBLE: f64 = 75.0
+pub const MOVE_REGRAB: f64 = 76.0
+pub const MOVE_BACK_LAUNCH: f64 = 77.0
+pub const MOVE_CLIMB_TRANSFER: f64 = 78.0
+pub const MOVE_RECOVERY_ROLL: f64 = 79.0
+
+pub const KIND_DECK: f64 = 0.0
+pub const KIND_BLOCK: f64 = 1.0
+pub const KIND_RAIL: f64 = 2.0
+pub const KIND_WALL: f64 = 3.0
+pub const KIND_BEAM: f64 = 4.0
+pub const KIND_BAR: f64 = 5.0
+pub const KIND_ROPE: f64 = 6.0
+pub const KIND_LADDER: f64 = 7.0
+pub const KIND_PIPE: f64 = 8.0
+pub const KIND_SAVE: f64 = 9.0
+pub const KIND_GOAL: f64 = 10.0
+pub const KIND_CRANE: f64 = 11.0
+pub const KIND_TRAM: f64 = 12.0
+pub const KIND_TURBINE: f64 = 13.0
+pub const KIND_BOULDER: f64 = 14.0
+pub const KIND_DRUM: f64 = 15.0
+pub const KIND_FAN: f64 = 16.0
+pub const KIND_KEY: f64 = 17.0
+pub const KIND_WING: f64 = 18.0
+pub const KIND_ARCHIVE: f64 = 19.0
+pub const KIND_BRIDGE: f64 = 20.0
+
+pub const MOTION_FIXED: f64 = 0.0
+pub const MOTION_X: f64 = 1.0
+pub const MOTION_Z: f64 = 2.0
+pub const MOTION_LIFT: f64 = 3.0
+pub const MOTION_TURN: f64 = 4.0
+pub const MOTION_FOLD: f64 = 5.0
+pub const MOTION_COLLAPSE: f64 = 6.0
+pub const MOTION_BELT: f64 = 7.0
+pub const MOTION_SWAY: f64 = 8.0
+pub const MOTION_ORBIT: f64 = 9.0
+pub const MOTION_TILT: f64 = 10.0
+pub const MOTION_PISTON: f64 = 11.0
+pub const MOTION_DRIFT: f64 = 12.0
+pub const MOTION_GATE: f64 = 13.0
+
+@repr(C) @derive(Copy)
+pub struct Tuning {
+    gravity: f64 = 22.0, fall_max: f64 = 49.0
+    walk: f64 = 2.35, jog: f64 = 5.65, sprint: f64 = 8.85
+    accel: f64 = 30.0, brake: f64 = 35.0, air_control: f64 = 12.5
+    jump: f64 = 8.55, air_drag: f64 = 0.085, jump_cut: f64 = 0.46
+    coyote: f64 = 0.115, buffer: f64 = 0.16
+    radius: f64 = 0.28, height: f64 = 1.75, step: f64 = 0.285
+    crouch_height: f64 = 0.94, reach: f64 = 2.16, reach_out: f64 = 0.87
+    vault: f64 = 1.34, vault_width: f64 = 2.15
+    wall_time: f64 = 1.05, wall_gravity: f64 = 6.6, wall_kick: f64 = 7.5
+    wall_lift: f64 = 5.6, wall_push: f64 = 5.4
+    slide_drag: f64 = 3.1, slide_boost: f64 = 1.15, roll_time: f64 = 0.46
+    roll_window: f64 = 0.33, climb: f64 = 3.35, shimmy: f64 = 2.5
+    pump: f64 = 8.1, release: f64 = 6.85, balance: f64 = 8.8
+    flow_gain: f64 = 0.115, flow_sprint: f64 = 0.14, flow_jump: f64 = 0.055
+    flow_accel: f64 = 0.32, flow_decay: f64 = 0.29, chain_grace: f64 = 2.15
+    wind: f64 = 1.0, max_speed: f64 = 14.8
+}
+
+@repr(C) @derive(Copy)
+pub struct Controls {
+    x: f64 = 0.0, z: f64 = 0.0, forward: f64 = 0.0, side: f64 = 0.0
+    aim_x: f64 = 0.0, aim_z: f64 = -1.0
+    jump: f64 = 0.0, held: f64 = 0.0, sprint: f64 = 0.0, walk: f64 = 0.0
+    grip: f64 = 0.0, duck: f64 = 0.0, press: f64 = 0.0
+    trick: f64 = 0.0, dive: f64 = 0.0, assist: f64 = 1.0
+    wind_x: f64 = 0.0, wind_z: f64 = 0.0, unlocked: f64 = 0.0
+}
+
+@repr(C) @derive(Copy)
+pub struct Body {
+    id: f64 = 0.0, kind: f64 = 0.0, material: f64 = 0.0
+    x: f64 = 0.0, y: f64 = 0.0, z: f64 = 0.0
+    w: f64 = 1.0, h: f64 = 1.0, d: f64 = 1.0
+    yaw: f64 = 0.0, slope_x: f64 = 0.0, slope_z: f64 = 0.0
+    motion: f64 = 0.0, amp: f64 = 0.0, period: f64 = 4.0, phase: f64 = 0.0
+    ox: f64 = 0.0, oy: f64 = 0.0, oz: f64 = 0.0, angle: f64 = 0.0
+    dx: f64 = 0.0, dy: f64 = 0.0, dz: f64 = 0.0, da: f64 = 0.0
+    cos_y: f64 = 1.0, sin_y: f64 = 0.0, age: f64 = 0.0, off: f64 = 0.0
+    route: f64 = 0.0, zone: f64 = 0.0, tag: f64 = 0.0
+}
+
+@repr(C) @derive(Copy)
+pub struct Runner {
+    x: f64 = 0.0, y: f64 = 0.0, z: f64 = 0.0
+    vx: f64 = 0.0, vy: f64 = 0.0, vz: f64 = 0.0
+    fx: f64 = 0.0, fz: f64 = -1.0, speed: f64 = 0.0
+    mode: f64 = 1.0, time: f64 = 0.0, age: f64 = 0.0, duration: f64 = 0.0
+    event: f64 = 0.0, serial: f64 = 0.0, event_age: f64 = 0.0, action: f64 = 0.0
+    ground: f64 = 0.0, height: f64 = 1.75, grace: f64 = 0.0, buffer: f64 = 0.0
+    grabbed: f64 = 0.0, cooldown: f64 = 0.0, last_wall: f64 = 0.0, kicks: f64 = 0.0
+    nx: f64 = 0.0, nz: f64 = 0.0, ax: f64 = 0.0, ay: f64 = 0.0, az: f64 = 0.0
+    bx: f64 = 0.0, by: f64 = 0.0, bz: f64 = 0.0, carry: f64 = 0.0
+    theta: f64 = 0.0, omega: f64 = 0.0, length: f64 = 0.0
+    roll_buffer: f64 = 0.0, land_time: f64 = 0.0, impact: f64 = 0.0
+    trick: f64 = 0.0, trick_t: f64 = 0.0, trick_rate: f64 = 0.0
+    duck: f64 = 0.0, balance: f64 = 0.0, reach: f64 = 0.0
+    flow: f64 = 0.0, chain: f64 = 0.0, combo: f64 = 0.0, style: f64 = 0.0
+    high: f64 = 0.0, apex: f64 = 0.0, drop: f64 = 0.0, lost: f64 = 0.0
+    recoveries: f64 = 0.0, falls: f64 = 0.0, near: f64 = 0.0, line: f64 = 0.0
+    path: f64 = 0.0, climbed: f64 = 0.0, best_chain: f64 = 0.0
+    cue: f64 = 0.0, target: f64 = 0.0, feet: f64 = 0.0, surface: f64 = 0.0
+    takeoff: f64 = 0.0, prior: f64 = 0.0, locked: f64 = 0.0, lean: f64 = 0.0
+    stride: f64 = 0.0, side: f64 = 1.0, vault_top: f64 = 0.0
+}

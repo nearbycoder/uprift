@@ -1,0 +1,132 @@
+namespace uprift
+
+pub fn latch(mut r: Runner, i: Controls, b: Body, p: Tuning) {
+    let rope = b.kind == KIND_ROPE
+    let swinging = b.kind == KIND_BAR || (rope && i.walk == 0.0 && (r.speed >= 2.0 || i.sprint > 0.0))
+    let hand = b.local(r.x,r.z)
+    let along = if b.kind == KIND_BAR || b.kind == KIND_LADDER { limit(hand.x,-b.w*0.45,b.w*0.45) } else { 0.0 }
+    let pivot = b.rotate(along,0.0)
+    r.ax = b.x + pivot.x
+    r.az = b.z + pivot.z
+    r.ay = b.y
+    r.grabbed = b.id
+    r.ground = 0.0
+    r.buffer = 0.0
+    r.grace = 0.0
+    r.trick = 0.0
+    r.height = 1.5
+    if swinging {
+        let dir = if r.speed > 0.9 { unit(r.vx,r.vz) } else { unit(r.fx,r.fz) }
+        r.fx = dir.x
+        r.fz = dir.z
+        let offset = (r.x-r.ax)*r.fx + (r.z-r.az)*r.fz
+        r.length = if rope { limit(b.y-r.y-0.83,1.25,hi(1.25,b.h+0.87)) } else { 1.02 }
+        r.theta = limit(offset / r.length,-0.96,0.96)
+        r.omega = limit((r.speed*r.theta.cos()+r.vy*r.theta.sin())/r.length,-6.5,7.4)
+        let action = if r.takeoff == MOVE_SWING_LAUNCH { MOVE_TRANSFER }
+            else if rope { MOVE_ROPE_SWING } else { MOVE_BAR_SWING }
+        transition(mut r,STATE_SWING,action,0.0,1.25,p)
+    } else {
+        let n = if b.kind == KIND_LADDER { b.rotate(0.0,sign(hand.z)) } else { unit(r.x-b.x,r.z-b.z) }
+        r.nx = n.x
+        r.nz = n.z
+        if len(r.nx,r.nz) < 0.05 { r.nx = -r.fx; r.nz = -r.fz }
+        r.fx = -r.nx
+        r.fz = -r.nz
+        r.x = r.ax + r.nx*(0.28+b.d*0.5)
+        r.z = r.az + r.nz*(0.28+b.d*0.5)
+        r.vx = 0.0
+        r.vy = 0.0
+        r.vz = 0.0
+        let action = if rope { MOVE_ROPE_CLIMB } else if b.kind == KIND_LADDER { MOVE_LADDER } else { MOVE_PIPE_CLIMB }
+        transition(mut r,STATE_CLIMB,action,0.0,0.85,p)
+    }
+    rescued(mut r,p)
+}
+
+pub fn climb_step(mut r: Runner, i: Controls, p: Tuning, q: Probe, bodies: [Body]) {
+    let b = by_id(bodies,r.grabbed)
+    if b.off != 0.0 || i.press > 0.0 { release(mut r,p); return }
+    let drive = if i.forward.abs() > 0.05 { i.forward } else if i.grip > 0.0 { 0.74 } else { 0.0 }
+    if i.jump > 0.0 {
+        let away = i.forward < -0.1 || i.trick > 0.0
+        let aim = if len(i.x,i.z) > 0.1 { unit(i.x,i.z) } else { V2 { x: r.fx,z: r.fz } }
+        let dir = if away { V2 { x: r.nx,z: r.nz } } else { aim }
+        r.vx = dir.x*p.wall_push
+        r.vz = dir.z*p.wall_push
+        r.vy = p.wall_kick
+        r.takeoff = if away { MOVE_BACK_LAUNCH } else { MOVE_POLE_JUMP }
+        r.fx = dir.x
+        r.fz = dir.z
+        r.cooldown = 0.26
+        r.grabbed = 0.0
+        r.buffer = 0.0
+        transition(mut r,STATE_AIR,r.takeoff,0.0,1.1,p)
+        return
+    }
+    if drive > 0.0 && q.ledge.id != 0.0 && q.ledge.y-r.y < 1.35 && q.ledge.y > b.y-1.1 {
+        if begin_mantle(mut r,i,q.ledge,p,bodies) { return }
+    }
+    if b.kind == KIND_PIPE && i.side.abs() > 0.13 {
+        let angle = i.side*3.3*DT
+        let x = r.nx*angle.cos() + r.nz*angle.sin()
+        r.nz = r.nz*angle.cos() - r.nx*angle.sin()
+        r.nx = x
+        r.fx = -r.nx
+        r.fz = -r.nz
+        r.x = b.x+r.nx*(0.28+b.d*0.5)
+        r.z = b.z+r.nz*(0.28+b.d*0.5)
+    }
+    r.vy = drive*p.climb*(1.0+r.flow*0.25)
+    r.stride += r.vy*DT*5.7
+    r.y = lo(b.y-0.38,r.y+r.vy*DT)
+    if r.y < b.y-b.h-0.38 { release(mut r,p) }
+}
+
+pub fn swing_step(mut r: Runner, i: Controls, p: Tuning, bodies: [Body]) {
+    let b = by_id(bodies,r.grabbed)
+    if b.off != 0.0 || i.press > 0.0 { release(mut r,p); return }
+    let along = i.x*r.fx+i.z*r.fz
+    let cross = i.x*r.fz-i.z*r.fx
+    let turn = cross*0.72*DT
+    let dir = unit(r.fx+r.fz*turn,r.fz-r.fx*turn)
+    r.fx = dir.x
+    r.fz = dir.z
+    let torque = p.pump*along*r.theta.cos()
+    r.omega += ((torque-p.gravity*r.theta.sin())/r.length-r.omega*0.135)*DT
+    r.theta += r.omega*DT
+    if r.theta.abs() > 1.52 {
+        r.theta = sign(r.theta)*1.52
+        r.omega *= -0.74
+    }
+    let s = r.theta.sin()
+    let c = r.theta.cos()
+    let tangent = r.omega*r.length
+    r.vx = r.fx*tangent*c
+    r.vz = r.fz*tangent*c
+    r.vy = tangent*s
+    let x = r.ax+r.fx*s*r.length
+    let y = r.ay-c*r.length-0.73
+    let z = r.az+r.fz*s*r.length
+    if !clear_at(bodies,x,y,z,1.34,p.radius*0.82,b.id) {
+        r.omega *= -0.42
+        r.theta -= r.omega*DT
+    } else {
+        r.x = x
+        r.y = y
+        r.z = z
+    }
+    if i.jump > 0.0 || (r.age > 0.18 && i.held+i.grip == 0.0) {
+        let heading = if along.abs() > 0.32 { sign(along) } else { sign(tangent) }
+        let kick_speed = limit(4.15+tangent.abs()*0.88+1.2*r.flow,4.2,p.max_speed)
+        r.vx = r.fx*kick_speed*heading + b.dx/DT*0.47
+        r.vz = r.fz*kick_speed*heading + b.dz/DT*0.47
+        r.vy = limit(p.release+r.vy*0.48,3.8,p.jump+1.6)
+        r.takeoff = MOVE_SWING_LAUNCH
+        r.buffer = 0.0
+        r.cooldown = 0.26
+        r.grabbed = 0.0
+        r.apex = r.y
+        transition(mut r,STATE_AIR,r.takeoff,0.0,1.42,p)
+    }
+}

@@ -1,0 +1,17 @@
+.tools/
+.blood/
+**/target/
+node_modules/
+dist/
+.env*
+!.env.example
+.DS_Store
+.vscode/
+*.log
+*.tmp
+*.bak
+test-results/
+playwright-report/
+coverage/
+.vercel/
+build/

@@ -1,0 +1,204 @@
+namespace uprift
+
+priv fn choose_vault(r: Runner, i: Controls, b: Body, k: Contact, p: Tuning) -> f64 {
+    let angle = (r.fx*k.nz-r.fz*k.nx).abs()
+    if i.dive > 0.0 || r.trick == MOVE_DIVE { return MOVE_DIVE_VAULT }
+    if i.trick > 0.0 { return MOVE_REVERSE_VAULT }
+    if i.duck > 0.0 { return MOVE_DASH_VAULT }
+    if i.walk > 0.0 || r.speed < 2.7 { return MOVE_SAFETY_VAULT }
+    if angle > 0.48 || i.side.abs() > 0.75 {
+        return if r.speed < p.jog { MOVE_LAZY_VAULT } else { MOVE_SIDE_VAULT }
+    }
+    if b.kind == KIND_RAIL && k.depth < 0.26 { return MOVE_RAIL_VAULT }
+    if r.speed > p.jog+0.2 {
+        return if k.depth > 1.35 { MOVE_DOUBLE_KONG } else { MOVE_KONG }
+    }
+    MOVE_SPEED_VAULT
+}
+
+priv fn anchor(mut r: Runner, b: Body, k: Contact) {
+    r.ax = r.x
+    r.ay = r.y
+    r.az = r.z
+    r.nx = k.nx
+    r.nz = k.nz
+    r.grabbed = b.id
+    r.ground = 0.0
+    r.grace = 0.0
+    r.trick = 0.0
+    r.buffer = 0.0
+    r.vault_top = k.top
+    r.side = sign(r.fx*k.nz-r.fz*k.nx)
+}
+
+pub fn begin_vault(mut r: Runner, i: Controls, b: Body, p: Tuning, bodies: [Body]) -> bool {
+    let k = b.contact(r.x,r.z)
+    let action = choose_vault(r,i,b,k,p)
+    let pass = k.dist+k.depth+p.radius+0.22
+    let across = limit((r.fx*k.nz-r.fz*k.nx)*pass,-0.7,0.7)
+    let x = r.x-k.nx*pass + k.nz*across
+    let z = r.z-k.nz*pass - k.nx*across
+    if !clear_at(bodies,x,k.top+0.1,z,p.crouch_height,p.radius,b.id) { return false }
+    let speed = limit(hi(4.2,r.speed) + r.flow*0.55, 4.2,p.max_speed)
+    let slow = action == MOVE_SAFETY_VAULT || action == MOVE_LAZY_VAULT
+    let duration = if slow { 0.56 } else { limit(pass/speed,0.305,0.59) }
+    anchor(mut r,b,k)
+    r.bx = x
+    r.bz = z
+    r.by = k.top+0.13
+    r.carry = if slow { speed*0.82 } else { speed+0.37 }
+    let dir = unit(x-r.x,z-r.z)
+    r.fx = dir.x
+    r.fz = dir.z
+    r.vy = 0.0
+    transition(mut r,STATE_VAULT,action,duration,if slow { 0.7 } else { 1.3 },p)
+    true
+}
+
+pub fn begin_mantle(mut r: Runner, i: Controls, b: Body, p: Tuning, bodies: [Body]) -> bool {
+    let k = b.contact(r.x,r.z)
+    let pass = k.dist+lo(0.57,k.depth*0.47)
+    let x = r.x-k.nx*pass
+    let z = r.z-k.nz*pass
+    let y = b.contact(x,z).top
+    if !clear_at(bodies,x,y,z,p.crouch_height,p.radius,b.id) { return false }
+    let fast = (i.sprint > 0.0 || r.speed > p.jog*0.9) && i.walk == 0.0
+    let move_id = if fast { MOVE_FAST_MANTLE } else if r.mode == STATE_HANG { MOVE_PULL_UP } else { MOVE_MANTLE }
+    let t = (0.21 + hi(0.0,y-r.y)*0.235)/(1.0+r.flow*0.22)
+    anchor(mut r,b,k)
+    r.bx = x
+    r.by = y
+    r.bz = z
+    r.fx = -k.nx
+    r.fz = -k.nz
+    r.carry = if fast { hi(3.25,r.speed*0.78) } else { lo(2.45,r.speed*0.6) }
+    r.vy = 0.0
+    transition(mut r,STATE_MANTLE,move_id,if fast { t*0.7 } else { t },0.92,p)
+    true
+}
+
+pub fn warp(mut r: Runner, i: Controls, p: Tuning, bodies: [Body]) {
+    let t = limit(r.age/r.duration,0.0,1.0)
+    let vault = r.mode == STATE_VAULT
+    let u = if vault { t } else { ease((t-0.32)/0.68) }
+    let v = ease(t / if vault { 0.48 } else { 0.75 })
+    let q = (t*TAU*0.5).sin()
+    let lateral = r.action == MOVE_LAZY_VAULT || r.action == MOVE_SIDE_VAULT || r.action == MOVE_RAIL_VAULT
+    let bias = if lateral { r.side*q*0.21 } else { 0.0 }
+    let steer = if vault { (i.x*r.nz-i.z*r.nx)*0.28*t } else { 0.0 }
+    let x = mix(r.ax,r.bx,u)+r.nz*(bias+steer)
+    let z = mix(r.az,r.bz,u)-r.nx*(bias+steer)
+    let lift = if r.action == MOVE_DIVE_VAULT { 0.39 }
+        else if r.action == MOVE_DOUBLE_KONG { 0.23 + 0.11*(t*TAU*2.0).sin() }
+        else if r.action == MOVE_DASH_VAULT { 0.11 }
+        else if vault { 0.225 } else { 0.073 }
+    let y = mix(r.ay,r.by,v) + lift*q
+    if !clear_at(bodies,x,y,z,p.crouch_height,p.radius*0.88,r.grabbed) {
+        release(mut r,p)
+        r.vx = r.nx*1.8
+        r.vz = r.nz*1.8
+        r.vy = 1.1
+        return
+    }
+    r.x = x
+    r.y = y
+    r.z = z
+    r.vx = r.fx*r.carry
+    r.vz = r.fz*r.carry
+    r.duck = q*0.85
+    r.height = mix(p.height,p.crouch_height,r.duck)
+    if t >= 1.0 {
+        let id = r.grabbed
+        r.grabbed = 0.0
+        r.cooldown = 0.125
+        r.takeoff = r.action
+        r.apex = r.y
+        r.vy = if vault { if r.buffer > 0.0 { p.jump*0.63 } else { 0.62 } } else { 0.0 }
+        if vault {
+            r.buffer = 0.0
+            transition(mut r,STATE_AIR,0.0,0.0,0.0,p)
+        } else {
+            r.ground = id
+            r.grace = p.coyote
+            transition(mut r,STATE_GROUND,0.0,0.0,0.0,p)
+        }
+    }
+}
+
+pub fn catch_ledge(mut r: Runner, b: Body, p: Tuning, bodies: [Body]) -> bool {
+    let k = b.contact(r.x,r.z)
+    let x = r.x+k.nx*(p.radius+0.045-k.dist)
+    let z = r.z+k.nz*(p.radius+0.045-k.dist)
+    let y = k.top - 1.53
+    if !clear_at(bodies,x,y,z,1.42,p.radius*0.93,b.id) { return false }
+    let recover = r.vy < -9.0
+    let move_id = if r.mode == STATE_WALL { MOVE_WALL_TRANSFER }
+        else if r.takeoff == MOVE_HANG_JUMP || r.takeoff == MOVE_POLE_JUMP { MOVE_CLIMB_TRANSFER }
+        else if r.takeoff == MOVE_DROP { MOVE_REGRAB }
+        else if r.speed > 6.4 { MOVE_CAT_HANG } else { MOVE_LEDGE_GRAB }
+    anchor(mut r,b,k)
+    r.x = x
+    r.y = y
+    r.z = z
+    r.fx = -k.nx
+    r.fz = -k.nz
+    r.carry = r.speed
+    r.vx = 0.0
+    r.vz = 0.0
+    r.vy = 0.0
+    r.height = 1.48
+    r.last_wall = 0.0
+    transition(mut r, STATE_HANG,move_id,0.0,1.2,p)
+    if recover { rescued(mut r,p) }
+    true
+}
+
+pub fn hang(mut r: Runner, i: Controls, p: Tuning, bodies: [Body]) {
+    let b = by_id(bodies,r.grabbed)
+    if b.off != 0.0 || i.press > 0.0 || i.dive > 0.0 {
+        release(mut r,p)
+        r.takeoff = MOVE_DROP
+        return
+    }
+    let push = i.x*r.nx+i.z*r.nz
+    let tangent = i.x*r.nz-i.z*r.nx
+    if i.jump > 0.0 && (push > 0.15 || tangent.abs() > 0.67 || i.trick > 0.0) {
+        let dir = unit(i.x+r.nx*0.52,i.z+r.nz*0.52)
+        r.vx = dir.x*p.wall_push
+        r.vz = dir.z*p.wall_push
+        r.fx = dir.x
+        r.fz = dir.z
+        r.vy = p.wall_kick
+        r.takeoff = if push > 0.15 { MOVE_BACK_LAUNCH } else { MOVE_HANG_JUMP }
+        r.cooldown = 0.22
+        r.grabbed = 0.0
+        r.buffer = 0.0
+        transition(mut r,STATE_AIR,r.takeoff,0.0,1.0,p)
+        return
+    }
+    if (i.jump > 0.0 || (r.age > 0.12 && (push < -0.35 || i.grip > 0.0 && tangent.abs() < 0.25))) && begin_mantle(mut r,i,b,p,bodies) { return }
+    if tangent.abs() > 0.13 {
+        let step = p.shimmy*tangent*DT
+        let x = r.x+r.nz*step
+        let z = r.z-r.nx*step
+        let k = b.contact(x,z)
+        let cx = x+(p.radius+0.045-k.dist)*k.nx
+        let cz = z+(p.radius+0.045-k.dist)*k.nz
+        if clear_at(bodies,cx,k.top-1.53,cz,1.43,p.radius,b.id) {
+            let turn = k.nx*r.nx+k.nz*r.nz < 0.9996
+            r.x = cx
+            r.z = cz
+            r.y = k.top-1.53
+            r.fx = -k.nx
+            r.fz = -k.nz
+            r.nx = k.nx
+            r.nz = k.nz
+            r.stride += step*6.5
+            let id = if turn { MOVE_CORNER } else { MOVE_SHIMMY }
+            if r.action != id {
+                r.action = id
+                record(mut r,id,0.0,p)
+            }
+        }
+    }
+}

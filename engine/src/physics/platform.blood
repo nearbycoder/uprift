@@ -1,0 +1,89 @@
+namespace uprift
+
+// Motion is a function of the simulation clock. Only breakaways and puzzle
+// bridges have memory. Both state fields are included in checkpoint snapshots.
+pub fn advance(mut b: Body, t: f64, contact: f64, unlocked: f64) {
+    if b.motion == MOTION_FIXED { return }
+    let a = TAU*t / hi(0.1,b.period) + b.phase
+    let u = a.sin()
+    let x = b.x
+    let y = b.y
+    let z = b.z
+    let yaw = b.yaw
+    if b.motion == MOTION_X { b.x = b.ox + b.amp*u }
+    else if b.motion == MOTION_Z { b.z = b.oz + b.amp*u }
+    else if b.motion == MOTION_LIFT { b.y = b.oy + b.amp*(0.5-0.5*a.cos()) }
+    else if b.motion == MOTION_PISTON { b.y = b.oy + b.amp*ease(0.5 + u) }
+    else if b.motion == MOTION_TURN {
+        b.yaw = b.angle + a*b.amp
+    } else if b.motion == MOTION_SWAY {
+        b.x = b.ox + (u*0.72).sin()*b.amp
+        b.y = b.oy + (1.0-(u*0.72).cos())*b.amp
+        b.yaw = b.angle + u*0.32
+    } else if b.motion == MOTION_ORBIT {
+        b.x = b.ox + b.amp*u
+        b.z = b.oz + b.amp*a.cos()
+        b.yaw = b.angle + a
+    } else if b.motion == MOTION_TILT {
+        b.slope_x = u*b.amp
+    } else if b.motion == MOTION_FOLD {
+        b.x = b.ox + b.amp*ease((u+0.5)*1.3)
+    } else if b.motion == MOTION_DRIFT {
+        b.x = b.ox + u*b.amp
+        b.z = b.oz + (a*2.0).cos()*b.amp*0.4
+        b.y = b.oy + (a*2.0).sin()*0.33
+        b.slope_z = u*0.13
+    } else if b.motion == MOTION_COLLAPSE {
+        if contact == b.id || b.age > 0.0 { b.age += DT }
+        if b.age > b.period { b.age = 0.0 }
+        let fall = hi(0.0,b.age-b.amp)
+        b.off = if fall > 0.35 { 1.0 } else { 0.0 }
+        b.y = b.oy - lo(10.0,fall*fall*17.0)
+        b.slope_x = 0.07*(b.age*45.0).sin()
+    } else if b.motion == MOTION_GATE {
+        b.age = towards(b.age, if unlocked == b.tag { 1.0 } else { 0.0 }, DT*1.4)
+        b.y = b.oy - b.amp*(1.0-ease(b.age))
+    }
+    b.dx = b.x-x
+    b.dy = b.y-y
+    b.dz = b.z-z
+    b.da = b.yaw-yaw
+    if b.da != 0.0 {
+        b.cos_y = b.yaw.cos()
+        b.sin_y = b.yaw.sin()
+    }
+    if b.motion == MOTION_BELT {
+        b.dx = -b.sin_y*b.amp*DT
+        b.dz = -b.cos_y*b.amp*DT
+    }
+    // The first evaluation after a chunk streams in is a teleport of scenery.
+    if (b.dx.abs()+b.dy.abs()+b.dz.abs()) > 0.55 || b.da.abs() > 0.26 {
+        b.dx = 0.0
+        b.dy = 0.0
+        b.dz = 0.0
+        b.da = 0.0
+    }
+}
+
+pub fn carry(mut r: Runner, b: Body) {
+    let x = r.x - (b.x - b.dx)
+    let z = r.z - (b.z - b.dz)
+    let c = b.da.cos()
+    let s = b.da.sin()
+    let dx = x*(c-1.0) + z*s + b.dx
+    let dz = z*(c-1.0) - x*s + b.dz
+    r.x += dx
+    r.y += b.dy
+    r.z += dz
+    if r.grabbed == b.id {
+        r.ax += dx
+        r.ay += b.dy
+        r.az += dz
+        r.bx += dx
+        r.by += b.dy
+        r.bz += dz
+        let nx = r.nx*c + r.nz*s
+        r.nz = r.nz*c - r.nx*s
+        r.nx = nx
+    }
+}

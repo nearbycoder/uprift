@@ -1,0 +1,122 @@
+namespace uprift
+
+priv fn land(mut r: Runner, i: Controls, p: Tuning, b: Body, penetration: f64) {
+    let impact = hi(0.0,-r.vy+b.dy/DT)
+    let heavy = impact > 14.6 || r.drop > 5.3
+    let near = penetration < 0.115 || r.drop > 8.0
+    let trick_fail = r.trick != 0.0 && r.trick != MOVE_DIVE && r.trick_t > 0.13 && r.trick_t < 0.79
+    let can_roll = r.roll_buffer > 0.0 && !trick_fail
+    let roll = can_roll && (impact > 9.5 || r.trick == MOVE_DIVE)
+    let slide = i.duck > 0.0 && r.speed > 4.0 && !heavy && !trick_fail
+    let beam = b.kind == KIND_BEAM || b.kind == KIND_RAIL
+    let exact = (i.walk > 0.0 || beam || lo(b.w,b.d) < 1.45) && r.speed < 8.4
+    let wall = r.mode == STATE_WALL || r.takeoff == MOVE_WALL_JUMP || r.takeoff == MOVE_TIC_TAC || r.takeoff == MOVE_REBOUND
+    let vault = r.takeoff >= MOVE_SAFETY_VAULT && r.takeoff <= MOVE_SIDE_VAULT
+    r.impact = impact
+    r.land_time = 0.0
+    r.balance = 0.0
+    r.line += 1.0
+    if near && r.drop > 1.0 { r.near += 1.0 }
+    if r.drop > 6.0 { r.falls += 1.0; r.lost += r.drop }
+    if roll {
+        let boost = hi(4.6,r.speed+lo(2.4,impact*0.073))
+        let dir = if r.speed > 0.35 { unit(r.vx,r.vz) } else { V2 { x: r.fx,z: r.fz } }
+        r.vx = dir.x*boost
+        r.vz = dir.z*boost
+        if heavy { r.recoveries += 1.0 }
+        transition(mut r,STATE_ROLL,if heavy { MOVE_RECOVERY_ROLL } else { MOVE_LANDING_ROLL },p.roll_time,1.35,p)
+    } else if heavy || trick_fail || r.trick == MOVE_DIVE && r.speed > 6.0 {
+        r.vx *= 0.24
+        r.vz *= 0.24
+        break_chain(mut r,0.65)
+        transition(mut r,STATE_STUMBLE,MOVE_STUMBLE,limit(impact*0.026,0.35,1.22),0.0,p)
+    } else if slide {
+        transition(mut r,STATE_SLIDE,MOVE_SLIDE_LAND,1.08,1.0,p)
+    } else {
+        let move_id = if beam && wall { MOVE_WALL_TO_RAIL } else if exact && vault { MOVE_VAULT_TO_PRECISION }
+            else if exact { MOVE_PRECISION_LAND } else if r.speed > 3.3 { MOVE_RUNNING_LAND } else { MOVE_SOFT_LAND }
+        if exact && i.walk > 0.0 { r.vx *= 0.38; r.vz *= 0.38 }
+        transition(mut r,STATE_GROUND,move_id,0.0,if exact { 0.86 } else if r.speed > 3.2 { 0.37 } else { 0.0 },p)
+    }
+    r.roll_buffer = 0.0
+    r.trick = 0.0
+    r.trick_t = 0.0
+    r.kicks = 0.0
+    r.locked = 0.0
+    r.last_wall = 0.0
+    r.grabbed = 0.0
+    r.takeoff = 0.0
+    r.reach = 0.0
+}
+
+// Integrate the runner as an upright cylinder with a variable height. The
+// height slab is crossed analytically (including thin rails). Lateral motion
+// is split at half a radius, then resolved in each obstacle's local frame.
+pub fn integrate(mut r: Runner, i: Controls, p: Tuning, bodies: [Body]) {
+    let previous = r.ground
+    let stick = if previous > 0.0 { p.step } else { 0.0 }
+    let count = (1.0+len(r.vx,r.vz)*DT / hi(0.03,p.radius*0.48)).floor().to_u64()
+    let step = DT/count.to_f64()
+    let support = Body {}
+    for part in 0..count {
+        let x = r.x
+        let y = r.y
+        let z = r.z
+        let base = y + r.vy*step
+        r.x += r.vx*step
+        r.z += r.vz*step
+        let floor = -1000000.0
+        let ceiling = 1000000.0
+        support = Body {}
+        for b in bodies {
+            if !b.solid() || !b.broad(r.x,r.z,p.radius+0.007) { continue }
+            let k = b.contact(r.x,r.z)
+            if k.dist > p.radius { continue }
+            let top = k.top
+            let bot = top-b.h
+            let old = b.local(x,z)
+            let was = b.top(old.x,old.z) - if part == 0 && previous != b.id { b.dy } else { 0.0 }
+            let down = r.vy <= 0.0 || r.vy*DT < b.dy
+            let crossed = y >= was-0.022 && down && base <= top+0.026
+            let step_up = previous != 0.0 && top <= y+p.step && top >= y-stick-0.02
+            if (crossed || step_up) && k.dist < p.radius*0.85 && (top <= y+0.07 || clear_at(bodies,r.x,top,r.z,r.height,p.radius*0.9,b.id)) {
+                if top > floor { floor = top; support = b }
+                continue
+            }
+            if y+r.height <= was-b.h+0.012 && base+r.height >= bot && r.vy > 0.0 {
+                ceiling = lo(ceiling,bot)
+                continue
+            }
+            if top <= y+0.022 || bot >= y+r.height-0.005 { continue }
+            if step_up && k.dist >= p.radius*0.85 { continue }
+            let depth = p.radius-k.dist
+            if depth > 0.0 {
+                r.x += depth*k.nx
+                r.z += depth*k.nz
+                let inward = (r.vx-b.dx/DT)*k.nx+(r.vz-b.dz/DT)*k.nz
+                if inward < 0.0 {
+                    if inward < -6.3 && r.mode != STATE_WALL { break_chain(mut r,0.24) }
+                    r.vx -= inward*k.nx
+                    r.vz -= inward*k.nz
+                }
+            }
+        }
+        if support.id > 0.0 {
+            r.y = floor
+            if r.ground == 0.0 { land(mut r,i,p,support,p.radius*0.85-support.contact(r.x,r.z).dist) }
+            r.ground = support.id
+            r.surface = support.material
+            r.vy = 0.0
+            r.grace = p.coyote
+            r.apex = r.y
+        } else {
+            if r.ground != 0.0 {
+                r.ground = 0.0
+                r.takeoff = MOVE_DROP
+                transition(mut r,STATE_AIR,MOVE_DROP,0.0,0.0,p)
+            }
+            r.y = lo(base,ceiling-r.height)
+            if ceiling < 1000000.0 { r.vy = lo(r.vy,0.0) }
+        }
+    }
+}

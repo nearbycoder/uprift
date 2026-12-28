@@ -1,0 +1,99 @@
+namespace uprift
+
+pub fn begin_wall(mut r: Runner, i: Controls, b: Body, p: Tuning) -> bool {
+    let k = b.contact(r.x,r.z)
+    let approach = -(r.vx*k.nx+r.vz*k.nz)
+    let tangent = r.vx*k.nz-r.vz*k.nx
+    let input = -(i.x*k.nx+i.z*k.nz)
+    if (b.id == r.last_wall && r.vy > -3.0) || input < -0.38 || k.dist > p.radius+0.29 { return false }
+    let vertical = input > 0.6 && approach > -0.24 && tangent.abs() < 3.3 && b.id != r.last_wall && r.vy >= -3.45
+    let lateral = tangent.abs() > 3.1 && r.vy >= -5.0 && r.last_wall != b.id
+    let arrest = r.vy < -5.0 && i.grip > 0.0
+    if !vertical && !lateral && !arrest && i.grip == 0.0 { return false }
+    if approach < -1.0 { return false }
+    let move_id = if arrest { MOVE_WALL_CATCH } else if r.takeoff == MOVE_SWING_LAUNCH { MOVE_SWING_TO_WALL }
+        else if vertical { if r.kicks > 0.0 { MOVE_SCRAMBLE } else { MOVE_WALL_CLIMB } }
+        else if lateral { MOVE_WALL_RUN } else { MOVE_WALL_SLIDE }
+    r.grabbed = b.id
+    r.last_wall = b.id
+    r.x += k.nx*(p.radius+0.018-k.dist)
+    r.z += k.nz*(p.radius+0.018-k.dist)
+    r.nx = k.nx
+    r.nz = k.nz
+    r.side = sign(tangent)
+    r.vx = tangent*k.nz
+    r.vz = -tangent*k.nx
+    r.vy = if vertical { hi(p.wall_lift,r.vy) } else if lateral { hi(r.vy,1.64) } else { hi(r.vy,-3.3) }
+    r.carry = if lateral { 1.0 } else if vertical { 2.0 } else { 0.0 }
+    r.trick = 0.0
+    r.buffer = 0.0
+    let duration = if vertical { p.wall_time*0.49 } else if lateral { p.wall_time } else { p.wall_time*1.55 }
+    transition(mut r,STATE_WALL,move_id,duration,if b.id == r.locked { 0.0 } else { 1.05 },p)
+    r.locked = b.id
+    if arrest { rescued(mut r,p) }
+    true
+}
+
+pub fn kick(mut r: Runner, i: Controls, p: Tuning) {
+    let tangent = r.vx*r.nz-r.vz*r.nx
+    let aim = i.x*r.nz-i.z*r.nx
+    let along = limit(tangent*0.81+aim*2.5,-8.0,8.0)
+    let power = p.wall_push*(if i.walk > 0.0 { 0.65 } else { 1.0 })
+    r.vx = r.nx*power + r.nz*along
+    r.vz = r.nz*power - r.nx*along
+    r.vy = p.wall_kick + r.flow*0.42
+    r.kicks += 1.0
+    r.buffer = 0.0
+    r.grabbed = 0.0
+    r.cooldown = 0.23
+    r.takeoff = if r.kicks > 1.0 { MOVE_REBOUND } else if r.age < 0.17 { MOVE_TIC_TAC } else { MOVE_WALL_JUMP }
+    let dir = unit(r.vx,r.vz)
+    r.fx = dir.x
+    r.fz = dir.z
+    transition(mut r,STATE_AIR,r.takeoff,0.0,1.1,p)
+}
+
+// Returns true while wall motion owns vertical acceleration. The general
+// collision solver still handles ceilings, other walls and the landing.
+pub fn wall_step(mut r: Runner, i: Controls, p: Tuning, q: Probe, bodies: [Body]) -> bool {
+    if i.jump > 0.0 { kick(mut r,i,p); return false }
+    if i.press > 0.0 || i.x*r.nx+i.z*r.nz > 0.58 {
+        release(mut r,p)
+        return false
+    }
+    if q.ledge.id != 0.0 && (i.grip > 0.0 || i.held > 0.0) && q.ledge.y-r.y < 1.75 {
+        if r.vy > 0.0 && i.sprint > 0.0 && begin_mantle(mut r,i,q.ledge,p,bodies) { return true }
+        if catch_ledge(mut r,q.ledge,p,bodies) { return true }
+    }
+    let b = by_id(bodies,r.grabbed)
+    let k = b.contact(r.x,r.z)
+    if b.off > 0.0 || k.dist > 0.48 || k.top < r.y+0.35 || k.along > 0.12 || r.age > r.duration+0.75 {
+        release(mut r,p)
+        return false
+    }
+    let sliding = r.age > r.duration || r.carry == 0.0 || (i.held+i.grip == 0.0 && r.age > 0.12)
+    let speed = r.vx*r.nz-r.vz*r.nx
+    if sliding {
+        speed = towards(speed,0.0,10.5*DT)
+        r.vy = hi(-3.35,r.vy-p.gravity*DT*0.8)
+        if r.action != MOVE_WALL_SLIDE && r.age > 0.16 {
+            r.action = MOVE_WALL_SLIDE
+            record(mut r,MOVE_WALL_SLIDE,0.0,p)
+        }
+    } else if r.carry == 2.0 {
+        r.vy -= p.gravity*0.62*DT
+        speed = towards(speed,0.0,5.0*DT)
+    } else {
+        r.vy -= p.wall_gravity*DT
+        let drive = i.x*r.nz-i.z*r.nx
+        speed = towards(speed,drive*p.sprint,4.2*DT)
+    }
+    r.x += r.nx*(p.radius+0.005-k.dist)
+    r.z += r.nz*(p.radius+0.005-k.dist)
+    r.vx = r.nz*speed
+    r.vz = -r.nx*speed
+    let dir = if speed.abs() > 1.0 { unit(r.vx,r.vz) } else { V2 { x: -r.nx,z: -r.nz } }
+    r.fx = dir.x
+    r.fz = dir.z
+    true
+}

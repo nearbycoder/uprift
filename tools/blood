@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root=$(cd "$(dirname "$0")/.." && pwd)
+bin="$root/.tools/bloodshot/.toolchain/blood-0.0.23-f3fc22cb0/bin/blood"
+if [[ -n "${BLOOD_BIN:-}" ]]; then bin=$BLOOD_BIN
+elif [[ ! -x "$bin" ]]; then bin=$(command -v blood || echo "$HOME/.blood/bin/blood")
+fi
+cd "$root/engine"
+exec "$bin" "$@"

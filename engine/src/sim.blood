@@ -1,0 +1,104 @@
+namespace uprift
+
+priv fn timers(mut r: Runner, i: Controls, p: Tuning) {
+    r.time += DT
+    r.age += DT
+    r.event_age += DT
+    r.land_time += DT
+    r.grace = hi(0.0,r.grace-DT)
+    r.cooldown = hi(0.0,r.cooldown-DT)
+    r.buffer = if i.jump > 0.0 { p.buffer } else { hi(0.0,r.buffer-DT) }
+    r.roll_buffer = if i.press > 0.0 { p.roll_window } else { hi(0.0,r.roll_buffer-DT) }
+    r.combo = hi(0.0,r.combo-DT)
+    if r.combo == 0.0 { r.chain = 0.0 }
+    let loss = if r.speed < 0.8 && r.ground > 0.0 { p.flow_decay }
+        else if r.combo == 0.0 { p.flow_decay*0.4 } else { 0.013 }
+    r.flow = hi(0.0,r.flow-DT*loss)
+}
+
+priv fn context(mut r: Runner, i: Controls, p: Tuning, q: Probe, bodies: [Body]) -> bool {
+    if r.mode == STATE_STUMBLE || r.cooldown > 0.0 { return false }
+    let air = r.mode == STATE_AIR
+    let auto = i.assist > 0.0
+    let hold = i.grip > 0.0 || i.held > 0.0
+    let attempt = i.grip > 0.0 || (auto && hold)
+    if q.grip.id != 0.0 && (i.grip != 0.0 || air && i.held > 0.0 && (r.age > 0.12 || r.vy <= 0.0)) {
+        latch(mut r,i,q.grip,p)
+        return true
+    }
+    if q.vault.id != 0.0 && (i.grip != 0.0 || i.jump > 0.0 || auto && i.sprint > 0.0 && !air && r.speed > 4.15) && r.vy > -3.0 && (!air || i.grip > 0.0) {
+        if begin_vault(mut r,i,q.vault,p,bodies) { return true }
+    }
+    if q.ledge.id != 0.0 {
+        let k = q.ledge.contact(r.x,r.z)
+        let delta = k.top-r.y
+        let wants_up = i.x*k.nx+i.z*k.nz < -0.16
+        if !air && (i.grip > 0.0 || (i.jump > 0.0 && delta > p.vault && wants_up)) {
+            if begin_mantle(mut r,i,q.ledge,p,bodies) { return true }
+        }
+        if air && (attempt || auto && r.vy < -1.2 && wants_up && i.duck == 0.0 && k.dist < 0.49) {
+            if delta > 0.28 && delta < 1.22 && r.vy > -4.25 && wants_up && i.walk == 0.0 {
+                if begin_mantle(mut r,i,q.ledge,p,bodies) { return true }
+            }
+            if (r.vy < 0.75 || delta > 1.6 && i.grip > 0.0) && catch_ledge(mut r,q.ledge,p,bodies) { return true }
+        }
+    }
+    if air && q.wall.id != 0.0 && r.age > 0.055 && (hold || i.jump > 0.0) {
+        if begin_wall(mut r,i,q.wall,p) {
+            if i.jump > 0.0 { kick(mut r,i,p) }
+            return true
+        }
+    }
+    false
+}
+
+pub fn simulate(mut r: Runner, i: Controls, p: Tuning, mut bodies: [Body]) {
+    let old_x = r.x
+    let old_y = r.y
+    let old_z = r.z
+    timers(mut r,i,p)
+    let support = Body {}
+    for b in mut bodies {
+        if b.motion != 0.0 { advance(mut b,r.time,r.ground,i.unlocked) }
+        if b.id != 0.0 && (b.id == r.ground || b.id == r.grabbed) {
+            if b.id == r.ground { support = b }
+            if b.motion != 0.0 && b.off == 0.0 { carry(mut r,b) }
+        }
+    }
+    let q = sense(r,i,p,bodies)
+    hint(mut r,q,p)
+    if r.mode == STATE_VAULT || r.mode == STATE_MANTLE { warp(mut r,i,p,bodies) }
+    else if r.mode == STATE_HANG { hang(mut r,i,p,bodies) }
+    else if r.mode == STATE_SWING { swing_step(mut r,i,p,bodies) }
+    else if r.mode == STATE_CLIMB { climb_step(mut r,i,p,q,bodies) }
+    else if r.mode == STATE_WALL {
+        let _ = wall_step(mut r,i,p,q,bodies)
+        if r.mode == STATE_WALL || r.mode == STATE_AIR { integrate(mut r,i,p,bodies) }
+    } else if !context(mut r,i,p,q,bodies) {
+        if r.mode != STATE_AIR { ground_motion(mut r,i,p,q,support) }
+        if r.mode == STATE_AIR { air_motion(mut r,i,p,q) }
+        let tuck = i.duck > 0.0 || r.mode == STATE_SLIDE || r.mode == STATE_ROLL || r.mode == STATE_STUMBLE || q.ceiling < p.height || r.trick == MOVE_TUCK
+        r.duck = towards(r.duck,if tuck { 1.0 } else { 0.0 },DT*9.8)
+        r.height = if tuck { p.crouch_height } else { p.height }
+        let speed = len(r.vx,r.vz)
+        if speed > p.max_speed {
+            r.vx *= p.max_speed/speed
+            r.vz *= p.max_speed/speed
+        }
+        integrate(mut r,i,p,bodies)
+    }
+    r.lean = mix(r.lean,limit((r.fx*r.vz-r.fz*r.vx)*0.18,-1.0,1.0),0.14)
+    r.speed = len(r.vx,r.vz)
+    let distance = len(r.x-old_x,r.z-old_z)
+    if r.ground != 0.0 { r.stride += distance*TAU/limit(1.38+r.speed*0.245,1.32,3.86) }
+    r.path += distance
+    r.climbed += hi(0.0,r.y-old_y)
+    r.apex = hi(r.apex,r.y)
+    r.drop = r.apex-r.y
+    r.high = hi(r.high,r.y)
+}
+
+@export("up_tick")
+pub fn tick(mut r: Runner, i: Controls, p: Tuning, mut bodies: [Body]) {
+    simulate(mut r,i,p,mut bodies)
+}

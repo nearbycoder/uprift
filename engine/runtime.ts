@@ -1,0 +1,126 @@
+import { Body, Controls, Runner, Tuning } from './abi.ts';
+
+export const HZ = 120;
+export const STEP = 1 / HZ;
+export type Obstacle = Pick<Body, 'x'|'y'|'z'> & Partial<Body>;
+export type Point = {x: number; y: number; z: number};
+export const body = (item: Obstacle, index: number): Body => ({
+  ...Body, id:index + 1, ox:item.x, oy:item.y, oz:item.z, angle:item.yaw || 0,
+  sin_y:Math.sin(item.yaw || 0), cos_y:Math.cos(item.yaw || 0), ...item,
+});
+
+interface Exports {
+  memory: WebAssembly.Memory;
+  __wasm_call_ctors?():void;
+  blood_alloc(size:number,align:number):number;
+  up_tick(runner:number,controls:number,tuning:number,world:number,n:number):void;
+}
+
+// Named, zero-copy access to the generated @repr(C) layouts. Initial allocation
+// is one block, before any views are formed. The tick function never allocates.
+type Layout = Record<string, number>;
+type Slot<T> = { ptr:number, data:Float64Array, value:T };
+function bind<T extends Layout>(layout:T) {
+  const keys = Object.keys(layout);
+  const stride = keys.length * 8;
+  const descriptors:PropertyDescriptorMap = {};
+  for (const [index,key] of keys.entries()) descriptors[key]={
+    enumerable:true,
+    get(this: {values:Float64Array}) {return this.values[index]},
+    set(this: {values:Float64Array},n:number) {this.values[index]=n}
+  };
+  function at(buffer:ArrayBufferLike,ptr:number):Slot<T>{
+    const data=new Float64Array(buffer,ptr,keys.length);
+    const value=Object.defineProperties(Object.defineProperty({},'values',{value:data}),descriptors) as T;
+    return {ptr,data,value};
+  }
+  return {keys,stride,at};
+}
+
+const playerLayout=bind(Runner), inputLayout=bind(Controls), tuningLayout=bind(Tuning), bodyLayout=bind(Body);
+
+export class Simulation {
+  private wasm:Exports;
+  private player:Slot<Runner>;
+  private controls:Slot<Controls>;
+  private tuning:Slot<Tuning>;
+  private buffer:ArrayBufferLike;
+  private start:number;
+  private store:Slot<Body>[]=[];
+  readonly runner:Runner;
+  readonly input:Controls;
+  readonly params:Tuning;
+  readonly bodies:Body[]=[];
+  readonly capacity:number;
+  readonly previous:Runner={...Runner};
+  readonly byId=new Map<number, Body>();
+  private constructor(wasm:Exports, capacity:number){
+    this.wasm=wasm;
+    this.capacity=capacity;
+    wasm.__wasm_call_ctors?.();
+    let ptr = wasm.blood_alloc(playerLayout.stride + inputLayout.stride + tuningLayout.stride + bodyLayout.stride*capacity,16);
+    if(!ptr) throw Error('Could not reserve simulation memory');
+    this.buffer=wasm.memory.buffer;
+    this.player=playerLayout.at(this.buffer,ptr); ptr+=playerLayout.stride;
+    this.controls=inputLayout.at(this.buffer,ptr); ptr+=inputLayout.stride;
+    this.tuning=tuningLayout.at(this.buffer,ptr); ptr+=tuningLayout.stride;
+    this.start=ptr;
+    this.runner=Object.assign(this.player.value,Runner);
+    this.input=Object.assign(this.controls.value,Controls);
+    this.params=Object.assign(this.tuning.value,Tuning);
+  }
+  static async create(module:WebAssembly.Module,capacity=1400) {
+    const instance=await WebAssembly.instantiate(module,{});
+    return new Simulation(instance.exports as unknown as Exports,capacity);
+  }
+  private slot(j:number):Slot<Body> {
+    return this.store[j]??=bodyLayout.at(this.buffer,this.start+j*bodyLayout.stride);
+  }
+  replace(items:Obstacle[]){
+    if(items.length>this.capacity) throw Error('Too many active obstacles');
+    const copies = items.map(body);
+    this.byId.clear(); this.bodies.length=0;
+    for(const [j,ob] of copies.entries()) {
+      if(ob.id<=0 || this.byId.has(ob.id)) throw Error('Invalid obstacle id '+ob.id);
+      const value=Object.assign(this.slot(j).value,ob);
+      this.bodies.push(value); this.byId.set(ob.id,value);
+    }
+  }
+  spawn(point:Point, extra:Partial<Runner>={}){
+    Object.assign(this.runner,Runner,{x:point.x,y:point.y,z:point.z,apex:point.y,high:point.y},extra);
+    Object.assign(this.previous,this.runner);
+    Object.assign(this.input,Controls);
+  }
+  tick(input?:Partial<Controls>){
+    if(input) Object.assign(this.input,Controls,input);
+    const prev=this.previous, r=this.runner;
+    prev.x=r.x; prev.y=r.y; prev.z=r.z; prev.fx=r.fx; prev.fz=r.fz;
+    prev.vx=r.vx; prev.vy=r.vy; prev.vz=r.vz;
+    this.wasm.up_tick(this.player.ptr,this.controls.ptr,this.tuning.ptr,this.start,this.bodies.length);
+    return r;
+  }
+  snapshot(){return {runner:{...this.runner},bodies:this.bodies.map(b=>({...b}))}}
+  restore(data:ReturnType<Simulation['snapshot']>){
+    this.replace(data.bodies);
+    this.spawn(data.runner,data.runner);
+  }
+}
+
+export async function loadModule(url:string){
+  if(typeof WebAssembly==='undefined') throw Error('This browser needs WebAssembly to run UPRIFT.');
+  const response = await fetch(url);
+  if(!response.ok) throw Error('Movement engine download failed. Check your connection and retry.');
+  return WebAssembly.compile(await response.arrayBuffer());
+}
+
+export class PhysicsClock {
+  elapsed=0;
+  dropped=0;
+  advance(dt:number,step:()=>void){
+    const bounded=Math.max(0,Math.min(dt,0.125));
+    this.dropped+=Math.max(0,dt-bounded);
+    this.elapsed+=bounded;
+    while(this.elapsed+1e-10>=STEP){this.elapsed-=STEP;step()}
+    return Math.max(0,this.elapsed/STEP);
+  }
+}

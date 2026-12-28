@@ -1,0 +1,179 @@
+namespace uprift
+
+pub fn jump(mut r: Runner, i: Controls, p: Tuning, support: Body) {
+    let low = r.mode == STATE_SLIDE || r.mode == STATE_ROLL
+    let precision = i.walk != 0.0
+    let stride = r.land_time < 0.19 && r.line > 0.0 && r.speed > p.jog
+    let side = i.side.abs() > 0.8 && i.forward.abs() < 0.3
+    let long = i.dive > 0.0 || i.sprint > 0.0 && i.grip > 0.0
+    let cat = i.grip > 0.0 && !long
+    let action = if low { MOVE_SLIDE_JUMP } else if precision { MOVE_PRECISION_JUMP }
+        else if long { MOVE_LONG_JUMP } else if cat { MOVE_CAT_LEAP }
+        else if side { MOVE_SIDE_LEAP } else if stride { MOVE_STRIDE_JUMP }
+        else if r.speed < 0.9 && len(i.x,i.z) < 0.1 { MOVE_VERTICAL_JUMP }
+        else if r.speed > p.jog { MOVE_RUNNING_JUMP } else { MOVE_JUMP }
+    let boost = if low { 1.45 } else if long { 1.65 } else if cat { 0.72 }
+        else if stride { 0.53 } else { 0.0 }
+    let dir = if len(i.x,i.z) > 0.1 { unit(i.x,i.z) } else { V2 { x: r.fx,z: r.fz } }
+    let launch = if len(i.x,i.z) > 0.1 { hi(0.0,(if precision { 2.1 } else { 3.1 })-r.speed) } else { 0.0 }
+    let scale = if precision { lo(1.0,3.6/hi(0.1,r.speed)) } else { 1.0 }
+    r.vx = r.vx*scale + dir.x*(boost+launch) + limit(support.dx/DT,-4.5,4.5)
+    r.vz = r.vz*scale + dir.z*(boost+launch) + limit(support.dz/DT,-4.5,4.5)
+    let gain = if low { 0.925 } else if long { 0.975 } else if action == MOVE_VERTICAL_JUMP { 1.052 } else { 1.0 }
+    r.vy = p.jump*gain*(1.0+p.flow_jump*r.flow)+limit(support.dy/DT,0.0,3.1)
+    r.apex = r.y
+    r.takeoff = action
+    r.grace = 0.0
+    r.buffer = 0.0
+    r.ground = 0.0
+    r.roll_buffer = 0.0
+    r.trick = 0.0
+    r.reach = if cat { 1.0 } else { 0.0 }
+    transition(mut r,STATE_AIR,action,0.0,if r.speed > 3.2 { 0.43 } else { 0.0 },p)
+}
+
+priv fn aim(mut r: Runner, x: f64, z: f64, amount: f64) {
+    if len(x,z) < 0.1 { return }
+    let dir = unit(x,z)
+    let dot = r.fx*dir.x+r.fz*dir.z
+    let turn = if dot < -0.95 { dir }
+        else { unit(mix(r.fx,dir.x,amount),mix(r.fz,dir.z,amount)) }
+    r.fx = turn.x
+    r.fz = turn.z
+}
+
+priv fn balance(mut r: Runner, b: Body, p: Tuning, i: Controls) {
+    let q = b.local(r.x,r.z)
+    let offset = if b.w < b.d { q.x } else { q.z }
+    let normal = if b.w < b.d { b.rotate(1.0,0.0) } else { b.rotate(0.0,1.0) }
+    let half = lo(b.w,b.d)*0.5
+    let lean = limit(offset/(half+0.15),-1.0,1.0)
+    if r.balance.abs() > 0.75 && lean.abs() < 0.72 { record(mut r,MOVE_BALANCE_SAVE,0.65,p) }
+    r.balance = lean
+    let correction = -offset*p.balance*DT*(if i.walk > 0.0 { 2.0 } else { 0.71 })
+    r.x += correction*normal.x
+    r.z += correction*normal.z
+}
+
+pub fn ground_motion(mut r: Runner, i: Controls, p: Tuning, q: Probe, b: Body) {
+    let magnitude = lo(1.0,len(i.x,i.z))
+    let slow = i.walk > 0.0
+    let duck = i.duck > 0.0 || q.ceiling < p.height
+    let under = q.low != 0.0 && i.grip > 0.0
+    let beam = b.kind == KIND_BEAM || b.kind == KIND_RAIL || lo(b.w,b.d) < 0.66
+    if beam { balance(mut r,b,p,i) } else { r.balance = 0.0 }
+    let side = i.side.abs() > 0.78 && i.forward.abs() < 0.37
+    let dir = unit(i.x,i.z)
+    let dot = r.vx*dir.x+r.vz*dir.z
+    let pivot = dot < -3.2
+    if (i.press > 0.0 || under) && r.mode == STATE_GROUND && r.speed > 2.34 {
+        let roll = !under && (i.trick > 0.0 || r.speed < 4.6)
+        let action = if under { MOVE_UNDERBAR } else if roll {
+            if side { MOVE_SHOULDER_ROLL } else { MOVE_ROLL }
+        } else if pivot || side { MOVE_POWER_SLIDE } else { MOVE_SLIDE }
+        let speed = hi(r.speed,4.5)+if roll { 0.36 } else { p.slide_boost }
+        let v = unit(r.vx,r.vz)
+        r.vx = v.x*speed
+        r.vz = v.z*speed
+        transition(mut r, if roll { STATE_ROLL } else { STATE_SLIDE }, action, if roll { p.roll_time } else { 1.22 }, 0.57,p)
+    }
+    if r.mode == STATE_STUMBLE {
+        r.vx *= 0.958
+        r.vz *= 0.958
+        if r.age >= r.duration || (r.age > 0.19 && i.press > 0.0) {
+            if i.press > 0.0 {
+                transition(mut r,STATE_ROLL,MOVE_RECOVERY_ROLL,p.roll_time,0.58,p)
+            } else { transition(mut r,STATE_GROUND,0.0,0.0,0.0,p) }
+        }
+        return
+    }
+    if r.mode == STATE_SLIDE || r.mode == STATE_ROLL {
+        let rolling = r.mode == STATE_ROLL
+        let power = r.action == MOVE_POWER_SLIDE
+        let drag = if rolling { 2.0 } else if b.material == 7.0 { 0.9 } else { p.slide_drag }
+        let grade = b.rotate(b.slope_x,b.slope_z)
+        let slope = (r.fx*grade.x+r.fz*grade.z)*p.gravity
+        let speed = hi(0.0,len(r.vx,r.vz)-(drag+slope)*DT)
+        let steer = if power { 0.11 } else if rolling { 0.046 } else { 0.031 }
+        let v = unit(r.vx+dir.x*speed*steer,r.vz+dir.z*speed*steer)
+        r.vx = v.x*speed
+        r.vz = v.z*speed
+        aim(mut r,r.vx,r.vz,0.16)
+        // Sample the jump before releasing a slide. A jump and releasing
+        // crouch commonly arrive together on the same input frame.
+        if r.buffer > 0.0 && (!rolling || r.age > 0.24) && q.ceiling > p.height {
+            jump(mut r,i,p,b)
+        } else if (r.age >= r.duration || (!rolling && (speed < 2.5 || r.age > 0.28 && !duck && !under))) && q.ceiling >= p.height {
+            transition(mut r,STATE_GROUND,0.0,0.0,0.0,p)
+        }
+        return
+    }
+    let pace = if duck { p.walk*0.74 } else if slow { p.walk }
+        else if i.sprint > 0.0 { p.sprint*(1.0+p.flow_sprint*r.flow) } else { p.jog }
+    let grip = if b.material == 7.0 { 0.44 } else if b.material == 5.0 { 0.86 } else { 1.0 }
+    let ahead = r.speed > pace && dot > 0.966*r.speed
+    let accel = if magnitude < 0.06 { p.brake } else if ahead { if slow { p.brake } else { 4.9 } }
+        else { p.accel*(1.0+p.flow_accel*r.flow)*(if pivot { 1.55 } else { 1.0 }) }
+    let vx = dir.x*magnitude*pace-r.vx
+    let vz = dir.z*magnitude*pace-r.vz
+    let step = lo(1.0,accel*grip*DT/hi(0.00001,len(vx,vz)))
+    r.vx += vx*step
+    r.vz += vz*step
+    let action = if beam { MOVE_BALANCE } else if duck { MOVE_CROUCH }
+        else if pivot { MOVE_PIVOT } else if magnitude < 0.08 { MOVE_IDLE }
+        else if side && i.sprint == 0.0 { MOVE_SIDESTEP } else if slow { MOVE_WALK }
+        else if i.sprint > 0.0 { MOVE_SPRINT } else { MOVE_JOG }
+    if action != r.action {
+        r.action = action
+        if action != 0.0 && r.event_age > 0.12 { record(mut r,action,0.0,p) }
+    }
+    if side && i.sprint == 0.0 { aim(mut r,i.aim_x,i.aim_z,0.145) }
+    else { aim(mut r,r.vx,r.vz,0.19) }
+    if r.buffer > 0.0 && q.ceiling > p.height { jump(mut r,i,p,b) }
+}
+
+pub fn air_motion(mut r: Runner, i: Controls, p: Tuning, q: Probe) {
+    if r.buffer > 0.0 && r.grace > 0.0 { jump(mut r,i,p,Body {}) }
+    if i.dive > 0.0 && r.trick == 0.0 && r.age > 0.035 && r.takeoff != MOVE_LONG_JUMP {
+        r.trick = MOVE_DIVE
+        r.vx += r.fx*2.2
+        r.vz += r.fz*2.2
+        r.vy = hi(-18.0,r.vy-1.85)
+        r.reach = 1.0
+        record(mut r,MOVE_DIVE,0.76,p)
+    } else if i.trick > 0.0 && r.trick == 0.0 {
+        r.trick = if i.grip > 0.0 { MOVE_TWIST } else if i.duck > 0.0 { MOVE_TUCK }
+            else if i.forward < -0.4 { MOVE_BACKFLIP }
+            else if i.side.abs() > 0.5 { MOVE_SIDE_FLIP } else { MOVE_FRONT_FLIP }
+        r.side = sign(i.side)
+        r.trick_t = 0.0
+        let airtime = (r.vy+(r.vy*r.vy+2.0*p.gravity*limit(q.gap,0.0,4.0)).sqrt())/p.gravity
+        r.trick_rate = 1.0/limit(airtime*0.89,0.45,0.74)
+        record(mut r,r.trick,0.0,p)
+        if r.trick == MOVE_BACKFLIP { r.vx -= i.aim_x*0.92; r.vz -= i.aim_z*0.92 }
+    }
+    if r.trick > 0.0 && r.trick != MOVE_DIVE && r.trick_t < 1.0 {
+        r.trick_t += r.trick_rate*DT
+        if r.trick_t >= 1.0 { r.trick_t = 1.0; record(mut r,r.trick,1.05,p) }
+    }
+    if i.grip > 0.0 && r.reach == 0.0 {
+        r.reach = 1.0
+        if r.age > 0.18 && r.trick == 0.0 { record(mut r,MOVE_REACH,0.0,p) }
+    }
+    if i.grip == 0.0 && r.trick != MOVE_DIVE { r.reach = 0.0 }
+    let d = unit(i.x,i.z)
+    let power = lo(1.0,len(i.x,i.z))
+    let dot = r.vx*d.x+r.vz*d.z
+    let goal = if i.walk > 0.0 { p.walk } else if i.sprint > 0.0 { p.sprint*(1.0+r.flow*p.flow_sprint) } else { p.jog }
+    let steer = p.air_control*DT*power*(if dot < -0.5 { 1.4 } else { 1.0 })
+    let forward = limit(goal*power-dot,if i.walk > 0.0 { -steer } else { 0.0 },steer)
+    let lateral = limit(r.vx*d.z-r.vz*d.x,-steer*1.12,steer*1.12)
+    r.vx += d.x*forward-d.z*lateral
+    r.vz += d.z*forward+d.x*lateral
+    r.vx += (i.wind_x*p.wind - r.vx*p.air_drag)*DT
+    r.vz += (i.wind_z*p.wind - r.vz*p.air_drag)*DT
+    if r.trick != MOVE_BACKFLIP { aim(mut r,r.vx,r.vz,0.088) }
+    let short = i.held == 0.0 && r.vy > 0.0 && r.age < 0.31 && r.takeoff >= MOVE_VERTICAL_JUMP && r.takeoff <= MOVE_SIDE_LEAP
+    let grav = p.gravity*(if short { 1.0+p.jump_cut } else { 1.0 })
+    r.vy = limit(r.vy+DT*(q.wind-grav),-p.fall_max,12.5)
+}
