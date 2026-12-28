@@ -7,6 +7,7 @@ import {cast,categories,cost,colors,itemCount,defaultOption,rank} from '../chara
 import {difficulties,difficultyText,modes,modeName,type Options} from '../modes/catalog.ts';
 import {medals,board,type Profile,type Settings} from '../progression/profile.ts';
 import type {Run} from '../session.ts';
+import {counters,postmark} from '../../worlds/shops.ts';
 import {regions} from '../../worlds/atlas.ts';
 import {button,esc,icon,key,label,logo,mark,time,tool,two,type SymbolName} from './dom.ts';
 import {moves} from './hud.ts';
@@ -103,14 +104,19 @@ export function wardrobe(p:Profile,category:string){
 }
 export function logbook(run:Run,which:string){
  const p=run.profile,m=p.metrics;
- const list=[['Peak',Math.floor(m.high)+' m'],['Distance',(m.metres/1000).toFixed(2)+' km'],['Climbed',Math.round(m.ascent)+' m'],['Lost',Math.round(m.lost)+' m'],['Longest chain','×'+m.bestChain],['Saves',m.rescues],['Falls',m.falls],['Close calls',m.close],['Moves',p.moves.length+' / '+(moves.length-1)],['Archives',p.finds.length+' / 120'],['Trials',p.trials.length+' / 120'],['Top sector',m.bestRoute||'—'],['Play time',time(m.play,0)],['Speedrun',m.speed?time(m.speed):'—'],['Summits',m.finishes]];
+ const list=[['Peak',Math.floor(m.high)+' m'],['Distance',(m.metres/1000).toFixed(2)+' km'],['Climbed',Math.round(m.ascent)+' m'],['Lost',Math.round(m.lost)+' m'],['Longest chain','×'+m.bestChain],['Saves',m.rescues],['Falls',m.falls],['Close calls',m.close],['Moves',p.moves.length+' / '+(moves.length-1)],['Archives',p.finds.length+' / 120'],['Trials',p.trials.length+' / 120'],['Stamps',p.stamps.length+' / 60'],['Top sector',m.bestRoute||'—'],['Play time',time(m.play,0)],['Speedrun',m.speed?time(m.speed):'—'],['Summits',m.finishes]];
  const records=board(p,run.options);
  let content='';
  if(which==='Career')content='<div class="metrics">'+list.map(([k,v])=>'<div><small>'+k+'</small><strong>'+v+'</strong></div>').join('')+'</div>';
  if(which==='Patches')content=medals.map(([id,goal])=>'<div class="patch '+(p.achievements.includes(id)?'earned':'')+'">'+icon(p.achievements.includes(id)?'Medal':'LockKeyhole',24)+'<div><strong>'+id+'</strong><p>'+goal+'</p></div></div>').join('');
  if(which==='Districts')content=regions.map(r=>'<div class="patch '+(p.story.includes(r.index)?'earned':'')+'"><b>'+two(r.index+1)+'</b><div><strong>'+esc(r.name)+' · '+r.start+' m</strong><p>'+esc(p.story.includes(r.index)?r.story:'A letter is waiting.')+'</p></div></div>').join('');
+ if(which==='Stamps')content='<p>Take the blue route and land outside a post office to collect its stamp.</p>'+counters.map(({name,notes},i)=>{
+   const entries=notes.map((_,j)=>(i*6+j+1)*2).filter(n=>p.stamps.includes(n));
+   const letters=entries.map(n=>{const {n:index,note}=postmark(n);return '<p>'+two(index+1)+' · '+esc(note)+'</p>'}).join('');
+   return '<div class="patch '+(entries.length?'earned':'')+'"><b>'+two(i+1)+'</b><div><strong>'+esc(name)+' · '+entries.length+' / 6</strong><p>'+esc(regions[i].name)+'</p>'+letters+'</div></div>'
+ }).join('');
  if(which==='Records')content='<small>'+esc(modeName(run.options.mode))+'   /   '+run.options.difficulty+'   /   '+(run.options.assist?'Guided':'Manual')+'</small><div class="cluster">'+(records.length?records.map((row,j)=>'<div class="result"><b>'+two(j+1)+'</b>'+esc(row.runner)+'<span>'+time(row.seconds)+' · '+row.score+' pts · '+row.altitude+' m</span></div>').join(''):'<p>Finish a run to set your first local record in this category.</p>')+'</div>'+button('ghost-save','Export last ghost','Download','btn soft')+button('ghost-upload','Import ghost','Upload','btn soft');
- return '<div class="dialog">'+top('Logbook','Progress   /   Local save')+'<div class="tabs navtabs">'+['Career','Patches','Districts','Records'].map(n=>button('log/'+n,n,undefined,which===n?'active':'')).join('')+'</div>'+content+'</div>'
+ return '<div class="dialog">'+top('Logbook','Progress   /   Local save')+'<div class="tabs navtabs">'+['Career','Patches','Districts','Stamps','Records'].map(n=>button('log/'+n,n,undefined,which===n?'active':'')).join('')+'</div>'+content+'</div>'
 }
 
 export const techniques=[

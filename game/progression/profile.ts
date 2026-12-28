@@ -26,7 +26,7 @@ export const blank=()=>({
   metrics:{high:0,metres:0,ascent:0,lost:0,falls:0,bestChain:0,rescues:0,close:0,
     score:0,finishes:0,practice:0,draws:0,speed:0,play:0,bestRoute:0,freeZone:0},
   achievements:[] as string[],moves:[] as number[],finds:[] as number[],trials:[] as number[],sprints:[] as number[],
-  story:[] as number[],looked:false
+  stamps:[] as number[],story:[] as number[],looked:false
 });
 export type Profile=ReturnType<typeof blank>;
 export function object(v:unknown):v is Record<string,unknown>{return !!v&&typeof v==='object'&&!Array.isArray(v)}
@@ -57,7 +57,7 @@ export function decodeProfile(raw:string|null):Profile{
       base.dress.courier=Number.isInteger(c)&&c>=0&&c<10?c:0;
       if(object(o.dress.items))base.dress.items=Object.fromEntries(Object.entries(o.dress.items).filter(([k,v])=>/^[a-z]+$/.test(k)&&Number.isInteger(v)&&Number(v)>=0&&Number(v)<=24)) as Record<string,number>;
     }
-    for(const k of ['moves','finds','trials','sprints','story'] as const){
+    for(const k of ['moves','finds','trials','sprints','story','stamps'] as const){
       const a=o[k];
       if(Array.isArray(a))base[k]=Array.from(new Set(a.filter(n=>Number.isInteger(n)&&n>=0&&n<10000)));
     }
@@ -94,6 +94,9 @@ export const medals=[
  ['First delivery','Finish the rooftop circuit.',(p)=>p.metrics.practice>0],
  ['One breath','Link eight movements.',(p)=>p.metrics.bestChain>=8],
  ['Change of plans','Make an emergency recovery.',(p)=>p.metrics.rescues>0],
+ ['First class','Land on a blue side street counter.',p=>p.stamps.length>0],
+ ['Post round','Visit a counter in all ten districts.',p=>new Set(p.stamps.map(n=>Math.floor((n-1)/12))).size>=10],
+ ['Philatelist','Collect every postmark.',p=>p.stamps.length===60],
  ['Rooftop library','Discover 20 distinct techniques.',(p)=>p.moves.length>=20],
  ['Across the grain','Reach an archive under the outside road.',(p)=>p.finds.length>=1],
  ['Parcel express','Beat three local challenges.',(p)=>p.trials.length>=3],
@@ -111,7 +114,7 @@ export function award(p:Profile){
   for(const [id,,ok] of medals)if(!p.achievements.includes(id)&&ok(p)){p.achievements.push(id);fresh.push(id)}
   return fresh
 }
-export function collect(p:Profile,k:'moves'|'finds'|'trials'|'story'|'sprints',id:number){
+export function collect(p:Profile,k:'moves'|'finds'|'trials'|'story'|'sprints'|'stamps',id:number){
   if(p[k].includes(id))return false;
   p[k].push(id);return true
 }

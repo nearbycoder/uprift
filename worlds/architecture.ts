@@ -1,5 +1,7 @@
 import {Batch,random,v,type Surfaces} from '../engine/rendering/batch.ts';
 import {KIND,MOTION,type Body} from '../engine/abi.ts';
+import {postOffice,postBlue,stamp} from './signs.ts';
+import {nextInStreet} from './shops.ts';
 const {abs,min,max,cos,sin,PI}=Math;
 export type Finish={concrete:string; fascia:string; wall:string; rail:string; primary:string; glass:string; shade:string; signal:string;};
 export const yard:Finish={concrete:'#d3d4ce',fascia:'#42586b',wall:'#4797a1',rail:'#ffba24',primary:'#ff571d',glass:'#81cbcc',shade:'#263847',signal:'#edff58'};
@@ -66,9 +68,14 @@ function building(batch:Batch,b:Body,p:Finish,rand:()=>number){
   }
 }
 
-function structure(batch:Batch,b:Body,p:Finish,rand:()=>number){
+function structure(batch:Batch,b:Body,p:Finish,rand:()=>number,theme:number){
   const {w,h,d,kind:k}=b;
-  if(k===KIND.TRAM){
+  if(k===KIND.KIOSK){
+    postOffice(batch,b,p,theme)
+  } else if(k===KIND.COUNTER){
+    building(batch,b,p,rand);stamp(batch);
+    for(const side of [-1,1])batch.box(postBlue,0,-0.115,d*0.502*side,4.03,0.153,0.049,0,'flat');
+  } else if(k===KIND.TRAM){
     batch.model('tram',0,0,0,w/3.23,h/2.78,d/7.72,0,{cabin:b.id%4?'#eb7635':'#3495a2',paint:p.concrete});
     for(const side of [-1,1])batch.box('#253948',w*side*0.396,0.009,0,0.115,0.014,d*0.93);
   } else if(k===KIND.BOULDER){
@@ -169,12 +176,20 @@ function structure(batch:Batch,b:Body,p:Finish,rand:()=>number){
   } else {building(batch,b,p,rand)}
 }
 
-export function course(surface:Surfaces,bodies:Body[],p:Finish,continuation?:Body){
+function direction(batch:Batch,b:Body,next:Body,p:Finish,side=false){
+  const a=Math.atan2(b.ox-next.ox,b.oz-next.oz)-b.angle;
+  const scale=min(side?1.16:1.43,b.w*0.61,b.d*0.61);
+  const dist=min(b.w*0.5/(abs(sin(a))+1e-5),b.d*0.5/(abs(cos(a))+1e-5))-scale*0.64;
+  const x=-sin(a)*max(0,dist),z=-cos(a)*max(0,dist);
+  batch.box(p.shade,x,0.043,z,scale*1.04,0.039,scale*1.04,a);
+  batch.arrow(x,0.071,z,scale*0.809,a,side?postBlue:marks);
+}
+export function course(surface:Surfaces,bodies:Body[],p:Finish,continuation?:Body,theme=0){
   const batch=new Batch(surface);
   const rand=random(3277+(bodies[0]?.zone??0)*719);
   for(const b of bodies){
     batch.current=b;
-    structure(batch,b,p,rand);
+    structure(batch,b,p,rand,theme);
     if(b.motion===MOTION.COLLAPSE || b.motion===MOTION.BELT){
       for(const i of [-1,0,1]){
         const warning=b.motion===MOTION.COLLAPSE;
@@ -188,14 +203,14 @@ export function course(surface:Surfaces,bodies:Body[],p:Finish,continuation?:Bod
       const next=bodies.find(n=>n.zone===b.zone&&n.tag===b.tag+1&&n.route===0)
         ??bodies.find(n=>n.zone===b.zone+1&&n.tag===1&&n.route===0)
         ??continuation;
-      if(next){
-        const a=Math.atan2(b.ox-next.ox,b.oz-next.oz)-b.angle;
-        const scale=min(1.43,b.w*0.61,b.d*0.61);
-        const dist=min(b.w*0.5/(abs(sin(a))+1e-5),b.d*0.5/(abs(cos(a))+1e-5))-scale*0.64;
-        const x=-sin(a)*max(0,dist),z=-cos(a)*max(0,dist);
-        batch.box(p.shade,x,0.043,z,scale*1.04,0.039,scale*1.04,a);
-        batch.arrow(x,0.071,z,scale*0.809,a,marks);
+      if(next)direction(batch,b,next,p);
+      if(b.tag===5){
+        const detour=bodies.find(n=>n.zone===b.zone&&n.route===5&&n.tag===1);
+        if(detour)direction(batch,b,detour,p,true)
       }
+    }else if(b.tag>0 && b.route===5){
+      const next=nextInStreet(bodies,b);
+      if(next)direction(batch,b,next,p,true);
     }
   }
   batch.current=undefined;
@@ -221,7 +236,7 @@ export function skyline(surface:Surfaces,seed=614,base=0,quality=1){
   const tones=['#e2ceb4','#b9c8c7','#e0c2ac','#729baa','#bba99e','#98acb2','#d5d3bb','#99b2af'];
   for(let j=0;j<(quality?340:145);j++){
     const a=r()*2*PI, gap=j<32?1:0;
-    const dist=gap?45+r()*23:66+r()*214;
+    const dist=gap?59+r()*23:81+r()*199;
     const x=sin(a)*dist,z=cos(a)*dist-11;
     const perimeter=max(abs(x),abs(z+11));
     if(perimeter<33)continue;
@@ -243,7 +258,7 @@ export function skyline(surface:Surfaces,seed=614,base=0,quality=1){
   }
   // The Lift has left entire blocks and their utility connections overhead.
   for(let j=0;j<(quality?43:23);j++){
-    const a=r()*PI*2, dist=42+r()*100;
+    const a=r()*PI*2, dist=61+r()*89;
     const x=dist*cos(a),y=base+23+79*r(),z=dist*sin(a);
     const w=5+r()*16,d=6+12*r();
     b.box(tones[j%tones.length],x,y,z,w,6+r()*10,d,0,'facade'+(j%2));
@@ -256,7 +271,7 @@ export function skyline(surface:Surfaces,seed=614,base=0,quality=1){
     b.model('aerial',x,y+6,z,1,1.55,1);
     if(j%2===1)b.model('tree',x+1.7,y+5.2,z-1.5,1.41,1.44,1.41);
   }
-  for(const [x,y,z,angle] of [[-20,17,-51,1.08],[46,34,-27,-1.1],[-44,19,9,-0.27],[20,47,62,2.34]]){
+  for(const [x,y,z,angle] of [[-20,17,-51,1.08],[61,34,-32,-1.1],[-58,19,9,-0.27],[20,47,62,2.34]]){
     crane(b,x,y+base,z,angle);
   }
   b.seal();return b

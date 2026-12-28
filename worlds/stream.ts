@@ -1,5 +1,6 @@
 import {KIND, MOTION, type Body} from '../engine/abi.ts';
 import type {Simulation} from '../engine/runtime.ts';
+import {nextInStreet} from './shops.ts';
 import {layer,PER_REGION,CAMPAIGN_SEED,ROOT,RISE} from './atlas.ts';
 
 export type ChartSpec={seed:number, count:number, daily?:boolean, endless?:boolean};
@@ -54,6 +55,7 @@ export class Stream {
   }
   next(b:Body){
     if(b.kind===KIND.GOAL)return undefined;
+    if(b.route===5)return nextInStreet(this.sim.bodies,b);
     if(b.tag===(b.zone>0?20:14))return this.sim.byId.get((b.zone+1)*100+1);
     if(b.zone>0) return this.sim.byId.get(b.zone*100+b.tag+1);
     return this.sim.bodies.find(o=>o.zone===0 && o.route===0 && o.tag===b.tag+1);

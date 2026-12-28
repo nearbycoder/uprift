@@ -10,7 +10,7 @@ pub struct Chart {
     turn: u64, mirror: f64, difficulty: f64, theme: u64, key: u64
 }
 
-priv fn noise(key: u64, sample: u64) -> u64 {
+pub fn noise(key: u64, sample: u64) -> u64 {
     let u = (key*41389+sample*17327+317) % 65521
     (u*u*1567+sample*7117+key) % 65521
 }
@@ -23,7 +23,7 @@ priv fn Chart.offset(c: Chart, x: f64, z: f64) -> V2 {
     else { V2 { x:-z, z:u } }
 }
 
-priv fn Chart.place(c: Chart, mut out: [Body], mut n: u64, b: Body) {
+pub fn Chart.place(c: Chart, mut out: [Body], mut n: u64, b: Body) {
     let p = c.offset(b.x,b.z)
     let m = b.motion
     if c.turn % 2 == 1 {
@@ -200,6 +200,7 @@ pub fn chart(index: u32, biome: u32, seed: u32, mut out: [Body]) -> u32 {
     for i in 1..21u64 { c.place(mut out,mut n,c.roof(i)) }
     for arm in 0..4u64 { c.district(mut out,mut n,arm) }
     c.shaft(mut out,mut n)
+    if j%2 == 1 { c.side_street(mut out,mut n) }
     for i in 0..n { out[i].id += c.zone*100.0 }
     n.to_u32()
 }

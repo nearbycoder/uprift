@@ -159,6 +159,7 @@ export class Batch {
   root=new T.Group();
   bins=new Map<string,Bin>();
   driven:Driver[]=[];
+  localMotion?: Map<Body,T.Matrix4>;
   private moving=new Set<T.InstancedMesh>();
   private ropes=new Map<number,RopeMotion>();
   surfaces:Surfaces;
@@ -247,6 +248,8 @@ export class Batch {
     for(const t of this.driven) {
       const b=t.body;
       transform(b,unit,alpha);
+      const motion=this.localMotion?.get(b);
+      if(motion)unit.multiply(motion);
       if(r&&b.kind===KIND.ROPE){
         let rope=this.ropes.get(b.id);
         if(!rope)this.ropes.set(b.id,rope=new RopeMotion());
@@ -259,7 +262,7 @@ export class Batch {
   dispose(){
     this.root.removeFromParent();
     for(const bin of this.bins.values())bin.mesh?.dispose();
-    this.bins.clear();this.driven.length=0;this.moving.clear();this.ropes.clear();
+    this.bins.clear();this.driven.length=0;this.moving.clear();this.ropes.clear();this.localMotion?.clear();
   }
 }
 

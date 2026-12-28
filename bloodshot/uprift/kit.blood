@@ -162,4 +162,5 @@ priv fn kit(mut s: Studio, mut g: bloodshot.Geometry3D) {
     machine(mut s,mut g)
     botany(mut s,mut g)
     deep_space(mut s,mut g)
+    street_corner(mut s,mut g)
 }

@@ -25,7 +25,7 @@ export function nextRoof(run:Run):Body|undefined{
   const s=run.sim,r=s.runner;
   if(run.custom)return s.bodies.find(b=>b.kind===KIND.GOAL);
   const parent=s.byId.get(r.ground||r.grabbed);
-  if(parent&&parent.tag>0&&parent.route===0)return run.stream.next(parent);
+  if(parent&&parent.tag>0&&(parent.route===0||parent.route===5))return run.stream.next(parent);
   let best=Infinity,goal;
   for(const b of s.bodies){
     if(b.off||b.route!==0||b.tag<=0||b.y<r.y-0.74||b.id===r.ground)continue;
@@ -165,6 +165,11 @@ export class Hud{
     else if(falling)msg=k('grip')+' Reach for a ledge';
     else if(r.ground&&run.sim.byId.get(r.ground)?.kind===KIND.FAN)msg=k('jump')+' Jump into the current';
 
+    if(!msg&&r.ground&&!run.custom&&this.aim){
+      const tile=run.sim.byId.get(r.ground);
+      if(tile&&tile.zone>0&&tile.zone%2===0&&tile.tag===5&&tile.route===0)msg='Blue arrows lead to a side street';
+      if(tile?.route===5&&tile.tag>0&&tile.tag<5)msg='Land on the blue envelope for a stamp';
+    }
     if(touch&&!run.started)msg='Drag the stick to move · swipe to look';
     const intro=!touch&&!minimal&&(!run.started||r.path<2.3);
     show(h.hint,!!msg&&s.markers&&!minimal&&!intro);

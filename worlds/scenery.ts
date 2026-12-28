@@ -1,3 +1,4 @@
+import {Matrix4} from 'three/webgpu';
 import {Batch,random,v,type Surfaces} from '../engine/rendering/batch.ts';
 import {skyline,crane} from './architecture.ts';
 import {climates} from './climate.ts';
@@ -39,7 +40,7 @@ function vial(b:Batch,x:number,y:number,z:number,w:number,h:number,a:number){
 
 export class Vista{
   region:number;
-  private drivers:{b:Body,spin:number,drift:number}[]=[];
+  private drivers:{b:Body,spin:number,drift:number,spinZ?:Matrix4}[]=[];
   private batch:Batch;
   base:number;
   constructor(surface:Surfaces,region:number,base:number,quality:number){
@@ -53,13 +54,19 @@ export class Vista{
     const b=this.batch=new Batch(surface,false);
     const rand=random(81347+region*624);
     const count=region===4||region===8?(quality?36:22):region===5||region===9?(quality?43:25):quality?64:34;
-    const driver=(x:number,y:number,z:number,spin:number,drift=0)=>{
+    const driver=(x:number,y:number,z:number,spin:number,drift=0,axis?:number)=>{
       const ref=body({x,y,z,motion:MOTION.TURN},this.drivers.length);
-      this.drivers.push({b:ref,spin,drift});b.current=ref;
+      const spinZ=axis===undefined?undefined:new Matrix4();
+      if(spinZ){
+        ref.cos_y=cos(axis!);ref.sin_y=sin(axis!);
+        b.localMotion??=new Map();b.localMotion.set(ref,spinZ)
+      }
+      this.drivers.push({b:ref,spin,drift,spinZ});b.current=ref;
     };
     for(let j=0;j<count;j++){
       const a=j*2.39996;
-      const radius=58+Math.pow(rand(),1.68)*160;
+      const reach=region===1&&j<7?36:region===3?26:region===2?22:region===6?19:17;
+      const radius=64+reach+Math.pow(rand(),1.77)*143;
       const x=radius*cos(a),z=radius*sin(a);
       const y=(rand()-0.52)*172;
       const w=6+rand()*13,h=14+rand()*39;
@@ -113,10 +120,12 @@ export class Vista{
         windmill(b,x,y,z,a,h);
         const len=0.77*w;
         // Rotor pivots around a horizontal axle as part of the storm.
+        driver(x+4*sin(a),y,z+4*cos(a),0.48+0.29*(j%3),0,a);
+        b.shape('ball','basic','#f8f8df',0,0,0,1.22,1.22,1.73);
         for(let i=0;i<3;i++){
           const q=a+TAU/3*i;
-          const hub=v(x+4*sin(a),y,z+4*cos(a));
-          const end=hub.clone().add(v(len*cos(q)*cos(a),len*sin(q),-len*cos(q)*sin(a)));
+          const hub=v(0,0,0);
+          const end=v(len*cos(q),len*sin(q),0);
           b.tube('#f2ece3',hub,end,0.51);
           b.tube('#fe884f',end,hub.clone().lerp(end,0.87),0.56);
         }
@@ -141,8 +150,9 @@ export class Vista{
     // into the adjacent district and are stable on the return journey.
     if(this.region===0)this.root.position.y=this.base+Math.min(212,Math.max(0,y-this.base-66)*0.86);
     else this.root.position.y=this.base+Math.max(87,Math.min(225,156+(y-this.base-156)*0.76));
-    for(const {b,spin,drift} of this.drivers){
-      b.cos_y=cos(t*spin);b.sin_y=sin(t*spin);
+    for(const {b,spin,drift,spinZ} of this.drivers){
+      if(spinZ)spinZ.makeRotationZ(t*spin);
+      else {b.cos_y=cos(t*spin);b.sin_y=sin(t*spin)}
       b.y=b.oy+drift*sin(0.23*t+b.ox);
     }
     this.batch.update()

@@ -1,0 +1,65 @@
+/// Outside the main shaft, a neighbourhood extends from the first bend
+/// to the second. The mail counter is the high point of the side street.
+/// A runner can leave from either end or drop onto a recovery catwalk.
+namespace uprift
+
+pub fn Chart.side_street(c: Chart, mut out:[Body], mut n:u64) {
+    let x=c.width
+    let d=c.depth
+    let theme=c.theme
+    let variant=noise(c.key,625)
+    let low=variant%3==1
+    let bend=(variant%12).to_f64()*0.18
+    let floor=if theme==1 { KIND_BEAM } else if theme==3 { KIND_TURBINE }
+        else if theme==4 || theme==8 { KIND_BOULDER } else if theme==5 { KIND_TRAM }
+        else if theme>=7 { KIND_WING } else { KIND_DECK }
+    let mat=if theme==4 { 6.0 } else if theme==6 || theme==9 { 7.0 }
+        else if theme==1 || theme==3 { 3.0 } else { 0.0 }
+    let deep=theme==0 || theme==2 || theme==4 || theme==8
+    let h=if deep { 5.7 } else if floor==KIND_TRAM { 2.68 } else { 0.98 }
+    let level=if low { 6.36 } else { 7.38 }
+    let rise=if low { 7.69 } else { 8.32 }
+    let path=x+11.57+bend
+    let terrace=x+13.6+bend
+    let angle=TAU*0.25
+    c.place(mut out,mut n,block(floor,x+5.88,level,-2.66,4.57,h,4.87).paint(mat).line(5.0,1.0))
+    c.place(mut out,mut n,block(floor,path,rise,0.02,4.26,h,5.28).paint(mat).line(5.0,2.0))
+    let third=block(floor,terrace,8.67,d*0.197,4.63,h,4.49).paint(mat).line(5.0,3.0)
+    if theme==1 { third.kind=KIND_CRANE; third=third.ride(MOTION_X,1.27,6.46) }
+    else if theme==2 { third=third.ride(MOTION_TILT,0.125,4.12) }
+    else if theme==4 { third=third.ride(MOTION_LIFT,0.63,6.25) }
+    else if theme==5 { third=third.ride(MOTION_Z,1.05,5.56) }
+    else if theme==7 { third=third.ride(MOTION_TURN,1.0,14.24) }
+    else if theme==8 { third=third.ride(MOTION_SWAY,1.16,6.35) }
+    c.place(mut out,mut n,third)
+    let lane=if theme==9 { 1.73 } else if theme==1 || theme==6 { 2.41 } else { 3.94 }
+    let bridge=if lane<3.0 { KIND_BEAM } else { floor }
+    let fourth=block(bridge,path+0.83,9.46,d*0.395,lane,if lane<3.0 { 0.61 } else { h },4.79).paint(mat).line(5.0,4.0)
+    let moving=if theme==3 { MOTION_PISTON } else if theme==6 { MOTION_DRIFT } else if theme==5 { MOTION_BELT }
+        else if theme==9 { MOTION_FOLD } else { MOTION_FIXED }
+    c.place(mut out,mut n,fourth.ride(moving,if theme==5 { 1.34 } else { 0.82 },5.46))
+    let market=block(KIND_COUNTER,terrace,10.28,d*0.598,6.5,2.92,6.31).line(5.0,5.0)
+    c.place(mut out,mut n,market)
+    let sixth=block(floor,path,11.22,d*0.807,4.37,h,4.28).paint(mat).line(5.0,6.0)
+    if theme==3 { sixth=sixth.ride(MOTION_TURN,1.0,7.34) }
+    else if theme==6 || theme==1 { sixth=sixth.ride(MOTION_COLLAPSE,1.26,4.71) }
+    else if theme==8 { sixth=sixth.ride(MOTION_ORBIT,0.93,6.19) }
+    c.place(mut out,mut n,sixth)
+    c.place(mut out,mut n,block(floor,x+10.83,11.74,d+0.19,4.18,h,4.91).paint(mat).line(5.0,7.0))
+    c.place(mut out,mut n,block(floor,x+5.44,12.58,d+2.77,4.41,h,4.56).paint(mat).line(5.0,8.0))
+    // The front of the shop faces across the playable roof. Walls, pipes
+    // and the counter can all be used to improvise a different approach.
+    c.place(mut out,mut n,block(KIND_KIOSK,terrace+4.88,14.09,market.z,6.14,7.57,3.35).turn(-angle).line(5.0,0.0))
+    c.place(mut out,mut n,block(KIND_LADDER,terrace-3.33,10.53,market.z,1.06,6.74,0.14).turn(-angle).line(5.0,0.0))
+    c.place(mut out,mut n,block(KIND_BRIDGE,terrace-3.26,4.35,market.z,4.05,0.52,9.59).line(5.0,0.0))
+    if theme==0 || theme==2 {
+        c.place(mut out,mut n,block(KIND_RAIL,path+1.71,rise+0.95,0.37,0.13,0.95,3.78).line(5.0,0.0))
+        c.place(mut out,mut n,block(KIND_BLOCK,terrace+1.08,9.54,d*0.197,1.74,0.87,0.84).line(5.0,0.0))
+    } else if theme==1 || theme==3 || theme==5 {
+        c.place(mut out,mut n,block(KIND_BAR,path+0.72,12.24,d*0.318,4.06,0.14,0.14).line(5.0,0.0))
+        c.place(mut out,mut n,block(KIND_PIPE,terrace+2.79,14.09,market.z+2.37,0.192,7.06,0.192).line(5.0,0.0))
+    } else {
+        c.place(mut out,mut n,block(KIND_ROPE,terrace-2.75,15.12,market.z-3.6,0.132,7.9,0.132).line(5.0,0.0))
+        c.place(mut out,mut n,block(KIND_WALL,terrace+3.28,12.16,d*0.302,0.48,6.89,8.16).paint(mat).line(5.0,0.0))
+    }
+}

@@ -3,6 +3,7 @@ import {Simulation, STEP, type Obstacle} from '../engine/runtime.ts';
 import {Journal} from '../engine/replay/history.ts';
 import {Trace} from '../engine/replay/trace.ts';
 import {anchor,band,layer,HEIGHT,PER_REGION,regions,jetstream,nameOf} from '../worlds/atlas.ts';
+import {nextInStreet,postmark} from '../worlds/shops.ts';
 import {Stream} from '../worlds/stream.ts';
 import {bracket,layout,rules,validMode,type Options} from './modes/catalog.ts';
 import {award,record,credit,collect,type Place,type Profile,type RecordRow,type Mark} from './progression/profile.ts';
@@ -15,7 +16,7 @@ export const origin:Place={x:0,y:0,z:0,yaw:0};
 const idle:SessionEvents={notify(){},saved(){},finish(){}};
 const EMPTY={path:0,climbed:0,lost:0,falls:0,recoveries:0,near:0};
 function nextYaw(sim:Simulation,b:Body){
-  const next=b.zone?sim.byId.get(b.zone*100+b.tag+1):sim.bodies.find(n=>n.zone===0&&n.tag===b.tag+1&&n.route===0);
+  const next=b.route===5?nextInStreet(sim.bodies,b):b.zone?sim.byId.get(b.zone*100+b.tag+1):sim.bodies.find(n=>n.zone===0&&n.tag===b.tag+1&&n.route===0);
   const dst=next??sim.byId.get((b.zone+1)*100+1);
   return dst?Math.atan2(dst.x-b.x,b.z-dst.z):0
 }
@@ -163,6 +164,10 @@ export class Run{
     const full=o.mode!=='daily'&&o.mode!=='creator'&&o.mode!=='ghost'&&o.mode!=='endless'&&!this.bonus;
     if(o.mode==='free'&&!b.motion&&b.w>1&&b.d>1)this.point=returnPoint(b,sim);
     if(b.kind===KIND.KEY&&this.unlocked!==b.tag){this.unlocked=b.tag;this.notify('Switch closed','The amber bridge is rising.','save')}
+    if(b.kind===KIND.COUNTER&&full&&b.zone>0&&collect(p,'stamps',b.zone)){
+      const stamp=postmark(b.zone);
+      this.notify(stamp.name,stamp.note,'ping');
+    }
     if(b.kind===KIND.ARCHIVE&&b.zone>0){
       if(full&&collect(p,'finds',b.zone))this.notify('Archive '+String(b.zone).padStart(3,'0'),'Letter recovered. Jump into the updraft.','win')
     }

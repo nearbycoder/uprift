@@ -74,7 +74,7 @@ test('one continuous climb from spawn to summit, with wind and streaming',async 
 test('a full-height fall streams every district and lands in the original yard without respawning',async()=>{
   const sim=await Simulation.create(m),stream=new Stream(sim);
   stream.load(HEIGHT);
-  sim.spawn({x:-14,y:HEIGHT,z:-36});
+  sim.spawn({x:23.5,y:HEIGHT,z:-8});
   const visited=new Set<number>();
   for(let i=0;i<8100&&!sim.runner.ground;i++){
     sim.tick({});stream.load(sim.runner.y);
@@ -84,4 +84,39 @@ test('a full-height fall streams every district and lands in the original yard w
   assert.equal(visited.size,10);assert.equal(floor.route,4);
   assert.equal(sim.runner.y,-7.8);assert.ok(sim.runner.lost>HEIGHT);
   assert.equal(sim.runner.falls,1);assert.ok(sim.runner.time>60)
+});
+
+test('a falling runner can now hit a new side street before reaching the courtyard',async()=>{
+  const sim=await Simulation.create(m),stream=new Stream(sim);
+  stream.load(HEIGHT);sim.spawn({x:-14,y:HEIGHT,z:-36});
+  for(let i=0;i<8100&&!sim.runner.ground;i++){
+    sim.tick({});stream.load(sim.runner.y);
+  }
+  assert.equal(sim.byId.get(sim.runner.ground)?.route,5);
+  assert.ok(sim.runner.y>2400);
+  assert.equal(sim.runner.falls,1)
+});
+
+test('all 60 neighbourhoods have a connected return to the main climb',async t=>{
+  const sim=await Simulation.create(m),stream=new Stream(sim);
+  let stops=0,contacts=0;
+  for(let j=1;j<120;j+=2){
+    const zone=j+1;
+    stream.load(anchor(j).y+6.5,true);
+    const start=sim.byId.get(zone*100+5)!;
+    sim.spawn({x:start.x,y:start.y,z:start.z});sim.tick({});
+    let wait=0;
+    const sites=sim.bodies.filter(b=>b.zone===zone&&b.route===5&&b.tag>0);
+    assert.equal(sites.length,8);
+    for(const target of [...sites,sim.byId.get(zone*100+10)!]){
+      for(let i=0;i<405&&sim.runner.ground!==target.id;i++){
+        sim.tick({...pilot(sim,target,wait--),...jetstream(stream.zone(j),sim.runner.time)});
+      }
+      assert.equal(sim.runner.ground,target.id,'detour '+zone+' / '+target.tag);
+      if(target.kind===KIND.COUNTER)stops++;
+      wait=2;contacts++
+    }
+  }
+  assert.equal(stops,60);
+  t.diagnostic(contacts+' extra landings on '+stops+' side streets')
 });

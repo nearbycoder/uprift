@@ -115,7 +115,9 @@ export const KIND = {
   "KEY": 17,
   "WING": 18,
   "ARCHIVE": 19,
-  "BRIDGE": 20
+  "BRIDGE": 20,
+  "COUNTER": 21,
+  "KIOSK": 22
 } as const;
 export const MOTION = {
   "FIXED": 0,

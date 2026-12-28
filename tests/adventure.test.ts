@@ -47,3 +47,35 @@ test('a single Adventure session streams the entire world and records a complete
  assert.equal(ghost.sample(0)?.y,0);assert.equal(ghost.sample(run.elapsed+0.1)?.y,HEIGHT);
  t.diagnostic('Finished in '+run.elapsed.toFixed(2)+' s without resets, '+p.trials.length+' trials and '+p.moves.length+' unique actions');
 })
+
+test('each counter is a persistent one-off discovery and routes back to the climb',async()=>{
+ const {decodeProfile}=await import('../game/progression/profile.ts');
+ const {postmark}=await import('../worlds/shops.ts');
+ const {KIND}=await import('../engine/abi.ts');
+ const sim=await Simulation.create(m),p=blank();
+ const notices:string[]=[];
+ let saved='';
+ const run=new Run(sim,p,defaults,{saved(profile){saved=JSON.stringify(profile)},notify(n){notices.push(n.message)},finish(){}});
+ for(let zone=2;zone<=120;zone+=2){
+   run.stream.load(14+(zone-1)*26+10,true);
+   const counter=sim.bodies.find(b=>b.kind===KIND.COUNTER&&b.zone===zone)!;
+   assert.ok(counter);
+   let last=counter;
+   for(let tag=6;tag<=8;tag++){
+     last=run.stream.next(last)!;
+     assert.equal(last.tag,tag);assert.equal(last.route,5)
+   }
+   assert.equal(run.stream.next(last)?.id,zone*100+10);
+   for(let i=0;i<2;i++){
+     sim.spawn({x:counter.x,y:counter.y+.09,z:counter.z});
+     for(let j=0;j<48;j++)run.step({grip:1});
+     assert.equal(sim.runner.ground,counter.id);
+   }
+   assert.equal(notices.filter(text=>text===postmark(zone).note).length,1);
+ }
+ run.save();
+ const profile=decodeProfile(saved);
+ assert.deepEqual(profile.stamps,Array.from({length:60},(_,i)=>i*2+2));
+ assert.equal(new Set(profile.stamps.map(n=>postmark(n).note)).size,60);
+ for(const name of ['First class','Post round','Philatelist'])assert.ok(profile.achievements.includes(name))
+})

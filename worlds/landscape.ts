@@ -57,7 +57,7 @@ export class Landscape {
     }
     this.stream=stream;
     if(!stream){
-      this.near.receive(course(this.surface,sim.bodies,climates[region].kit));
+      this.near.receive(course(this.surface,sim.bodies,climates[region].kit,undefined,region));
     }else{
       // Never retain references to compacted wasm slots in a template.
       const live=new Set(sim.bodies.map(b=>b.zone-1));
@@ -71,7 +71,7 @@ export class Landscape {
         const tile=this.sectors.get(j)!;
         const kit=climates[j<0?0:stream.zone(j)].kit;
         if(live.has(j)){
-          tile.full??=course(this.surface,tile.items,kit,this.sectors.get(j+1)?.items[0]);
+          tile.full??=course(this.surface,tile.items,kit,this.sectors.get(j+1)?.items[0],j<0?0:stream.zone(j));
           this.near.receive(tile.full)
         }else{
           tile.proxy??=silhouettes(this.surface,tile.items,kit);

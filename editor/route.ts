@@ -23,7 +23,7 @@ export function decode(source:string):Route{
     if(!Array.isArray(row)||row.length!==keys.length)throw Error('Invalid obstacle layout.');
     const item={id:j+1} as Body;
     keys.forEach((k,i)=>{
-      const bounds:Record<string,[number,number]>={w:[0.05,72],h:[0.05,72],d:[0.05,72],kind:[0,KIND.BRIDGE],motion:[0,MOTION.GATE],period:[0.18,129],amp:[-35,35],material:[0,9],slope_x:[-0.6,0.6],slope_z:[-0.6,0.6]};
+      const bounds:Record<string,[number,number]>={w:[0.05,72],h:[0.05,72],d:[0.05,72],kind:[0,KIND.KIOSK],motion:[0,MOTION.GATE],period:[0.18,129],amp:[-35,35],material:[0,9],slope_x:[-0.6,0.6],slope_z:[-0.6,0.6]};
       const [min,max]=bounds[k]??[-300,300];item[k]=validate(row[i],min,max);
       if(['kind','motion','material'].includes(k)&&!Number.isInteger(item[k]))throw Error('Invalid obstacle type.');
     });
@@ -57,7 +57,7 @@ export function example(sim:Simulation,type='yard',seed=404):Route{
     {kind:KIND.GOAL,x:0,y:2.64,z:-13.3,w:5,d:5,h:2,tag:3}]};
   const tiles=sim.chart(seed%108,seed%10,seed);
   const p=anchor(seed%108),items:Obstacle[]=[{kind:KIND.SAVE,x:0,y:0,z:0,w:6.5,d:6.5,h:1,tag:1}];
-  for(const b of tiles)items.push({...b,x:b.x-p.x,y:b.y-p.y,z:b.z-p.z,kind:b.kind===KIND.SAVE?KIND.GOAL:b.kind,tag:b.tag>0?b.tag+1:b.tag});
+  for(const b of tiles)items.push({...b,x:b.x-p.x,y:b.y-p.y,z:b.z-p.z,kind:b.kind===KIND.SAVE?KIND.GOAL:b.kind,tag:b.route===0&&b.tag>0?b.tag+1:b.tag});
   return decode(encode({title:'Crosswind '+seed,items,start:{x:0,y:0,z:0,yaw:Math.atan2(items[1].x,-items[1].z)}}))
 }
 export type Edge={from:number,to:number,span:number,rise:number,difficulty:string};

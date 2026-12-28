@@ -1,5 +1,5 @@
 {
-  "source": "060eeb8786e90b0869aa241233668cf2f83427b076ed15c6fb9bdba6b5a22a6f",
+  "source": "2783d285ebc4415ad80810249489f289ae7b1dc23831f5f1ca946e19d06bfdd3",
   "files": {
     "runner.glb": {
       "bytes": 3419644,
@@ -12,14 +12,14 @@
       "triangles": 59624
     },
     "yard.glb": {
-      "bytes": 380292,
-      "hash": "95cacdc168d6f4e4335919a23461ca15dd2bf64e527078bc80370799e279aba7",
-      "triangles": 10602
+      "bytes": 500588,
+      "hash": "d1dd23085a6ab6a46f948aac8322a6bfc79f30cdd69d89a2047fe8f9ac5ce977",
+      "triangles": 13314
     },
     "yard-low.glb": {
-      "bytes": 268284,
-      "hash": "7bd2fa5e7c78f507496cb0d307b0a6facea29794261f482416b1fe12640c1576",
-      "triangles": 6046
+      "bytes": 373660,
+      "hash": "45746bf9f90b491f559b984db8b01f26c335e1124727a94902539397d67224f9",
+      "triangles": 7948
     }
   },
   "modules": {
@@ -686,6 +686,28 @@
         2,
         0,
         2
+      ]
+    },
+    "kiosk": {
+      "bundle": "yard",
+      "parts": [
+        "kiosk__brick",
+        "kiosk__trim",
+        "kiosk__canvas",
+        "kiosk__metal",
+        "kiosk__windows",
+        "kiosk__post",
+        "kiosk__bulbs"
+      ],
+      "min": [
+        -3.1335,
+        -7.569,
+        -1.722
+      ],
+      "max": [
+        3.1335,
+        0,
+        2.175
       ]
     }
   }

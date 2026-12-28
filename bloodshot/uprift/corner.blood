@@ -1,0 +1,83 @@
+/// Street-level salvage. The front window of every sky post counter faces
+/// local +Z, leaving its address panel free for the district sign painter.
+namespace bloodshot.uprift
+
+priv fn street_corner(mut s: Studio, mut g: bloodshot.Geometry3D) {
+    let brick=bloodshot.Mesh3D {}
+    let trim=bloodshot.Mesh3D {}
+    let awning=bloodshot.Mesh3D {}
+    let metal=bloodshot.Mesh3D {}
+    let glass=bloodshot.Mesh3D {}
+    let crates=bloodshot.Mesh3D {}
+    let bulbs=bloodshot.Mesh3D {}
+    box3(mut brick,0.0,-3.74,-0.11,6.06,7.35,3.07,0.073)
+    box3(mut trim,0.0,-0.077,0.0,6.16,0.154,3.36,0.031)
+    box3(mut metal,0.0,-7.46,0.0,5.88,0.218,3.23,0.033)
+    box3(mut metal,0.0,-3.76,0.0,6.12,0.203,3.33,0.036)
+    box3(mut awning,0.0,-0.631,1.526,5.97,0.82,0.253,0.042)
+    for side in [-1.0f32,1.0f32] {
+        for z in [-1.527f32,1.525f32] {
+            box3(mut trim,side*2.91,-3.811,z,0.23,7.23,0.258,0.0)
+            box3(mut metal,side*2.92,-6.78,z,0.267,1.188,0.278,0.0)
+        }
+        box3(mut awning,side*3.043,-0.447,0.0,0.076,0.46,3.01,0.0)
+        box3(mut glass,side*3.035,-2.1,0.0,0.051,1.46,2.55,0.0)
+        for i in 0..5u64 {
+            box3(mut metal,side*3.07,-2.12,i.to_f32()*0.635-1.27,0.056,1.596,0.056,0.0)
+        }
+        for h in [-1.316f32,-1.839f32,-2.87f32] {
+            box3(mut trim,side*3.065,h,0.0,0.064,0.074,2.66,0.0)
+        }
+        box3(mut awning,side*3.04,-5.34,0.0,0.077,2.32,2.33,0.0)
+        for j in 0..9u64 {
+            box3(mut metal,side*3.095,-4.53-j.to_f32()*0.185,0.0,0.077,0.082,1.85,0.0)
+        }
+    }
+    // Recessed shelves, small parcels, transom lights and a striped valance.
+    box3(mut glass,0.795,-2.22,1.437,3.74,1.85,0.085,0.0)
+    box3(mut glass,-1.985,-2.47,1.449,1.457,2.482,0.079,0.033)
+    for x in [-2.742f32,-1.164f32,-1.019f32,0.72f32,2.702f32] {
+        box3(mut trim,x,-2.428,1.561,0.106,2.461,0.123,0.0)
+    }
+    for level in 0..2u64 {
+        let y=-2.93+0.57*level.to_f32()
+        box3(mut trim,0.81,y,1.585,3.79,0.066,0.23,0.0)
+        for j in 0..8u64 {
+            let x=-0.733+0.431*j.to_f32()
+            let h=0.204+((j*3+level)%5).to_f32()*0.043
+            if (j+level)%3==0 {
+                box3(mut awning,x,y+h*0.5,1.57,0.342,h,0.153,0.0)
+            } else { box3(mut crates,x,y+h*0.5,1.57,0.374,h,0.158,0.0) }
+            box3(mut bulbs,x-0.083,y+h*0.61,1.651,0.08,0.063,0.014,0.0)
+        }
+    }
+    box3(mut trim,-1.985,-3.28,1.553,1.48,0.761,0.11,0.0)
+    box3(mut awning,-1.985,-3.24,1.617,1.19,0.499,0.045,0.0)
+    box3(mut metal,-1.44,-2.681,1.626,0.061,0.306,0.101,0.02)
+    box3(mut trim,0.826,-3.27,1.526,3.98,0.72,0.248,0.0)
+    box3(mut metal,0.826,-2.956,1.626,4.07,0.078,0.443,0.0)
+    for j in 0..18u64 {
+        let x=j.to_f32()*0.329-2.796
+        let stripe=bloodshot.Mesh3D {}
+        box3(mut stripe,x,-1.119,1.82,0.33,0.11,0.71,0.0)
+        box3(mut stripe,x,-1.233,2.141,0.33,0.186,0.066,0.0)
+        if j%2==1 { trim.push_mesh(stripe,at(0.0,0.0,0.0)) }
+        else { awning.push_mesh(stripe,at(0.0,0.0,0.0)) }
+        if j%3==1 { chip(mut bulbs,x,-1.3,1.859,0.071,0.078,0.073) }
+    }
+    for j in 0..5u64 {
+        let x=-2.33+j.to_f32()*1.161
+        box3(mut glass,x,-5.51,1.468,0.88,1.97,0.114,0.0)
+        box3(mut metal,x,-5.33,1.559,0.91,0.093,0.11,0.0)
+        box3(mut trim,x,-6.54,1.536,1.023,0.109,0.218,0.0)
+        box3(mut glass,x,-2.25,-1.66,0.821,2.11,0.051,0.0)
+        box3(mut trim,x,-2.42,-1.694,0.868,0.071,0.056,0.0)
+    }
+    module_part(mut s,mut g,"kiosk__brick",move brick,rgb(149,135,122))
+    module_part(mut s,mut g,"kiosk__trim",move trim,chalk())
+    module_part(mut s,mut g,"kiosk__canvas",move awning,shell())
+    module_part(mut s,mut g,"kiosk__metal",move metal,steel())
+    module_part(mut s,mut g,"kiosk__windows",move glass,rgb(39,71,88))
+    module_part(mut s,mut g,"kiosk__post",move crates,rgb(203,156,99))
+    module_part(mut s,mut g,"kiosk__bulbs",move bulbs,rgb(255,240,181))
+}
