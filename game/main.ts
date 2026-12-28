@@ -660,7 +660,7 @@ class Game{
         this.playback.draw(step,input);
         this.mixer.frame(this.scratch.runner,view.region,0)
       }else if(this.screen==='editor'){
-        this.editor.lens.move(input,step);view.frame(this.editor.sim,1,step)
+        this.editor.frame(input,step)
       }else if(this.screen==='photo'&&this.lens){
         this.lens.move(input,step);
         if(view.finish){view.finish.aperture.value=this.lens.aperture;view.finish.focus.value=this.lens.focus}

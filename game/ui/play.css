@@ -61,3 +61,11 @@ body:has([data-screen=closet]) #game:active{cursor:grabbing}
 .share-run p{font-size:.86rem;line-height:1.55;margin-block:.8rem}
 .share-run .btn,.dialog a.btn{color:inherit;text-decoration:none}
 .share-run textarea{width:100%;background:#081523;color:#e2e9ec;max-height:8rem;overflow-wrap:anywhere;resize:vertical}
+.kitpane{padding:10px 0}
+.kitpane .fieldgrid{grid-template-columns:1.3fr 1fr}
+.kit-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.kit-list button{display:grid;justify-items:center;align-content:end;padding:5px 1px 7px;border-radius:5px;font:700 11px var(--body);background:#1d2e43;color:var(--cloud)}
+.kit-list button:is(:hover,:focus-visible){background:#304860;color:var(--lime)}
+.kit-list img{width:64px;height:52px;object-fit:contain}
+.studio .test-status:empty{display:none}
+.studio [data-act="ed/verify"]{color:var(--lime)}

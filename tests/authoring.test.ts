@@ -59,3 +59,35 @@ test('returning to the starting roof ends a trial still in progress',async()=>{
   r.sector=45;s.contract(45,0);r.returnToMark();
   assert.equal(r.sector,0);assert.equal(s.trial.zone,0)
 })
+
+import {Playtest} from '../editor/playtest.ts'
+import {challenge,featured} from '../game/modes/featured.ts'
+import {pieces,place} from '../editor/kit.ts'
+import {body} from '../engine/runtime.ts'
+test('the editor pilot completes the yard, unmarked routes and studio picks but flags a missing link',async()=>{
+ const sim=await Simulation.create(m),plain=example(sim,'blank');
+ for(const b of plain.items)b.tag=0;
+ for(const route of [plain,example(sim,'yard'),...featured.map(f=>challenge(f.id)!)]){
+   const trial=new Playtest(sim,route);
+   for(let i=0;i<4500&&!trial.done;i++)trial.step();
+   assert.ok(trial.passed,route.title+' '+trial.status);
+   assert.ok(trial.path.length>15)
+ }
+ plain.items[2].x=80;
+ const broken=new Playtest(sim,plain);
+ for(let i=0;i<2600&&!broken.done;i++)broken.step();
+ assert.ok(broken.done&&!broken.passed);
+ assert.equal(broken.aim,3)
+})
+test('every placeable module has a thumbnail and passes editor file validation in four directions',async()=>{
+ const sim=await Simulation.create(m),base=example(sim,'blank');
+ for(const [index,piece] of pieces.entries()){
+   assert.ok(readFileSync('public/parts/'+piece.asset+'.webp').length>150);
+   for(let axis=0;axis<4;axis++){
+     const item=place(body(base.items[0],0),index,axis,1.5);
+     assert.ok(decode(encode({...base,items:[...base.items,item]})).items[3]);
+     const dx=axis===1?item.x:axis===3?-item.x:axis===2?item.z:-item.z;
+     assert.ok(dx>=4.55)
+   }
+ }
+})
