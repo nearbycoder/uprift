@@ -6,7 +6,10 @@ import {Batch,Surfaces,v} from './batch.ts';
 import {Chase,type CameraSettings} from './camera.ts';
 import {Athlete,type Outfit} from '../animation/rig.ts';
 import {Atmosphere,clear,type LightProfile} from '../../shaders/atmosphere.ts';
-import {course,skyline,yard,type Finish} from '../../worlds/architecture.ts';
+import {course} from '../../worlds/architecture.ts';
+import {climates} from '../../worlds/climate.ts';
+import {Vista} from '../../worlds/scenery.ts';
+import {Weather} from './weather.ts';
 import type {Simulation} from '../runtime.ts';
 import {Runner} from '../abi.ts';
 
@@ -19,7 +22,9 @@ export class View {
   readonly canvas:HTMLCanvasElement;
   private size=new ResizeObserver(()=>this.resize());
   private yard?:Batch;
-  private city?:Batch;
+  private city?:Vista;
+  weather!:Weather;
+  storm=0;
   private clouds?:Atmosphere;
   private materials!:Surfaces;
   avatar!:Athlete;
@@ -56,6 +61,7 @@ export class View {
     this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.09;
     this.pool=new Pool(this.scene,this.quality);
     if(this.quality>0&&maps)this.finish=new FinishPass(this.renderer,this.scene,this.chase.camera,maps.channels,this.quality);
+    this.weather=new Weather(this.scene,this.quality);
     this.clouds=new Atmosphere(this.scene,atlas,this.quality);
     this.avatar=new Athlete(this.library,outfit);
     this.scene.add(this.avatar.root);
@@ -68,19 +74,25 @@ export class View {
     this.renderer.setPixelRatio(Math.min(devicePixelRatio,[0.77,1.23,1.8][this.quality]));
     this.renderer.setSize(w,h,false);
   }
-  build(sim:Simulation,style:Finish=yard,base=0){
+  build(sim:Simulation,region=0){
+    const profile=climates[this.region=region];
+    this.light=profile.sky;
     this.yard?.dispose();
     this.pool?.bind(sim.bodies);
-    this.yard=course(this.materials,sim.bodies,style);
-    this.city?.dispose();
-    this.city=skyline(this.materials,471,base);
-    this.scene.add(this.yard.root,this.city.root);
+    this.yard=course(this.materials,sim.bodies,profile.kit);
+    this.scene.add(this.yard.root);
+    if(!this.city||this.city.region!==region||Math.abs(this.city.base-sim.runner.y)>355){
+      this.city?.dispose();
+      this.city=new Vista(this.materials,region,sim.runner.y,this.quality);
+      this.scene.add(this.city.root)
+    }
   }
   private draw(sim:Simulation,r:Runner,dt:number,won:boolean){
-    this.yard?.update();
+    this.yard?.update();this.city?.update(r.time,r.y);
     this.avatar.root.visible=this.chase.frame(r,sim.bodies,dt);
     this.avatar.animate(sim,r,dt,won);
-    this.clouds?.update(this.light,this.chase.camera.position,r.time,1-Math.exp(-dt*1.7));
+    const flash=this.weather.update(r,sim.bodies,this.chase.camera,this.region,this.storm);
+    this.clouds?.update(this.storm?climates[6].sky:this.light,this.chase.camera.position,r.time,1-Math.exp(-dt*1.7),flash);
     const camera=this.chase.camera;
     camera.updateMatrixWorld();
     this.pool?.update(sim.bodies,this.region,camera.position,r.time);
@@ -94,6 +106,6 @@ export class View {
   }
   dispose(){
     this.size.disconnect();this.avatar.dispose();this.city?.dispose();this.yard?.dispose();
-    this.finish?.dispose();this.pool?.dispose();this.materials.dispose();this.renderer.dispose();
+    this.weather?.dispose();this.finish?.dispose();this.pool?.dispose();this.materials.dispose();this.renderer.dispose();
   }
 }

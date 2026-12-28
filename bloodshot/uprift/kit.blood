@@ -158,4 +158,8 @@ priv fn kit(mut s: Studio, mut g: bloodshot.Geometry3D) {
     utility(mut s,mut g)
     truss(mut s,mut g)
     vista(mut s,mut g)
+    tram(mut s,mut g)
+    machine(mut s,mut g)
+    botany(mut s,mut g)
+    deep_space(mut s,mut g)
 }

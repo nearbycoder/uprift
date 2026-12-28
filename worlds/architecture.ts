@@ -68,7 +68,43 @@ function building(batch:Batch,b:Body,p:Finish,rand:()=>number){
 
 function structure(batch:Batch,b:Body,p:Finish,rand:()=>number){
   const {w,h,d,kind:k}=b;
-  if(k===KIND.BLOCK){
+  if(k===KIND.TRAM){
+    batch.model('tram',0,0,0,w/3.23,h/2.78,d/7.72,0,{cabin:b.id%4?'#eb7635':'#3495a2',paint:p.concrete});
+    for(const side of [-1,1])batch.box('#253948',w*side*0.396,0.009,0,0.115,0.014,d*0.93);
+  } else if(k===KIND.BOULDER){
+    const pink=p.wall==='#ab4ca5';
+    batch.model('island',0,0,0,w/4,h/3.79,d/4,0,pink?{leaf:'#f89ac2',stone:'#826693'}:{});
+    batch.box(pink?'#f9ddc1':'#cdca94',0,-0.062,0,w*0.84,0.142,d*0.83,0,'deck');
+    for(const side of [-1,1])for(const sign of [-1,1]){
+      if((b.id+side*(sign+2))%4===0)batch.model('petal',side*w*0.45,-0.11,sign*d*0.4,0.62,0.54+rand()*0.48,0.69,0,pink?{blade:'#bd73a2',bloom:'#f6e5cf'}:{});
+    }
+  } else if(k===KIND.WING){
+    batch.model('wing',0,0,0,w/4,h/1.16,d/4,0,{shell:p.concrete,inside:p.shade});
+    for(const s of [-1,1]){
+      batch.box(p.primary,s*0.431*w,0.009,0,0.116,0.016,d*0.89,0,'flat');
+      batch.box(p.fascia,0,0.009,s*d*0.434,w*0.85,0.015,0.041);
+    }
+  } else if(k===KIND.TURBINE){
+    batch.model('wheel',0,-0.066,0,w/3.99,h/1.24,d/3.99,0,{paint:p.rail});
+    batch.box(p.fascia,0,-0.073,0,w,0.145,d);
+    for(const s of [-1,1]){
+      batch.shape('plane','warning','#fff',0,0.012,s*d*0.444,w*0.87,0.176,1,0,-PI/2);
+      batch.box(p.rail,s*w*0.455,0.012,0,0.146,0.021,d*0.93);
+    }
+  } else if(k===KIND.FAN){
+    for(let j=0;j<4;j++)batch.shape('ring','flat','#c8faff',0,0.23+j*1.049,0,1.16-j*0.121,1.16-j*0.121,0.32,0,-PI/2);
+    for(const side of [-1,1])
+      batch.shape('plane','mark','#affbff',0,1.19,d*0.37*side,1.43,1.66,1,side===1?0:PI);
+  } else if(k===KIND.ARCHIVE||k===KIND.KEY){
+    building(batch,b,p,rand);
+    const c=k===KIND.ARCHIVE?'#fa50bf':'#ffbf29';
+    for(let j=0;j<2;j++)batch.shape('ring','flat',c,0,0.06,0,0.96-j*0.22,0.96-j*0.22,0.62,0,-PI/2);
+    batch.box(c,0,0.083,0,0.62,0.038,0.62,0.785,'flat');
+  } else if(k===KIND.BRIDGE&&b.motion===MOTION.GATE){
+    batch.model('truss',0,0,0,d,h,w/4,PI/2,{paint:'#ffd164'});
+    batch.box('#ffb921',0,0.011,0,w*0.7,0.028,0.147,0,'flat');
+  } else if(k===KIND.BLOCK){
+
     if(b.material===4)batch.model('cooler',0,-h,0,w/1.8,h/1.1,d/1.4);
     else {
       batch.model('crate',0,-h,0,w,h,d,0,{paint:p.primary});
@@ -139,15 +175,25 @@ export function course(surface:Surfaces,bodies:Body[],p:Finish){
   for(const b of bodies){
     batch.current=b;
     structure(batch,b,p,rand);
+    if(b.motion===MOTION.COLLAPSE || b.motion===MOTION.BELT){
+      for(const i of [-1,0,1]){
+        const warning=b.motion===MOTION.COLLAPSE;
+        batch.shape('plane',warning?'warning':'mark',warning?'#fd4931':'#f4d456',0,0.024,i*b.d*0.27,b.w*0.68,warning?0.28:b.d*0.21,1,0,-PI/2);
+      }
+    }
+    if(b.motion===MOTION.PISTON||b.motion===MOTION.LIFT&&b.zone>0){
+      batch.model('piston',0,-b.h+0.16,0,b.w*0.29,0.96,b.d*0.29)
+    }
     if(b.tag>0 && b.kind!==KIND.GOAL && b.route===0){
-      const next=bodies.find(n=>n.zone===b.zone&&n.tag===b.tag+1&&n.route===0);
+      const next=bodies.find(n=>n.zone===b.zone&&n.tag===b.tag+1&&n.route===0)
+        ??bodies.find(n=>n.zone===b.zone+1&&n.tag===1&&n.route===0);
       if(next){
-        const a=Math.atan2(b.x-next.x,b.z-next.z)-b.yaw;
+        const a=Math.atan2(b.ox-next.ox,b.oz-next.oz)-b.angle;
         const scale=min(1.43,b.w*0.61,b.d*0.61);
         const dist=min(b.w*0.5/(abs(sin(a))+1e-5),b.d*0.5/(abs(cos(a))+1e-5))-scale*0.64;
         const x=-sin(a)*max(0,dist),z=-cos(a)*max(0,dist);
-        batch.box(p.shade,x,0.023,z,scale*1.04,0.035,scale*1.04,a);
-        batch.arrow(x,0.046,z,scale*0.809,a,marks);
+        batch.box(p.shade,x,0.043,z,scale*1.04,0.039,scale*1.04,a);
+        batch.arrow(x,0.071,z,scale*0.809,a,marks);
       }
     }
   }
@@ -169,10 +215,10 @@ export function course(surface:Surfaces,bodies:Body[],p:Finish){
   batch.seal();return batch;
 }
 
-export function skyline(surface:Surfaces,seed=614,base=0){
+export function skyline(surface:Surfaces,seed=614,base=0,quality=1){
   const b=new Batch(surface,false),r=random(seed);
   const tones=['#e2ceb4','#b9c8c7','#e0c2ac','#729baa','#bba99e','#98acb2','#d5d3bb','#99b2af'];
-  for(let j=0;j<340;j++){
+  for(let j=0;j<(quality?340:145);j++){
     const a=r()*2*PI, gap=j<32?1:0;
     const dist=gap?45+r()*23:66+r()*214;
     const x=sin(a)*dist,z=cos(a)*dist-11;
@@ -195,7 +241,7 @@ export function skyline(surface:Surfaces,seed=614,base=0){
     }
   }
   // The Lift has left entire blocks and their utility connections overhead.
-  for(let j=0;j<43;j++){
+  for(let j=0;j<(quality?43:23);j++){
     const a=r()*PI*2, dist=42+r()*100;
     const x=dist*cos(a),y=base+23+79*r(),z=dist*sin(a);
     const w=5+r()*16,d=6+12*r();

@@ -1,0 +1,124 @@
+/// The lifted utility network. Tram and machinery pivot at their roof so
+/// their exported landing surface can be bound directly to a Body.
+namespace bloodshot.uprift
+
+priv fn tram(mut s: Studio, mut g: bloodshot.Geometry3D) {
+    let body = bloodshot.Mesh3D {}
+    let stripe = bloodshot.Mesh3D {}
+    let rails = bloodshot.Mesh3D {}
+    let glass = bloodshot.Mesh3D {}
+    box3(mut body,0.0,-1.09,0.0,3.22,2.13,7.68,0.18)
+    box3(mut stripe,0.0,-0.08,0.0,3.23,0.16,7.72,0.065)
+    box3(mut stripe,0.0,-1.48,0.0,3.26,0.19,7.74,0.048)
+    box3(mut rails,0.0,-2.23,0.0,2.87,0.37,7.29,0.069)
+    for side in [-1.0f32,1.0f32] {
+        box3(mut rails,side*1.5,-0.14,0.0,0.037,0.22,7.02,0.0)
+        box3(mut glass,0.0,-0.875,side*3.86,2.72,0.91,0.037,0.0)
+        box3(mut rails,0.0,-0.875,side*3.883,0.087,0.94,0.029,0.0)
+        box3(mut stripe,0.0,-0.28,side*3.85,1.44,0.23,0.041,0.0)
+        box3(mut rails,0.0,-2.36,side*3.83,0.66,0.31,0.52,0.0)
+        for n in 0..6u64 {
+            let z = n.to_f32()*1.16-2.9
+            box3(mut glass,side*1.622,-0.878,z,0.047,0.944,0.99,0.0)
+            if n == 1 || n == 4 {
+                box3(mut stripe,side*1.628,-1.55,z,0.052,0.886,1.03,0.0)
+                box3(mut rails,side*1.663,-1.2,z,0.028,1.74,0.054,0.0)
+            }
+        }
+        for x in [-1.0f32,1.0f32] {
+            tube(mut rails,v(x*1.37,-2.46,side*2.36),v(x*1.57,-2.46,side*2.36),0.348,0.348)
+            tube(mut stripe,v(x*1.09,-1.812,side*3.85),v(x*1.09,-1.812,side*3.911),0.14,0.14)
+        }
+    }
+    module_part(mut s,mut g,"tram__cabin",move body,rgb(255,162,49))
+    module_part(mut s,mut g,"tram__paint",move stripe,chalk())
+    module_part(mut s,mut g,"tram__wheels",move rails,steel())
+    module_part(mut s,mut g,"tram__glass",move glass,rgb(33,80,106))
+}
+
+priv fn machine(mut s: Studio, mut g: bloodshot.Geometry3D) {
+    let wheel = turned([p(0.42,-0.56),p(1.63,-0.56),p(1.76,-0.44),p(1.76,-0.1),p(1.67,0.0),p(0.42,0.0),p(0.42,-0.56)],1.0)
+    let spokes = bloodshot.Mesh3D {}
+    let cap = bloodshot.Mesh3D {}
+    tube(mut cap,v(0.0,-1.1,0.0),v(0.0,-0.035,0.0),0.48,0.48)
+    for j in 0..18u64 {
+        let t = j.to_f32()*0.34906585
+        let x = t.cos()
+        let z = t.sin()
+        let a = v(x*1.57,-0.289,z*1.57)
+        tube(mut wheel,a,v(x*1.96,-0.289,z*1.96),0.255,0.22)
+        if j%3 == 0 {
+            tube(mut spokes,v(0.31*x,-0.155,0.31*z),v(1.34*x,-0.155,1.34*z),0.169,0.206)
+            tube(mut cap,v(x*1.27,-0.061,z*1.27),v(x*1.27,0.015,z*1.27),0.083,0.082)
+        }
+    }
+    module_part(mut s,mut g,"wheel__paint",move wheel,rgb(212,111,54))
+    module_part(mut s,mut g,"wheel__spokes",move spokes,rgb(235,181,90))
+    module_part(mut s,mut g,"wheel__axle",move cap,steel())
+    let piston = turned([p(0.0,-3.81),p(0.75,-3.81),p(0.75,-1.92),p(0.86,-1.84),p(0.86,-1.51),p(0.63,-1.43),p(0.63,-0.44),p(1.08,-0.44),p(1.08,-0.06),p(0.0,-0.06)],1.0)
+    let rings = bloodshot.Mesh3D {}
+    for y in [-0.19f32,-0.35f32,-1.79f32,-2.52f32,-3.68f32] {
+        let r = if y > -0.48 { 1.09 } else { 0.87 }
+        tube(mut rings,v(0.0,y,0.0),v(0.0,y-0.071,0.0),r,r)
+    }
+    module_part(mut s,mut g,"piston__shaft",move piston,zinc())
+    module_part(mut s,mut g,"piston__bands",move rings,pilot())
+}
+
+priv fn botany(mut s: Studio, mut g: bloodshot.Geometry3D) {
+    let rock = bloodshot.Mesh3D {}
+    let moss = bloodshot.Mesh3D {}
+    box3(mut moss,0.0,-0.146,0.0,3.99,0.29,3.99,0.108)
+    box3(mut rock,0.0,-0.69,0.0,3.93,1.0,3.93,0.21)
+    for n in 0..11u64 {
+        let a = n.to_f32()*2.4
+        let x = a.cos()
+        let z = a.sin()
+        let h = (n%4).to_f32()*0.217+0.79
+        oval(mut rock,x*1.11,-1.51,z*1.11,0.96,h*0.97,0.96)
+        oval(mut moss,x*1.63,-0.295,z*1.64,0.57,0.255,0.58)
+        tube(mut moss,v(1.86*x,-0.26,1.86*z),v(x*1.89,-h*2.28,z*1.93),0.126,0.014)
+    }
+    oval(mut rock,0.0,-2.04,0.0,1.82,1.97,1.81)
+    module_part(mut s,mut g,"island__stone",move rock,rgb(99,97,106))
+    module_part(mut s,mut g,"island__leaf",move moss,rgb(124,181,96))
+    let leaves = bloodshot.Mesh3D {}
+    let bloom = bloodshot.Mesh3D {}
+    for n in 0..9u64 {
+        let t = n.to_f32()*2.4
+        let x = t.cos()
+        let z = t.sin()
+        let h = 0.48+n.to_f32()*0.075
+        tube(mut leaves,v(0.0,0.0,0.0),v(x*0.51,h*0.55,z*0.51),0.034,0.127)
+        tube(mut leaves,v(x*0.51,h*0.55,z*0.51),v(x*0.84,h*0.67,z*0.84),0.127,0.014)
+        oval(mut bloom,x*0.23,h*0.82,z*0.23,0.17,0.33,0.16)
+    }
+    module_part(mut s,mut g,"petal__blade",move leaves,rgb(33,136,105))
+    module_part(mut s,mut g,"petal__bloom",move bloom,rgb(255,97,63))
+}
+
+priv fn deep_space(mut s: Studio, mut g: bloodshot.Geometry3D) {
+    let dish = turned([p(0.0,0.0),p(0.43,0.0),p(0.64,0.085),p(0.95,0.213),p(1.407,0.452),p(1.42,0.5),p(1.33,0.49),p(0.89,0.24),p(0.41,0.12),p(0.0,0.12)],1.0)
+    let stand = bloodshot.Mesh3D {}
+    let signal = bloodshot.Mesh3D {}
+    for i in 0..4u64 {
+        let a = i.to_f32()*1.57079
+        tube(mut stand,v(a.cos()*1.36,0.49,a.sin()*1.36),v(0.0,1.11,0.0),0.035,0.027)
+        tube(mut stand,v(a.cos()*0.19,-0.11,a.sin()*0.19),v(a.cos()*0.51,-1.26,a.sin()*0.51),0.064,0.064)
+    }
+    tube(mut stand,v(0.0,-0.19,0.0),v(0.0,0.04,0.0),0.41,0.41)
+    tube(mut signal,v(0.0,0.93,0.0),v(0.0,1.32,0.0),0.106,0.12)
+    module_part(mut s,mut g,"dish__enamel",move dish,rgb(233,225,213))
+    module_part(mut s,mut g,"dish__spider",move stand,steel())
+    module_part(mut s,mut g,"dish__light",move signal,shell())
+    let wing = bloodshot.Mesh3D {}
+    let core = bloodshot.Mesh3D {}
+    box3(mut wing,0.0,-0.19,0.0,4.0,0.38,4.0,0.147)
+    box3(mut core,0.0,-0.51,0.0,3.63,0.27,3.68,0.044)
+    tube(mut core,v(0.0,-1.16,0.0),v(0.0,-0.61,0.0),1.09,1.52)
+    for side in [-1.0f32,1.0f32] {
+        box3(mut wing,side*1.73,-0.58,0.0,0.298,0.53,3.78,0.079)
+    }
+    module_part(mut s,mut g,"wing__shell",move wing,chalk())
+    module_part(mut s,mut g,"wing__inside",move core,steel())
+}
