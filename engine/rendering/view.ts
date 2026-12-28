@@ -9,6 +9,7 @@ import {Atmosphere,clear,type LightProfile} from '../../shaders/atmosphere.ts';
 import {course} from '../../worlds/architecture.ts';
 import {climates} from '../../worlds/climate.ts';
 import {Vista} from '../../worlds/scenery.ts';
+import type {FrameRig} from './lens.ts';
 import {Weather} from './weather.ts';
 import type {Simulation} from '../runtime.ts';
 import {Runner} from '../abi.ts';
@@ -33,10 +34,17 @@ export class View {
   finish?:FinishPass;
   pool?:Pool;
   region=0;
+  compose?:FrameRig;
+  ghost?:Athlete;
+  echo?:Runner;
+  private settings:CameraSettings;
+  dusk=false;
+  private from=v(0,0,0);
+  private grab?: (file:Blob)=>void;
   backend='';
   light:LightProfile=clear;
   constructor(canvas:HTMLCanvasElement,settings:CameraSettings,quality:Quality,forceGL=false) {
-    this.canvas=canvas;
+    this.canvas=canvas;this.settings=settings;
     this.quality=quality;
     this.chase=new Chase(settings);
     this.renderer=new T.WebGPURenderer({canvas,antialias:quality>0,alpha:false,forceWebGL:forceGL||!('gpu' in navigator),powerPreference:'high-performance'});
@@ -89,15 +97,39 @@ export class View {
   }
   private draw(sim:Simulation,r:Runner,dt:number,won:boolean){
     this.yard?.update();this.city?.update(r.time,r.y);
-    this.avatar.root.visible=this.chase.frame(r,sim.bodies,dt);
+    if(this.compose){
+      this.avatar.root.visible=true;
+      this.compose(this.chase.camera,r)
+    }else this.avatar.root.visible=this.chase.frame(r,sim.bodies,dt);
+    if(this.ghost){
+      this.ghost.root.visible=!!this.echo;
+      if(this.echo)this.ghost.animate(sim,this.echo,dt)
+    }
     this.avatar.animate(sim,r,dt,won);
     const flash=this.weather.update(r,sim.bodies,this.chase.camera,this.region,this.storm);
-    this.clouds?.update(this.storm?climates[6].sky:this.light,this.chase.camera.position,r.time,1-Math.exp(-dt*1.7),flash);
+    this.clouds?.update(this.storm<0?clear:this.storm>0?climates[6].sky:this.dusk?climates[5].sky:this.light,this.chase.camera.position,r.time,1-Math.exp(-dt*1.7),flash);
     const camera=this.chase.camera;
     camera.updateMatrixWorld();
     this.pool?.update(sim.bodies,this.region,camera.position,r.time);
-    if(this.finish && this.clouds)this.finish.render(camera,r.time,this.clouds.fog.color,this.clouds.sun.position.clone().sub(this.clouds.sun.target.position),this.clouds.fog.density);
+    if(this.finish && this.clouds){
+      this.finish.blur.value=this.settings.motionBlur&&!this.compose?T.MathUtils.clamp((r.speed+Math.abs(r.vy)*0.28-7.4)*0.009,0,0.068):0;
+      this.finish.render(camera,r.time,this.clouds.fog.color,this.from.copy(this.clouds.sun.position).sub(this.clouds.sun.target.position),this.clouds.fog.density)
+    }
     else this.renderer.render(this.scene,camera);
+    if(this.grab){
+      const done=this.grab;this.grab=undefined;
+      const snapshot=document.createElement('canvas');
+      snapshot.width=this.canvas.width;snapshot.height=this.canvas.height;
+      const ctx=snapshot.getContext('2d')!;
+      ctx.filter=this.canvas.style.filter||'none';
+      ctx.drawImage(this.canvas,0,0);
+      snapshot.toBlob(image=>{if(image)done(image)},'image/png')
+    }
+  }
+  shoot(done:(file:Blob)=>void){this.grab=done}
+  rival(dress?:Outfit){
+    this.ghost?.dispose();this.ghost=undefined;this.echo=undefined;
+    if(dress){this.ghost=new Athlete(this.library,dress,true);this.scene.add(this.ghost.root)}
   }
   frame(sim:Simulation,alpha:number,dt:number,won=false){
     const r=Object.assign(this.interpolated,sim.runner);
@@ -105,7 +137,7 @@ export class View {
     this.draw(sim,r,dt,won);
   }
   dispose(){
-    this.size.disconnect();this.avatar.dispose();this.city?.dispose();this.yard?.dispose();
+    this.ghost?.dispose();this.size.disconnect();this.avatar.dispose();this.city?.dispose();this.yard?.dispose();
     this.weather?.dispose();this.finish?.dispose();this.pool?.dispose();this.materials.dispose();this.renderer.dispose();
   }
 }

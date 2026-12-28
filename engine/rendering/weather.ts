@@ -70,7 +70,7 @@ export class Weather {
   update(r:Runner,bodies:Body[],camera:T.PerspectiveCamera,zone:number,downpour:number){
     const t=r.time;
     this.shade(r,bodies);
-    const rain=(zone===6||downpour>=0.8)&&!this.disabled;
+    const rain=downpour>=0&&(zone===6||downpour>=0.8)&&!this.disabled;
     this.motes.visible=!this.disabled&&!rain;
     this.rain.visible=!this.disabled&&(rain||r.vy< -16);
     const seeds=this.seeds;

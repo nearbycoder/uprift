@@ -70,3 +70,18 @@ test('one continuous climb from spawn to summit, with wind and streaming',async 
   assert.equal(r.y,HEIGHT);assert.equal(r.falls,0);
   t.diagnostic(Math.round(r.path)+' m travelled in '+Math.round(r.time)+' s of simulation');
 })
+
+test('a full-height fall streams every district and lands in the original yard without respawning',async()=>{
+  const sim=await Simulation.create(m),stream=new Stream(sim);
+  stream.load(HEIGHT);
+  sim.spawn({x:-14,y:HEIGHT,z:-36});
+  const visited=new Set<number>();
+  for(let i=0;i<8100&&!sim.runner.ground;i++){
+    sim.tick({});stream.load(sim.runner.y);
+    visited.add(stream.zone(Math.floor((sim.runner.y-14)/26)));
+  }
+  const floor=sim.byId.get(sim.runner.ground)!;
+  assert.equal(visited.size,10);assert.equal(floor.route,4);
+  assert.equal(sim.runner.y,-7.8);assert.ok(sim.runner.lost>HEIGHT);
+  assert.equal(sim.runner.falls,1);assert.ok(sim.runner.time>60)
+});

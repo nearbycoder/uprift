@@ -2,13 +2,13 @@ import type { Controls } from '../abi.ts';
 export const defaultKeys={
   up:'KeyW',left:'KeyA',down:'KeyS',right:'KeyD',jump:'Space',grip:'KeyE',sprint:'ShiftLeft',
   duck:'KeyC',walk:'KeyQ',trick:'KeyF',dive:'KeyX',retry:'KeyR',anchor:'KeyT',replay:'KeyL',
-  photo:'KeyP',view:'KeyV',side:'KeyB',guide:'Tab',debug:'Backquote',fullscreen:'F11',hud:'KeyH',menu:'Escape'
+  align:'KeyZ',photo:'KeyP',view:'KeyV',side:'KeyB',guide:'Tab',debug:'Backquote',fullscreen:'F11',hud:'KeyH',menu:'Escape'
 };
 export type Binding=keyof typeof defaultKeys;
 export type Keymap=Record<Binding,string>;
 export const keyLabel=(key:string)=>key.replace(/^Key|^Digit/,'').replace('ShiftLeft','Shift').replace('ControlLeft','Ctrl').replace('Backquote','`').replace('Escape','Esc').replace('Arrow','');
 const axis=(n:number)=>Math.sign(n)*Math.max(0,(Math.abs(n)-0.16)/0.84);
-const pads:Partial<Record<Binding,number>>={jump:0,grip:2,sprint:7,duck:1,walk:6,trick:3,dive:5,retry:12,anchor:13,photo:8,side:4,menu:9,view:11};
+const pads:Partial<Record<Binding,number>>={jump:0,grip:2,sprint:7,duck:1,walk:6,trick:3,dive:5,retry:12,anchor:13,photo:8,side:4,menu:9,view:11,align:10,guide:14,replay:15};
 export class Input {
   private abort=new AbortController();
   private keys=new Set<string>();
@@ -19,6 +19,7 @@ export class Input {
   private tab:HTMLCanvasElement;
   private hook:(action:Binding)=>void;
   enabled=false;
+  capture=true;
   mapping:Keymap;
   touch=new Set<Binding>();
   joystick={x:0,y:0};stick={x:0,y:0};
@@ -43,7 +44,7 @@ export class Input {
       if(!this.enabled)return;
       if(e.button===2){this.setTouch('grip',true);return}
       this.drag=e.pointerId;
-      if(e.pointerType==='mouse' && !document.pointerLockElement)this.lock();
+      if(this.capture&&e.pointerType==='mouse' && !document.pointerLockElement)this.lock();
       if(!document.pointerLockElement)try{tab.setPointerCapture(e.pointerId)}catch{}
     },opts);
     window.addEventListener('pointerup',e=>{

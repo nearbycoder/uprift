@@ -3,67 +3,593 @@ import '@fontsource/ibm-plex-mono/latin-500.css';
 import '@fontsource-variable/manrope';
 import './ui/play.css';
 import {loadModule,PhysicsClock,Simulation} from '../engine/runtime.ts';
-import {defaultKeys,Input} from '../engine/input/controls.ts';
+import {defaultKeys,Input,type Binding} from '../engine/input/controls.ts';
 import {View,type Quality} from '../engine/rendering/view.ts';
-import {cameraDefaults} from '../engine/rendering/camera.ts';
 import {Instruments} from '../engine/rendering/instruments.ts';
-import {MOVE} from '../engine/abi.ts';
+import {Lens,portrait} from '../engine/rendering/lens.ts';
+import {Tuning,KIND} from '../engine/abi.ts';
+import {Mixer} from '../engine/audio/mixer.ts';
+import {Trace,vault} from '../engine/replay/trace.ts';
+import {Channel} from '../engine/net/chat.ts';
+import {Poll,type Choice} from './modes/vote.ts';
+import {Run,type Launch,type Notice} from './session.ts';
+import {readProfile,persist,type Profile} from './progression/profile.ts';
+import {difficulties,rules,validMode,type Options,type Difficulty} from './modes/catalog.ts';
+import {outfit,rank,categories,cost,cast} from './characters/wardrobe.ts';
+import {Hud,nextRoof} from './ui/hud.ts';
+import {button,esc,el,logo,download,readFile,show,tool} from './ui/dom.ts';
+import {anchor,band} from '../worlds/atlas.ts';
+import {Studio} from '../editor/studio.ts';
+import {unpack,type Route} from '../editor/route.ts';
+import {Playback} from './replay.ts';
+import {PadMenu} from './ui/stream.ts';
+import {filters,cameraPanel} from './ui/modes.ts';
+import * as panels from './ui/screens.ts';
 
-import {Stream,ascent,yard} from '../worlds/stream.ts';
-import {anchor,layer,band,jetstream} from '../worlds/atlas.ts';
-
-const canvas=document.querySelector('canvas')!;
-const ui=document.querySelector<HTMLDivElement>('#ui')!;
+const ui=el('#ui');
 const query=new URLSearchParams(location.search);
-const state={...cameraDefaults};
-const style={colors:{}};
-const names=Object.keys(MOVE).map(name=>name.replaceAll('_',' '));
+const canvas=el<HTMLCanvasElement>('#game');
+const settingsKey='uprift.player.v1';
+const clamp=(x:number,min:number,max:number)=>Math.max(min,Math.min(max,x));
+const base=import.meta.env.BASE_URL;
+type Screen='play'|'pause'|'modes'|'settings'|'moves'|'closet'|'log'|'lab'|'stream'|'finish'|'photo'|'replay'|'editor';
+class Game{
+  readonly view:View;
+  readonly sim:Simulation;
+  readonly profile:Profile;
+  readonly mixer:Mixer;
+  readonly input:Input;
+  readonly instruments=new Instruments(document.body);
+  readonly poll=new Poll();
+  readonly channel=new Channel();
+  readonly clock=new PhysicsClock();
+  readonly padMenu=new PadMenu();
+  readonly hud:Hud;
+  readonly overlay:HTMLElement;
+  readonly editor:Studio;
+  readonly scratch:Simulation;
+  run!:Run;
+  screen:Screen='play';
+  sub='Career';
+  pending!:Options;
+  tab='Gameplay';
+  section='Yard basics';
+  category='shell';
+  turn=0.77;
+  lens?:Lens;
+  playback?:Playback;
+  binding?:Binding;
+  lastGhost?:Trace;
+  file?:Route;
 
-async function start(){
-  ui.innerHTML='<div class="load">UPRIFT</div>';
-  const view=new View(canvas,state,Number(query.get('q')??1) as Quality,query.has('gl'));
-  const [sim]=await Promise.all([loadModule(import.meta.env.BASE_URL+'uprift.wasm').then(m=>Simulation.create(m)),view.init(style,n=>ui.dataset.loading=''+n)]);
-  const clock=new PhysicsClock();
-  const stream=new Stream(sim,query.has('yard')?yard:ascent);
-  const goto=(j:number)=>{
-    const start=j<0?{x:0,y:0,z:0}:anchor(j);
-    stream.load(start.y,true);sim.spawn(start);sim.tick({});
-    const next=sim.byId.get((j+1)*100+1);
-    view.chase.reset(j<0||!next?0:Math.atan2(next.x-start.x,start.z-next.z));
-    view.avatar.reset();
-    view.build(sim,band(start.y));
-  };
-  goto(+(query.get('sector')??-1));
-  ui.innerHTML='<header>UPRIFT <small> / &nbsp; SIGNAL YARD</small></header><div id="score"></div><footer>WASD &nbsp; Run　 SHIFT &nbsp; Sprint　 SPACE &nbsp; Jump　 E &nbsp; Parkour　 C &nbsp; Slide　 R &nbsp; Restart</footer><div id="chip"></div>';
-  const score=document.getElementById('score')!;
-  const chip=document.getElementById('chip')!;
-  const instruments=new Instruments(document.body);
-  instruments.training=query.has("training");instruments.debug=query.has("debug");
-  const input=new Input(canvas,defaultKeys,action=>{
-    if(action==='debug') instruments.debug=!instruments.debug;
-    if(action==='retry'){sim.spawn({x:0,y:0,z:0});view.chase.reset();view.avatar.reset()}
-    if(action==='view')state.firstPerson=!state.firstPerson;
-    if(action==='side')state.side*=-1;
-  });
-  input.enabled=true;
-  let last=0,count=0,prev=0;
-  function tick(t:number){
-    const dt=(t-last)/1000;last=t;
-    input.poll(dt);view.chase.rotate(input);input.resetLook();
-    let steps=0;const begin=performance.now();
-    const version=stream.revision;
-    const a=clock.advance(dt,()=>{steps++;sim.tick({...input.sample(view.chase.yaw),...jetstream(band(sim.runner.y),sim.runner.time)});stream.load(sim.runner.y)});
-    if(stream.revision!==version||view.region!==band(sim.runner.y))view.build(sim,band(sim.runner.y));
-    instruments.meter(dt,performance.now()-begin,steps);
-    const r=sim.runner;
-    view.frame(sim,a,Math.min(dt,0.1));
-    instruments.draw(sim,view.chase.camera,view.renderer,view.backend);
-    score.innerText=r.y.toFixed(1)+' M  /  '+r.speed.toFixed(1)+' M/S  /  '+(names[r.event]??'');
-    count++;
-    if(t-prev>700){chip.innerText=view.backend+' / '+Math.floor(count*1000/(t-prev))+' FPS';prev=t;count=0}
-    requestAnimationFrame(tick)
+  private timer=0;
+  private before=0;
+  private stateSince=0;
+  private lastBuild=0;
+  private lastRespawn=0;
+  private lastSaveError=false;
+  private hiddenControls=false;
+  private snap=0;
+  private currentOptions?:Launch;
+
+  private raf=0;
+  private client=import.meta.env.VITE_TWITCH_CLIENT_ID||'';
+  private previous:Screen='pause';
+  private manual=false;
+  private lastPaint=0;
+  constructor(p:Profile,simulations:Simulation[],view:View){
+    this.profile=p;this.sim=simulations[0];this.scratch=simulations[1];this.view=view;
+    ui.innerHTML='<div id="hud"></div><div id="overlay"></div><div id="toast" role="status" hidden></div>';
+    this.overlay=el('#overlay');
+    this.mixer=new Mixer(p.settings);
+    this.input=new Input(canvas,p.settings.keys,k=>this.key(k));
+    this.hud=new Hud(el('#hud'),this.input);
+    this.editor=new Studio(view,simulations[2],simulations[3],this.overlay,t=>this.message(t));
+    this.instruments.debug=query.has('debug');
+    this.channel.onMessage=(user,text)=>this.poll.submit(user,text);
+    this.channel.onChange=()=>{
+      if(this.run&&this.channel.status!=='Chat connected'&&(this.poll.active||this.poll.winner)){this.poll.cancel();this.effect()}
+      if(this.screen==='stream')this.paint()
+    };
+    this.bind();
   }
-  if(import.meta.env.DEV)Object.assign(window,{lab:{sim,view,input,stream,goto}});
-  requestAnimationFrame(tick);
+  private bind(){
+    const unlock=()=>this.mixer.unlock();
+    window.addEventListener('keydown',unlock,{capture:true});
+    window.addEventListener('pointerdown',unlock,{capture:true});
+    window.addEventListener('keydown',e=>{
+      if(this.binding){
+        e.preventDefault();e.stopImmediatePropagation();
+        const old=this.binding;this.binding=undefined;
+        if(e.code!=='Escape'&&!['MetaLeft','MetaRight','AltLeft','AltRight','ControlRight','Fn'].includes(e.code)){
+          const map=this.profile.settings.keys;
+          const dupe=(Object.keys(map) as Binding[]).find(k=>map[k]===e.code);
+          if(dupe)map[dupe]=map[old];
+          map[old]=e.code;this.store()
+        }
+        this.paint();return
+      }
+      if(e.key==='Escape'&&this.screen!=='play'){
+        e.preventDefault();e.stopImmediatePropagation();this.back()
+      }
+    },true);
+    ui.addEventListener('click',e=>{
+      const b=(e.target as HTMLElement).closest<HTMLElement>('[data-act]');
+      if(b){e.preventDefault();void this.action(b.dataset.act!).catch(error=>this.error(error))}
+      else if(e.target===this.overlay&&this.screen!=='finish')this.back();
+    });
+    const change=(e:Event)=>{
+      const target=e.target as HTMLInputElement;
+      if(e.type==='change'&&target.type==='range'||e.type==='input'&&target.type!=='range')return;
+      try{this.change(target)}catch(error){this.error(error)}
+    };
+    this.overlay.addEventListener('input',change);this.overlay.addEventListener('change',change);
+    document.addEventListener('visibilitychange',()=>{
+      this.mixer.silent(document.hidden);this.before=0;
+      if(document.hidden){if(this.screen==='play')this.display('pause');this.run?.save()}
+    });
+    window.addEventListener('blur',()=>{if(this.screen==='play'&&this.run?.started&&!query.has('studio'))this.display('pause')});
+    window.addEventListener('pagehide',()=>{this.run?.save();this.channel.disconnect()});
+    document.addEventListener('pointerlockchange',()=>{
+      if(!document.pointerLockElement&&this.screen==='play'&&this.run?.started)this.display('pause')
+    });
+    window.addEventListener('error',e=>{if(e.error)console.error(e.error)});
+    window.addEventListener('gamepadconnected',()=>this.message('Gamepad connected · Start opens the menu.'));
+  }
+  private store(){
+    if(!persist(this.profile)&&!this.lastSaveError){
+      this.lastSaveError=true;this.message('Storage is unavailable. Your progress will last for this session.')
+    }
+  }
+  error(e:unknown){this.message(e instanceof Error?e.message:'This action could not be completed.')}
+  message(text:string){
+    const toast=el('#toast');toast.textContent=text;show(toast,true);
+    window.clearTimeout(this.timer);
+    this.timer=window.setTimeout(()=>show(toast,false),3700);
+  }
+  private notify(n:Notice){
+    if(n.sound)this.mixer.cue(n.sound==='ping'?'pick':n.sound);
+    this.hud.announce(n)
+  }
+  private setGhost(trace:Trace,saved=false){
+    this.lastGhost=trace;
+    if(saved)void vault('last-ghost',trace.binary()).catch(()=>this.message('Ghost storage is full. Export the file before leaving.'))
+  }
+  private refresh(){
+    const run=this.run;
+    if(this.lastRespawn!==run.resets){
+      this.lastRespawn=run.resets;
+      const yaw=run.here.yaw;
+      this.view.chase.reset(yaw);this.view.avatar.reset();this.lastBuild=-1;
+    }
+    const zone=run.zone;
+    if(this.lastBuild!==run.stream.revision||this.view.region!==zone){
+      this.lastBuild=run.stream.revision;this.view.build(this.sim,zone)
+    }
+  }
+  start(o:Options,args:Launch={}){
+    this.poll.cancel();this.view.dusk=false;this.view.storm=0;
+    this.editor.close();this.view.compose=undefined;this.lens=undefined;this.playback=undefined;
+    this.clock.elapsed=0;
+    Object.assign(this.sim.params,Tuning);
+    this.currentOptions=args;
+    this.run=new Run(this.sim,this.profile,o,{
+      notify:n=>this.notify(n),
+      saved:()=>this.store(),
+      finish:(_row,trace)=>{
+        const won=!this.run.failure;
+        this.mixer.cue(won?'win':'fail');
+        if(won&&this.run.clean&&!this.run.custom&&!this.run.bonus&&o.mode!=='ghost')this.setGhost(trace,true);
+        this.display('finish')
+      }
+    },args);
+    this.pending=this.run.options;this.lastRespawn=0;this.lastBuild=-1;
+    this.hud.reset();this.manual=false;
+    this.view.avatar.dress(outfit(this.profile.dress,this.profile.settings.trail));
+    const ghost=args.ghost;
+    this.view.rival(ghost?outfit({courier:ghost.meta.identity,items:{}}):undefined);
+    this.refresh();this.display('play');this.before=0;
+  }
+  async boot(){
+    const p=this.profile,s=p.settings;
+    const mode=query.get('mode')??'ascent';
+    const level=query.get('difficulty');
+    const difficulty=difficulties.find(d=>d.toLowerCase()===level?.toLowerCase())??(query.has('training')?'Training':s.difficulty);
+    const route=new URLSearchParams(location.hash.slice(1)).get('route');
+    let o=rules({mode:validMode(mode)?mode:'ascent',seed:Number(query.get('seed')??26527),difficulty,assist:query.has('assist')?query.get('assist')!=='0':s.assist});
+    try{
+      const buf=await vault<ArrayBuffer>('last-ghost');
+      if(buf)this.setGhost(Trace.parse(buf))
+    }catch{}
+    if(route){
+      try{
+        const custom=await unpack(route);this.file=custom;
+        this.start(rules({mode:'creator'}),{custom:custom.items,start:custom.start});
+        this.message(custom.title+' · Shared route')
+      }catch(error){this.start(rules({}));this.error(error)}
+    }else{
+      if(!query.has('mode')&&!query.has('new')&&p.resume&&o.difficulty!=='Merciless'&&!level&&!query.has('training'))o=rules(p.resume.options);
+      const resume=!query.has('new')&&o.mode==='ascent'?p.resume??undefined:undefined;
+      const ghost=o.mode==='ghost'?this.lastGhost:undefined;
+      const missing=o.mode==='ghost'&&!ghost;
+      this.start(missing?rules({}):o,{resume,ghost});
+      if(missing){this.pending=o;this.display('modes')}
+      if(o.mode==='creator')this.display('editor');
+      else if(query.has('demo'))this.replay(true);
+      else if(query.has('modes'))this.display('modes');
+    }
+    if(import.meta.env.DEV){
+      Object.assign(window,{lab:{sim:this.sim,stream:this.run.stream,view:this.view,input:this.input,app:this,goto:(j:number)=>this.jumpTo(j)}});
+      if(query.has('sector'))this.jumpTo(Number(query.get('sector')))
+    }
+    this.raf=requestAnimationFrame(this.frame);
+  }
+  private jumpTo(j:number){
+    const start=j<0?{x:0,y:0,z:0}:anchor(j),sim=this.sim;
+    this.run.stream.load(start.y,true);
+    const next=j>=0?sim.byId.get((j+1)*100+1):undefined;
+    const yaw=next?Math.atan2(next.x-start.x,start.z-next.z):0;
+    sim.spawn(start,{fx:Math.sin(yaw),fz:-Math.cos(yaw)});sim.tick({});
+    this.view.chase.reset(yaw);this.view.avatar.reset();this.view.build(sim,band(start.y));
+    this.run.bonus=true
+  }
+  private playPending(resume=false){
+    const o=resume&&this.profile.resume?rules(this.profile.resume.options):rules({...this.pending,assist:this.profile.settings.assist});
+    if(o.mode==='creator'){this.display('editor');return}
+    if(o.mode==='ghost'&&!this.lastGhost){this.message('Import a ghost or finish a run first.');return}
+    this.run.save();
+    if(!['speed','daily','iron','free','ghost'].includes(o.mode))this.profile.settings.difficulty=o.difficulty;
+    if(o.mode==='ascent'&&!resume)this.profile.resume=null;
+    this.store();
+    this.start(o,{resume:resume?this.profile.resume??undefined:undefined,ghost:o.mode==='ghost'?this.lastGhost:undefined});
+    const target=new URL(location.href);
+    target.hash='';target.search='';
+    if(o.mode!=='ascent')target.searchParams.set('mode',o.mode);
+    if(o.mode==='endless')target.searchParams.set('seed',''+o.seed);
+    history.replaceState({},'',target)
+  }
+  private paint(){
+    const s=this.screen,r=this.run,p=this.profile,box=this.overlay;
+    if(s==='pause')box.innerHTML=panels.pause(r);
+    if(s==='settings')box.innerHTML=panels.settings(p.settings,this.tab,r,this.view.quality,this.binding);
+    if(s==='modes')box.innerHTML=panels.choose(p,this.pending,this.lastGhost?this.lastGhost.meta.name+' · '+this.lastGhost.meta.mode+' · '+this.lastGhost.meta.seconds.toFixed(2)+' s':'');
+    if(s==='moves')box.innerHTML=panels.guide(p.settings,this.section,p);
+    if(s==='closet')box.innerHTML=panels.wardrobe(p,this.category);
+    if(s==='log')box.innerHTML=panels.logbook(r,this.sub);
+    if(s==='stream')box.innerHTML=panels.community(r,this.channel,this.poll,this.client);
+    if(s==='finish')box.innerHTML=panels.conclusion(r,r.options.mode==='yard'&&!r.failure);
+    if(s==='photo'&&this.lens)box.innerHTML=this.hiddenControls?tool('hide-camera','Show controls','Eye'):cameraPanel(this.lens,this.view.quality,p.achievements.length>0);
+    if(s==='lab')box.innerHTML=panels.labPanel(this.run.sim,this.instruments.debug);
+    if(s==='play')box.replaceChildren()
+  }
+  display(s:Screen){
+    const before=this.screen;
+    if(before==='closet'||before==='photo'||before==='editor'||before==='replay'){
+      this.view.compose=undefined;this.lens=undefined;this.playback=undefined;
+      if(before==='editor')this.editor.close();
+      this.lastBuild=-1;this.view.avatar.reset();
+      if(this.view.finish)this.view.finish.aperture.value=0;
+      canvas.style.filter='';this.refresh()
+    }
+    this.previous=before;
+    this.screen=s;this.stateSince=performance.now();
+    this.binding=undefined;this.overlay.replaceChildren();
+    this.overlay.dataset.screen=s;
+    this.input.enabled=['photo','editor','replay','play'].includes(s);this.input.capture=s==='play';
+    this.input.clear();this.mixer.pause(s!=='play'&&s!=='replay');
+    this.instruments.training=false;
+    if(s!=='play'&&document.pointerLockElement)document.exitPointerLock();
+    if(s==='play'){
+      canvas.focus({preventScroll:true});
+
+    }
+    if(s==='pause')this.run.save();
+    if(s==='photo'){
+      this.hiddenControls=false;
+      this.lens=new Lens(this.view.chase,this.sim.runner);
+      this.view.compose=this.lens.apply;
+    }
+    if(s==='closet'){
+      this.scratch.yard();this.scratch.spawn({x:0,y:0,z:0});this.scratch.tick({});
+      this.view.echo=undefined;this.view.avatar.reset();this.view.build(this.scratch,0);
+      this.view.compose=(c,r)=>portrait(c,r,this.turn)
+    }
+    if(s==='editor'){
+      if(this.file){this.editor.import(this.file);this.file=undefined}
+      this.editor.open(this.run.custom?this.run.trace:undefined)
+    }
+    if(s==='modes'&&before!=='modes'&&!this.pending)this.pending=this.run.options;
+    show(el('#hud'),s==='play'&&!this.hud.mute);show(el('#instruments'),false);
+    this.paint();
+  }
+  back(){
+    const s=this.screen;
+    if(s==='play'){this.display('pause');return}
+    if(s==='finish'){this.display('modes');return}
+    if(s==='pause'){this.display(this.run.done?'finish':'play');return}
+    if(s==='photo'||s==='replay')this.display(this.run.done?'finish':this.previous==='play'?'play':this.previous==='moves'?'moves':'pause');
+    else if(this.run.done)this.display('finish');
+    else if(s==='moves'&&this.previous==='play')this.display('play');
+    else this.display('pause')
+  }
+  private key(k:Binding){
+    const p=this.profile.settings;
+    if(k==='menu'){this.back();return}
+    if(k==='fullscreen'){void this.action('full').catch(e=>this.error(e));return}
+    if(this.screen==='photo'){
+      if(k==='hud'){this.hiddenControls=!this.hiddenControls;this.paint()}
+      if(k==='photo')this.back();return
+    }
+    if(this.screen==='replay'){if(k==='replay')this.back();return}
+    if(this.screen!=='play')return;
+    if(k==='debug')this.instruments.debug=!this.instruments.debug;
+    if(k==='retry'){
+      if(this.run.competitive||this.run.options.difficulty==='Merciless')this.restart();
+      else this.run.returnToMark()
+    }
+    if(k==='view')p.firstPerson=!p.firstPerson;
+    if(k==='side')p.side*=-1;
+    if(k==='align'){
+      const b=nextRoof(this.run);
+      if(b){const r=this.sim.runner;this.snap=Math.atan2(b.x-r.x,r.z-b.z);this.manual=true}
+    }
+    if(k==='guide')this.display('moves');
+    if(k==='anchor')this.run.mark(this.view.chase.yaw);
+    if(k==='photo')this.display('photo');
+    if(k==='hud')this.hud.mute=!this.hud.mute;
+    if(k==='replay')this.replay()
+  }
+  private restart(){
+    const source=this.currentOptions;
+    this.start(this.run.options,{ghost:source?.ghost,custom:source?.custom,start:source?.start})
+  }
+  private replay(demo=false){
+    if(!demo&&this.run.journal.length<10){this.message('Move through the course to record a replay.');return}
+    this.display('replay');
+    this.scratch.params.gravity=Tuning.gravity;Object.assign(this.scratch.params,Tuning);
+    this.playback=new Playback(this.scratch,this.run,this.view,this.overlay,demo)
+  }
+  private change(e:HTMLInputElement){
+    const d=e.dataset,value=e.value,n=Number(value),p=this.profile;
+    if(d.ed){this.editor.change(d.ed,value);return}
+    if(d.tune){
+      const k=d.tune as keyof typeof Tuning;
+      if(Object.hasOwn(Tuning,k)&&Number.isFinite(n)){this.sim.params[k]=n;this.run.bonus=true;this.run.clean=false}
+    }
+    if(e.nextElementSibling instanceof HTMLOutputElement)e.nextElementSibling.value=Number(n.toFixed(3))+(e.nextElementSibling.dataset.unit??'');
+    if(d.setting){
+      const key=d.setting;
+      if(!Object.hasOwn(p.settings,key))return;
+      Object.assign(p.settings,{[key]:e.type==='checkbox'?e.checked:n});
+      if(key==='trail')this.view.avatar.dress(outfit(p.dress,p.settings.trail));
+      this.mixer.apply();this.store()
+    }
+    if(d.seed!==undefined)this.pending={...this.pending,seed:n>>>0};
+    if(d.threshold!==undefined)this.pending={...this.pending,threshold:n};
+    if(d.stage!==undefined)this.pending={...this.pending,stage:n};
+    if(d.slot!==undefined&&categories[value]){this.category=value;this.paint()}
+    if(d.lens&&this.lens)Object.assign(this.lens,{[d.lens]:n});
+    if(d.filter!==undefined&&this.lens){this.lens.filter=value;canvas.style.filter=filters[value]??'none'}
+    if(d.rate!==undefined&&this.playback)this.playback.speed=n;
+    if(d.scrub!==undefined&&this.playback)this.playback.seek(n);
+    if(d.vote){if(e.checked)this.poll.enabled.add(d.vote as Choice);else this.poll.enabled.delete(d.vote as Choice);this.paint()}
+  }
+  private dress(){
+    const suit=outfit(this.profile.dress,this.profile.settings.trail);
+    if(this.poll.winner==='ribbon')suit.trail='#fc34e5';
+    this.view.avatar.dress(suit)
+  }
+  private effect(winner?:Choice){
+    const run=this.run;
+    this.view.dusk=winner==='dusk';
+    this.view.storm=winner==='sun'?-1:winner==='rain'?1:0;
+    run.weather=winner==='rain'?1:winner==='sun'&&run.zone===6?-1:0;
+    run.bridge=winner==='bridge';
+    this.dress()
+  }
+  private async action(id:string){
+    const [key,value]=id.split('/'),p=this.profile,s=p.settings;
+    switch(key){
+      case 'back':case 'close-camera':case 'close-editor':this.back();return;
+      case 'pause':case 'settings':case 'closet':case 'moves':case 'stream':case 'lab':case 'photo':this.display(key);return;
+      case 'modes':this.pending={...this.run.options};this.display('modes');return;
+      case 'edit':this.display('editor');return;
+      case 'log':this.sub=value||'Career';this.display('log');return;
+      case 'demo':this.replay(true);return;
+      case 'replay':this.replay();return;
+      case 'full':
+        if(document.fullscreenElement)await document.exitFullscreen();
+        else if(document.fullscreenEnabled)await document.documentElement.requestFullscreen();
+        else this.message('Fullscreen is unavailable in this browser.');
+        return;
+      case 'return':
+        this.run.returnToMark();
+        if(!this.run.done)this.display('play');
+        return;
+      case 'restart':this.restart();return;
+      case 'finish':this.run.end();return;
+      case 'continue':this.playPending(true);return;
+      case 'start':this.playPending();return;
+      case 'ascent':{
+        const o=rules({mode:'ascent',difficulty:'Adventure',assist:s.assist});
+        const pos=anchor(0);
+        this.start(o,{resume:p.resume??{options:o,point:{...pos,yaw:0},seconds:this.run.elapsed,high:this.sim.runner.high,lost:this.sim.runner.lost,falls:this.sim.runner.falls}});
+        history.replaceState({},'',base+'play/');return
+      }
+      case 'practice':
+        this.run.save();this.start(rules({mode:'yard',difficulty:'Training',assist:s.assist}));return;
+      case 'mode':
+        if(validMode(value))this.pending=rules({mode:value,assist:s.assist,difficulty:s.difficulty});
+        this.paint();return;
+      case 'difficulty':
+        this.pending=rules({...this.pending,difficulty:value as Difficulty});this.paint();return;
+      case 'share-seed':{
+        const o=rules(this.pending),url=new URL(base+'play/',location.origin);
+        url.searchParams.set('mode',o.mode);
+        if(o.mode==='endless'){
+          url.searchParams.set('seed',String(o.seed));
+          url.searchParams.set('difficulty',o.difficulty);
+          url.searchParams.set('assist',o.assist?'1':'0');
+        }
+        await navigator.clipboard.writeText(url.href);
+        this.message(o.mode==='daily'?'Daily link copied · course changes at midnight UTC.':'Tower link copied.');return
+      }
+      case 'tab':this.tab=value;this.paint();return;
+      case 'guide':this.section=value;this.paint();return;
+      case 'quality':s.quality=Number(value);this.store();this.paint();return;
+      case 'reload':{
+        this.run.save();const url=new URL(location.href);
+        url.searchParams.delete('q');history.replaceState({},'',url);
+        location.reload();return
+      }
+      case 'bind':this.binding=value as Binding;this.paint();return;
+      case 'bindings-reset':Object.assign(s.keys,defaultKeys);this.store();this.paint();return;
+      case 'debug':this.instruments.debug=!this.instruments.debug;this.paint();return;
+      case 'tune-reset':Object.assign(this.sim.params,Tuning);this.paint();return;
+      case 'prev':case 'next':case 'wear':case 'undress':{
+        if(key==='wear'){
+          const n=Number(value);
+          if(categories[this.category]?.options[n]&&cost(this.category,n)<=rank(p))p.dress.items[this.category]=n;
+        }else{
+          if(key!=='undress')p.dress.courier=(p.dress.courier+(key==='prev'?-1:1)+cast.length)%cast.length;
+          p.dress.items={}
+        }
+        this.dress();this.store();this.paint();return
+      }
+      case 'rotate':this.turn+=Math.PI;return;
+      case 'ghost-save':{
+        const trace=this.run.done&&this.run.options.mode!=='ghost'&&this.run.clean&&!this.run.failure&&!this.run.custom&&!this.run.bonus?this.run.trace:this.lastGhost;
+        if(!trace){this.message('Complete an uninterrupted run to save a ghost.');return}
+        download(new Blob([trace.binary()],{type:'application/octet-stream'}),'uprift-'+trace.meta.mode+'.ghost');return
+      }
+      case 'ghost-upload':{
+        const file=await readFile('.ghost');
+        const ghost=Trace.parse(await file.arrayBuffer());
+        this.setGhost(ghost,true);
+        this.pending=rules({mode:'ghost',assist:s.assist});this.display('modes');return
+      }
+      case 'ed':
+        if(value==='test'){
+          const data=this.editor.design;
+          this.run.save();this.start(rules({mode:'creator',assist:s.assist}),{custom:data.items,start:data.start});
+          return
+        }
+        await this.editor.action(value);return;
+      case 'snap':this.view.shoot(blob=>download(blob,'uprift-'+Math.floor(this.sim.runner.y)+'m.png'));return;
+      case 'reset-camera':
+        this.lens?.reset(this.view.chase,this.sim.runner);canvas.style.filter='';this.paint();return;
+      case 'hide-camera':this.hiddenControls=!this.hiddenControls;this.paint();return;
+      case 'rewind':case 'playback':case 'free-camera':this.playback?.action(key);return;
+      case 'link-twitch':
+        this.client=el<HTMLInputElement>('#client-id').value.trim();
+        this.channel.authorize(this.client);return;
+      case 'disconnect':this.channel.disconnect();return;
+      case 'vote':
+        if(this.run.competitive||this.channel.status!=='Chat connected'||this.poll.enabled.size<2)return;
+        this.poll.start(performance.now()/1000);
+        this.display('play');return;
+      case 'stop-vote':this.poll.cancel();this.effect();this.paint();return;
+      case 'minimal':s.minimal=!s.minimal;this.store();this.message('Minimal HUD '+(s.minimal?'on':'off'));return
+    }
+  }
+  private frame=(now:number)=>{
+    const dt=this.before?Math.max(0,(now-this.before)/1000):1/60;
+    this.before=now;
+    const t=now/1000,step=Math.min(0.1,dt),input=this.input,view=this.view;
+    const s=this.profile.settings;
+    try{
+      input.poll(step);
+      if(input.pad){
+        if(input.held('jump')||input.held('menu'))this.mixer.unlock();
+        if(this.screen!=='play')this.padMenu.tick(input,this.overlay,t,()=>this.back(),now-this.stateSince<200)
+      }
+      const run=this.run;
+      run.updateClock(now);
+      view.weather.lightning=s.flashes;
+      const decision=this.poll.tick(t);
+      if(decision){
+        if(this.poll.winner){
+          run.bonus=true;
+          this.message('Chat chose '+this.poll.winner+' · unranked run')
+        }
+        this.effect(this.poll.winner);
+        if(this.screen==='stream')this.paint();
+      }
+      if(this.screen==='play'){
+        const camera=view.chase;
+        camera.rotate(input);
+        if(input.lookX)this.manual=false;
+        if(this.manual){
+          const delta=this.snap-camera.yaw;
+          const signed=Math.atan2(Math.sin(delta),Math.cos(delta));
+          camera.yaw+=signed*(1-Math.exp(-step*17));
+          if(Math.abs(signed)<0.005){camera.yaw=this.snap;this.manual=false}
+        }
+        const begin=performance.now();
+        let ticks=0;
+        const alpha=this.clock.advance(dt,()=>{
+          if(!run.done){run.step(input.sample(camera.yaw,run.options.assist,s.autorun),now);ticks++}
+        });
+        this.instruments.meter(dt,performance.now()-begin,ticks);
+        this.refresh();
+        view.echo=run.ghost?.sample(run.elapsed);
+        view.frame(this.sim,alpha,step,run.done&&!run.failure);
+        if(!run.done){
+          this.instruments.training=run.options.difficulty==='Training'&&s.trajectory;
+          this.instruments.draw(this.sim,camera.camera,view.renderer,view.backend);
+          const meter=s.profile?view.backend+' · '+this.instruments.fps+' fps · '+this.instruments.cost.toFixed(3)+' ms/tick':'';
+          this.hud.draw(run,camera.camera,camera.yaw,t,meter,this.poll.readout(t));
+          this.mixer.frame(this.sim.runner,run.zone,run.zone===6?0.86:run.weather)
+        }
+      }else if(this.playback){
+        this.playback.draw(step,input);
+        this.mixer.frame(this.scratch.runner,view.region,0)
+      }else if(this.screen==='editor'){
+        this.editor.lens.move(input,step);view.frame(this.editor.sim,1,step)
+      }else if(this.screen==='photo'&&this.lens){
+        this.lens.move(input,step);
+        if(view.finish){view.finish.aperture.value=this.lens.aperture;view.finish.focus.value=this.lens.focus}
+        view.frame(this.sim,1,step,run.done&&!run.failure);
+      }else if(this.screen==='closet'){
+        this.scratch.runner.time+=step;
+        view.frame(this.scratch,1,step,this.category==='pose')
+      }else if(now-this.lastPaint>64||now-this.stateSince<120){
+        this.lastPaint=now;
+        view.frame(this.sim,1,Math.min(0.075,Math.max(dt,1/20)),run.done&&!run.failure)
+      }
+      input.resetLook();
+      this.raf=requestAnimationFrame(this.frame)
+    }catch(error){
+      this.run.save();this.mixer.dispose();this.input.dispose();failure(error)
+    }
+  }
 }
-start().catch(e=>{console.error(e);ui.innerText='UPRIFT needs WebGPU or WebGL 2 and WebAssembly. '+e.message});
+
+function failure(e:unknown){
+  console.error(e);
+  const retry=new URL(location.href);retry.searchParams.set('gl','1');retry.searchParams.set('q','0');
+  const message=e instanceof Error?e.message.slice(0,220):'The game could not start.';
+  ui.innerHTML='<div class="wait">'+logo+'<h2>Unable to launch</h2><p>'+esc(message)+'</p><p>Enable hardware acceleration and check that your browser supports WebAssembly and WebGPU or WebGL 2. Try the lighter renderer to reduce graphics requirements.</p><div class="buttons"><a class="btn primary" href="'+esc(retry.href)+'">Try WebGL 2</a><a class="btn soft" href="'+base+'">Home</a></div></div>'
+}
+async function start(){
+  ui.innerHTML='<div class="wait">'+logo+'<div class="loading" role="progressbar" aria-label="Loading UPRIFT" aria-valuemin="0" aria-valuemax="5"><i></i></div><small>Loading the city</small></div>';
+  const p=readProfile();
+  const fast=query.get('q'),low=matchMedia('(pointer:coarse)').matches;
+  if(low)try{if(!localStorage.getItem(settingsKey))p.settings.quality=0}catch{p.settings.quality=0}
+  const q=fast!==null&&['0','1','2'].includes(fast)?Number(fast):p.settings.quality;
+  const view=new View(canvas,p.settings,q as Quality,query.has('gl'));
+  const progress=el('.loading');
+  let done=0;
+  const next=()=>{
+    progress.setAttribute('aria-valuenow',String(++done));
+    el('i',progress).style.width=done*20+'%';
+    if(done===5)el('.wait small').textContent='Warming up the renderer';
+  };
+  const [sims]=await Promise.all([
+    loadModule(base+'uprift.wasm').then(module=>Promise.all(Array.from({length:4},()=>Simulation.create(module)))).then(set=>{next();return set}),
+    view.init(outfit(p.dress,p.settings.trail),next)
+  ]);
+  const game=new Game(p,sims,view);
+  await game.boot()
+}
+start().catch(failure);

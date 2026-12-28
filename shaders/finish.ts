@@ -12,6 +12,7 @@ export class FinishPass {
   private tint=uniform(new T.Color());
   private t=uniform(0);
   private density=uniform(0.0032);
+  readonly blur=uniform(0);
   readonly focus=uniform(5.6);
   readonly aperture=uniform(0);
   private pipe:T.RenderPipeline;
@@ -27,7 +28,10 @@ export class FinishPass {
     this.source=pass(scene,camera);
     const pixels=this.source.getTextureNode('output');
     const viewZ=this.source.getViewZNode();
-    let base=pixels.rgb;
+    const radial=screenUV.sub(0.5).mul(this.blur);
+    const radialA=pixels.sample(screenUV.sub(radial.mul(0.48))).rgb;
+    const radialB=pixels.sample(screenUV.sub(radial)).rgb;
+    let base=pixels.rgb.mul(0.52).add(radialA.mul(0.31)).add(radialB.mul(0.17));
     if(quality>1){
       // Reconstruct view normals from the depth field to keep MRT bandwidth down.
       this.ambient=ao(this.source.getTextureNode('depth'),null!,camera);

@@ -13,6 +13,7 @@ export class Stream {
   readonly sim:Simulation;readonly spec:ChartSpec;
   constructor(sim:Simulation,spec:ChartSpec=ascent) {this.sim=sim;this.spec=spec}
   zone(index:number){
+    index=Math.min(index,this.spec.count-1);
     if(this.spec.daily)return (this.spec.seed*17+Math.max(0,index)*3)%10;
     return Math.floor(Math.max(0,index)/PER_REGION)%10
   }
@@ -27,6 +28,7 @@ export class Stream {
     }
     return items
   }
+  sync(){this.center=Math.max(-1,Math.min(this.spec.count-1,layer(this.sim.runner.y+4)))}
   load(altitude:number,force=false){
     const j=Math.max(-1,Math.min(this.spec.count-1,layer(altitude+4)));
     if(!force && (this.center===j||j===this.center-1&&altitude>this.center*26+6))return false;

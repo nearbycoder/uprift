@@ -52,6 +52,7 @@ export class Run{
   speed=0;
   skip=0;
   weather=0;
+  bridge=false;
   bonus=false;
   clean=true;
   resets=0;
@@ -92,13 +93,13 @@ export class Run{
     this.peak=this.point.y;
     this.old={...EMPTY,falls:sim.runner.falls,lost:sim.runner.lost};
     this.previous=0;
-    if(this.point.y>=14&&this.stream.spec.count>0)this.begin(layer(this.point.y)+1);
+    this.begin(layer(this.point.y)+1);
     this.serial=sim.runner.serial;
     this.trace.capture(0,sim.runner,true);
     this.elapsedAtStart=this.elapsed;
   }
   private begin(zone:number){
-    if(zone<=0||zone>this.stream.spec.count)return;
+    if(zone<=0||zone>this.stream.spec.count){this.sector=0;Object.assign(this.sim.trial,Trial);return}
     this.sector=zone;this.sim.contract(zone,this.stream.spec.seed)
   }
   get zone(){return this.stream.zone(layer(this.sim.runner.y))}
@@ -220,7 +221,7 @@ export class Run{
     }
     this.updateClock(now);
     if(o.mode!=='speed')this.elapsed+=STEP;
-    const keys={...input,assist:+o.assist,...jetstream(this.zone,r.time,this.weather),unlocked:this.unlocked};
+    const keys={...input,assist:+o.assist,...jetstream(this.zone,r.time,this.weather),unlocked:this.bridge?-this.sector:this.unlocked};
     this.journal.append(s,keys);
     s.tick(keys);
     if(!this.custom)this.stream.load(r.y);
