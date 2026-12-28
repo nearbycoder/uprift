@@ -184,12 +184,15 @@ function structure(batch:Batch,b:Body,p:Finish,rand:()=>number,theme:number){
 }
 
 function direction(batch:Batch,b:Body,next:Body,p:Finish,side=false){
-  const a=Math.atan2(b.ox-next.ox,b.oz-next.oz)-b.angle;
+  const turns=b.motion===MOTION.TURN||b.motion===MOTION.ORBIT||b.motion===MOTION.SWAY;
+  if(turns)batch.bearing=next;
+  const a=turns?0:Math.atan2(b.ox-next.ox,b.oz-next.oz)-b.angle;
   const scale=min(side?1.16:1.43,b.w*0.61,b.d*0.61);
-  const dist=min(b.w*0.5/(abs(sin(a))+1e-5),b.d*0.5/(abs(cos(a))+1e-5))-scale*0.64;
+  const dist=(turns?min(b.w,b.d)*.5:min(b.w*0.5/(abs(sin(a))+1e-5),b.d*0.5/(abs(cos(a))+1e-5)))-scale*0.72;
   const x=-sin(a)*max(0,dist),z=-cos(a)*max(0,dist);
   batch.box(p.shade,x,0.043,z,scale*1.04,0.039,scale*1.04,a);
   batch.arrow(x,0.071,z,scale*0.809,a,side?postBlue:marks);
+  batch.bearing=undefined;
 }
 export function course(surface:Surfaces,bodies:Body[],p:Finish,continuation?:Body,theme=0){
   const batch=new Batch(surface);

@@ -22,6 +22,12 @@ export function transform(b:Body,mat:T.Matrix4,alpha=1){
   return mat;
 }
 
+export function orientMark(mat:T.Matrix4,next:Body){
+  const e=mat.elements;
+  const yaw=Math.atan2(e[12]-next.x,e[14]-next.z),c=Math.cos(yaw),s=Math.sin(yaw);
+  e[0]=e[10]=c;e[2]=-s;e[8]=s;
+}
+
 // The local rope is modelled along -Y. A moving grip drives the whole
 // assembly about the eyelet. On release keep its angular velocity and
 // let it settle smoothly. This is presentation-only pendulum motion.
@@ -49,9 +55,9 @@ export class RopeMotion {
   }
 }
 
-type Instance={local:T.Matrix4, root?:Body, bodyId:number, shade:T.Color};
+type Instance={local:T.Matrix4, root?:Body, bodyId:number, shade:T.Color, bearing?:Body};
 type Bin={geometry:T.BufferGeometry,material:T.Material,items:Instance[],mesh?:T.InstancedMesh};
-type Driver={mesh:T.InstancedMesh,index:number,body:Body,local:T.Matrix4};
+type Driver={mesh:T.InstancedMesh,index:number,body:Body,local:T.Matrix4,bearing?:Body};
 
 function texture(width:number,height:number,draw:(ctx:CanvasRenderingContext2D)=>void){
   const canvas=document.createElement('canvas'); canvas.width=width;canvas.height=height;
@@ -165,6 +171,7 @@ export class Batch {
   surfaces:Surfaces;
   cast:boolean;
   current?:Body;
+  bearing?:Body;
   constructor(surfaces:Surfaces,cast=true){this.surfaces=surfaces;this.cast=cast}
   add(name:string,material:string,color:string,matrix:T.Matrix4){
     const id=name+'|'+material;
@@ -174,7 +181,7 @@ export class Batch {
     const root=this.current;
     const driven=root&&(root.motion||root.kind===KIND.ROPE);
     if(root&&!driven)local.premultiply(transform(root,unit));
-    bin.items.push({local,shade:new T.Color(color),root:driven?root:undefined,bodyId:root?.id??0});
+    bin.items.push({local,shade:new T.Color(color),root:driven?root:undefined,bodyId:root?.id??0,bearing:this.bearing});
   }
   shape(name:string,mat:string,c:string,x:number,y:number,z:number,w=1,h=1,d=1,yaw=0,pitch=0,roll=0){
     tmp.position.set(x,y,z);tmp.rotation.set(pitch,yaw,roll,'YXZ');tmp.scale.set(w,h,d);tmp.updateMatrix();
@@ -228,13 +235,13 @@ export class Batch {
       mesh.visible=true;mesh.count=n;
       mesh.frustumCulled=true;mesh.boundingSphere=null;
       for(let index=0;index<n;index++){
-        const {local,shade,root,bodyId}=bin.items[index];
+        const {local,shade,root,bodyId,bearing}=bin.items[index];
         mesh.setMatrixAt(index,local);
         mesh.setColorAt(index,shade);
         if(root){
           mesh.frustumCulled=false;
           this.moving.add(mesh);
-          this.driven.push({mesh,index,body:live?.get(bodyId)??root,local});
+          this.driven.push({mesh,index,body:live?.get(bodyId)??root,local,bearing:bearing&&(live?.get(bearing.id)??bearing)});
         }
       }
       mesh.instanceMatrix.needsUpdate=true;
@@ -248,6 +255,9 @@ export class Batch {
     for(const t of this.driven) {
       const b=t.body;
       transform(b,unit,alpha);
+      // An illuminated direction marker tracks the destination even as
+      // the turntable rotates below it. Keep the platform translation.
+      if(t.bearing)orientMark(unit,t.bearing);
       const motion=this.localMotion?.get(b);
       if(motion)unit.multiply(motion);
       if(r&&b.kind===KIND.ROPE){

@@ -44,3 +44,22 @@ test('a streamed batch reuses its instance buffers and resolves the new slot for
   assert.equal(now.visible,false);
   base.dispose();
 });
+test('a route light keeps pointing at a live landing as its turntable rotates',async()=>{
+ const sim=await lab();
+ const kit={geometries:new Map([['box',new BoxGeometry()]]),materials:new Map([['basic',new MeshLambertMaterial()]])} as unknown as Surfaces;
+ const root=new Batch(kit);
+ sim.replace([{x:3,y:.1,z:2,motion:MOTION.TURN,amp:1,period:2},{x:-4,y:3,z:8,motion:MOTION.X,amp:1.2,period:4}]);
+ root.current=sim.bodies[0];root.bearing=sim.bodies[1];
+ root.box('#fff',0,.04,0,1,1,1);
+ root.seal(sim.byId);
+ const model=new Matrix4();
+ for(let i=0;i<500;i++){
+   sim.tick({});root.update(sim.runner);
+   (root.root.children[0] as InstancedMesh).getMatrixAt(0,model);
+   const [b,d]=sim.bodies;
+   const len=Math.hypot(d.x-b.x,d.z-b.z);
+   assert.ok(Math.abs(-model.elements[8]-(d.x-b.x)/len)<1e-6);
+   assert.ok(Math.abs(-model.elements[10]-(d.z-b.z)/len)<1e-6);
+ }
+ root.dispose()
+});

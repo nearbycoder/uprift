@@ -23,8 +23,11 @@ const tutorials:Record<number,[Binding,string]>={
 };
 export function nextRoof(run:Run):Body|undefined{
   const s=run.sim,r=s.runner;
-  if(run.custom)return s.bodies.find(b=>b.kind===KIND.GOAL);
   const parent=s.byId.get(r.ground||r.grabbed);
+  if(run.custom){
+    const next=parent&&parent.tag>0?s.bodies.find(b=>!b.off&&b.tag===parent.tag+1&&b.route===parent.route):undefined;
+    return next??s.bodies.find(b=>b.kind===KIND.GOAL);
+  }
   if(parent&&parent.tag>0&&(parent.route===0||parent.route===5))return run.stream.next(parent);
   let best=Infinity,goal;
   for(const b of s.bodies){
@@ -156,7 +159,7 @@ export class Hud{
     }else{show(h.compass,false);show(h.waypoint,false);this.travel=0}
     let msg='';
     const cue=r.cue;
-    if(r.ground===43)msg=k('retry')+' Return to relay or find a ladder';
+    if(!run.custom&&r.ground===43)msg=k('retry')+' Return to relay or find a ladder';
     else if(cue&&cue!==MOVE.KONG&&cue!==MOVE.SAFETY_VAULT){
       const action=cue===MOVE.SWING_LAUNCH||cue===MOVE.POLE_JUMP||cue===MOVE.WALL_JUMP?'jump':cue===MOVE.UNDERBAR||cue===MOVE.LANDING_ROLL?'duck':'grip';
       msg=k(action)+' '+moves[cue];
