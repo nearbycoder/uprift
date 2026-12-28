@@ -14,7 +14,7 @@ The engine runs a numerical simulation in Blood and a browser host in TypeScript
 
 [contract.blood](../engine/src/contract.blood) defines C-layout structs of 64-bit floats, tuning defaults and stable numeric constants. [abi.mjs](../tools/abi.mjs) generates the field order, TypeScript types and defaults for [abi.ts](../engine/abi.ts). The bridge allocates fixed-capacity memory for runners, controls, bodies, posture and forecast results. Stable views expose this data to the host without serializing a scene each tick.
 
-To change the contract, edit Blood first and run `npm run engine`. Keep existing identifiers stable for stored traces. Append new fields to versioned formats or ship a reader for the old shape. Re-run the native and browser suites. CI fails if a fresh build changes the committed bindings or WASM file. Release builds link LLVM bitcode. [The linker helper](../tools/linker.sh) resolves the LLVM 23.1.1 WebAssembly linker distributed with Rust 1.99.1 so the build uses a known optimizer on different hosts. Set `BLOOD_WASM_LD` to its output before `npm run engine` to match CI.
+To change the contract, edit Blood first and run `npm run engine`. Keep existing identifiers stable for stored traces. Append new fields to versioned formats or ship a reader for the old shape. Re-run the native and browser suites. CI fails if a fresh build changes the committed bindings or WASM file. Release builds link LLVM bitcode. [The browser build](../tools/build-wasm.sh) fetches a matching Clang and LLD 23.1.6 from WASI SDK 35 for Linux x86-64, Linux ARM64 and Apple Silicon. The target stays `wasm32-unknown-unknown` without WASI imports. Set both `BLOOD_CC` and `BLOOD_WASM_LD` for a local override. Release CI uses the pinned pair.
 
 ## World and collision
 

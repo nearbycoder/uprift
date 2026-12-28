@@ -55,7 +55,7 @@ Open the printed local address for the site or append `play/` to launch the game
 
 ### Change the Blood engine
 
-Use a supported machine with Bash, Git, curl, a C toolchain and LLVM 23’s `wasm-ld`. For the same linker as CI, install rustup and run `export BLOOD_WASM_LD="$(tools/linker.sh)"` first. The helper installs a pinned minimal Rust toolchain only to supply LLD. No Rust source is compiled.
+Use Bash, Git, curl, tar and a C toolchain. The setup downloads Blood and a checksum-verified Clang and LLD pair from [WASI SDK 35](https://github.com/WebAssembly/wasi-sdk/releases/tag/wasi-sdk-35) for the browser target. This native setup is only needed to change the engine.
 
 ~~~sh
 npm run setup

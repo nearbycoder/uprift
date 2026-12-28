@@ -34,8 +34,6 @@ jobs:
       - name: Test Blood and check the generated ABI and WebAssembly
         run: |
           npm run test:engine
-          export BLOOD_WASM_LD="$(tools/linker.sh)"
-          test -x "$BLOOD_WASM_LD"
           npm run engine
           git hash-object public/uprift.wasm
           git diff --exit-code -- engine/abi.ts public/uprift.wasm
