@@ -80,7 +80,7 @@ function structure(batch:Batch,b:Body,p:Finish,rand:()=>number,theme:number){
     for(const side of [-1,1])batch.box('#253948',w*side*0.396,0.009,0,0.115,0.014,d*0.93);
   } else if(k===KIND.BOULDER){
     const pink=p.wall==='#ab4ca5';
-    batch.model('island',0,0,0,w/4,h/4.01,d/4,0,pink?{leaf:'#f89ac2',stone:'#826693',vine:'#bb658f',vein:'#634983'}:{});
+    batch.model('island',0,0,0,w/4,h/3.63,d/4,0,pink?{leaf:'#f89ac2',stone:'#826693',vine:'#bb658f',vein:'#634983'}:{});
     batch.box(pink?'#f9ddc1':'#cdca94',0,-0.062,0,w*0.84,0.142,d*0.83,0,'deck');
     for(const side of [-1,1])for(const sign of [-1,1]){
       if((b.id+side*(sign+2))%4===0)batch.model('petal',side*w*0.45,-0.11,sign*d*0.4,0.62,0.54+rand()*0.48,0.69,0,pink?{blade:'#bd73a2',bloom:'#f6e5cf',edge:'#f67db1'}:{});
@@ -152,6 +152,13 @@ function structure(batch:Batch,b:Body,p:Finish,rand:()=>number,theme:number){
   } else if(k===KIND.BEAM || k===KIND.CRANE){
     if(w>d)batch.model('truss',0,0,0,d,h,w/4,PI/2,{paint:p.rail});
     else batch.model('truss',0,0,0,w,h,d/4,0,{paint:p.rail});
+    if(min(w,d)>1.46){
+      for(const s of [-1,1]){
+        const across=w>d;
+        const span=across?d:w;
+        batch.shape('plane','warning','#fff',across?0:s*span*0.35,0.021,across?s*span*0.35:0,max(w,d)*0.967,.034*span+.046,1,across?0:PI*.5,-PI/2);
+      }
+    }
     if(k===KIND.CRANE)for(const s of [-1,1])for(const q of [-1,1]){
       batch.tube(dark,v(s*w*0.477,0,q*d*0.472),v(s*0.21,5.8,q*0.18),0.026);
       batch.box(dark,0,5.8,0,0.52,0.5,0.52);

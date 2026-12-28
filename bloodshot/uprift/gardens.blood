@@ -41,7 +41,7 @@ priv fn botany(mut s: Studio, mut g: bloodshot.Geometry3D) {
     let ivy = bloodshot.Mesh3D {}
     box3(mut moss,0.0,-0.142,0.0,4.0,0.283,4.0,0.097)
     box3(mut rock,0.0,-0.61,0.0,3.94,0.92,3.94,0.21)
-    chip(mut rock,-0.18,-1.25,0.0,2.04,1.82,2.07)
+    chip(mut rock,-0.18,-1.68,0.0,2.04,1.82,2.07)
     chip(mut vein,0.38,-1.94,0.0,1.23,1.47,1.41)
     for n in 0..16u64 {
         let a = n.to_f32()*2.39996
@@ -49,7 +49,7 @@ priv fn botany(mut s: Studio, mut g: bloodshot.Geometry3D) {
         let z = a.sin()
         let h = (n%7).to_f32()*0.27+1.23
         let taper = if n%3==0 { 0.53 } else { 0.84 }
-        let p=v(x*1.46,-0.38,z*1.48)
+        let p=v(x*1.46,-0.65,z*1.48)
         let tip=v(x*taper,-h,z*taper)
         twig(mut rock,p,tip,0.593,0.31)
         twig(mut vein,tip,v(x*taper*0.63,-h-0.36-h*0.14,z*taper*0.73),0.314,0.06)

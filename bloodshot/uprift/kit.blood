@@ -72,6 +72,8 @@ priv fn utility(mut s: Studio, mut g: bloodshot.Geometry3D) {
 priv fn truss(mut s: Studio, mut g: bloodshot.Geometry3D) {
     let frame = bloodshot.Mesh3D {}
     let lattice = bloodshot.Mesh3D {}
+    let angle = bloodshot.Mesh3D {}
+    let rivets = bloodshot.Mesh3D {}
     for a in [-1.0f32,1.0f32] {
         let x = a*0.431
         for b in [-1.0f32,1.0f32] {
@@ -82,11 +84,21 @@ priv fn truss(mut s: Studio, mut g: bloodshot.Geometry3D) {
             let high = if j%2==0 { -0.08f32 } else { -0.92f32 }
             lattice.push_strut(v(x,high,z),v(x,-1.0-high,z+1.0),0.041,0.043)
             box3(mut lattice,0.0,-0.83,z,0.86,0.041,0.099,0.0)
+            box3(mut angle,0.307*a,-0.006,z+0.5,0.025,0.024,0.982,0.0)
+            box3(mut angle,x,-0.501,z+0.039,0.091,0.938,0.065,0.0)
+            for slot in [0.102f32,0.892f32] {
+                box3(mut rivets,0.413*a,0.0,z+slot,0.046,0.012,0.046,0.0)
+            }
+            if j%2==0 {
+                box3(mut rivets,x,-0.166,z+0.5,0.104,0.091,0.548,0.0)
+            }
         }
     }
     box3(mut frame,0.0,-0.037,0.0,0.83,0.077,4.0,0.0)
     module_part(mut s,mut g,"truss__paint",move frame,pilot())
     module_part(mut s,mut g,"truss__brace",move lattice,rgb(207,100,32))
+    module_part(mut s,mut g,"truss__angle",move angle,chalk())
+    module_part(mut s,mut g,"truss__rivets",move rivets,steel())
     let rails = bloodshot.Mesh3D {}
     for a in [-0.44f32,0.44f32] {
         tube(mut rails,v(a,0.0,0.0),v(a,-3.0,0.0),0.044,0.044)

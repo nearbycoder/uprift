@@ -1,5 +1,5 @@
 {
-  "source": "2783d285ebc4415ad80810249489f289ae7b1dc23831f5f1ca946e19d06bfdd3",
+  "source": "008bbe71b9e16eeb794fa3774e5738895d95453b5fdaea49b03be857b7f2cbbc",
   "files": {
     "runner.glb": {
       "bytes": 3419644,
@@ -12,14 +12,14 @@
       "triangles": 59624
     },
     "yard.glb": {
-      "bytes": 500588,
-      "hash": "d1dd23085a6ab6a46f948aac8322a6bfc79f30cdd69d89a2047fe8f9ac5ce977",
-      "triangles": 13314
+      "bytes": 525152,
+      "hash": "c69282e1f4fd48f6eac5706cd23e67e4f8fa28f8de4e562d10da4768086f6634",
+      "triangles": 13746
     },
     "yard-low.glb": {
-      "bytes": 373660,
-      "hash": "45746bf9f90b491f559b984db8b01f26c335e1124727a94902539397d67224f9",
-      "triangles": 7948
+      "bytes": 398164,
+      "hash": "027a4259c60260e59c31c715afd965d8b96c82f367c46128789c5831522b221b",
+      "triangles": 8378
     }
   },
   "modules": {
@@ -463,7 +463,9 @@
       "bundle": "yard",
       "parts": [
         "truss__paint",
-        "truss__brace"
+        "truss__brace",
+        "truss__angle",
+        "truss__rivets"
       ],
       "min": [
         -0.492,
@@ -472,7 +474,7 @@
       ],
       "max": [
         0.492,
-        0.0015,
+        0.006,
         2.02766
       ]
     },
@@ -630,7 +632,7 @@
       ],
       "max": [
         2.24654,
-        0.29818,
+        -0.0005,
         2.25937
       ]
     },
