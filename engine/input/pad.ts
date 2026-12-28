@@ -44,7 +44,7 @@ export const padLayout = (bumper = false) =>
   bumper ? { ...padDefaults, jump: 4, grip: 5, side: 0, dive: 2 } : { ...padDefaults };
 export const inputDefaults = () => ({
   stickDeadzone: 0.135,
-  lookDeadzone: 0.158,
+  lookDeadzone: 0.16,
   stickSpeed: 1,
   swipeSpeed: 1,
   rumble: true,
@@ -101,6 +101,9 @@ export class GamepadState {
   private lastMove: Axis = { x: 0, y: 0 };
   private lastAim: Axis = { x: 0, y: 0 };
   private error = false;
+  private devices = new Map<number, number>();
+  private alreadyHeld = 0;
+  lost = false;
 
   reset() {
     this.down.clear();
@@ -116,20 +119,57 @@ export class GamepadState {
     for (const id of this.down) this.muted.add(id);
     this.taps.clear();
   }
+  // A second pad can take over on a new press or a deliberate deflection.
+  // A held trigger on the first pad must not steal focus back on every frame.
   private scan() {
+    this.lost = false;
+    this.alreadyHeld = 0;
     if (this.error || !navigator.getGamepads) return;
     try {
       const pads = navigator.getGamepads();
-      let first: Gamepad | undefined, selected: Gamepad | undefined;
+      let first: Gamepad | undefined, selected: Gamepad | undefined, newcomer: Gamepad | undefined;
+      let priority = 0;
+      let firstHeld = 0;
       for (const pad of pads) {
-        if (!pad?.connected) continue;
-        first ??= pad;
+        if (!pad?.connected || pad.mapping === 'xr-standard') continue;
+        const previous = this.devices.get(pad.index) ?? 0;
+        if (!first) {
+          first = pad;
+          firstHeld = previous;
+        }
         if (pad.index === this.index) selected = pad;
-        else if (pad.buttons.some(b => b.pressed)) return pad;
+        let mask = 0;
+        for (let n = 0; n < 16; n++) {
+          const b = pad.buttons[n];
+          if (b?.pressed || ((n === 6 || n === 7) && b?.value > (previous & (1 << n) ? 0.14 : 0.29)))
+            mask |= 1 << n;
+        }
+        const motion = Math.max(
+          Math.hypot(pad.axes[0], pad.axes[1]),
+          Math.hypot(pad.axes[2] ?? 0, pad.axes[3] ?? 0),
+        );
+        if (motion > (previous & 65536 ? 0.24 : 0.52)) mask |= 65536;
+        this.devices.set(pad.index, mask);
+        const edge = mask & ~previous;
+        const rank = edge & 65535 ? 2 : edge ? 1 : 0;
+        if (rank > priority || (rank && rank === priority && pad.index === this.index)) {
+          newcomer = pad;
+          this.alreadyHeld = previous;
+          priority = rank;
+        }
       }
-      return selected ?? first;
+      for (const id of this.devices.keys()) {
+        if (!pads[id]?.connected) this.devices.delete(id);
+      }
+      this.lost = this.index >= 0 && !selected;
+      if (this.lost) {
+        this.alreadyHeld = firstHeld;
+        return first;
+      }
+      return newcomer ?? selected ?? first;
     } catch {
       this.error = true;
+      this.lost = !!this.active;
     }
   }
   read(settings: InputSettings, pad = this.scan()) {
@@ -137,7 +177,8 @@ export class GamepadState {
       if (this.active) this.reset();
       return false;
     }
-    if (this.index !== pad.index) {
+    const switching = this.index !== pad.index;
+    if (switching) {
       this.reset();
       this.index = pad.index;
     }
@@ -159,7 +200,8 @@ export class GamepadState {
       const isTrigger = n === 6 || n === 7;
       const held = b && (b.pressed || (isTrigger && b.value > (down.has(n) ? 0.14 : 0.29)));
       if (held) {
-        if (!down.has(n)) taps.add(n);
+        if (switching && this.alreadyHeld & (1 << n)) this.muted.add(n);
+        else if (!down.has(n)) taps.add(n);
         down.add(n);
       } else {
         if (down.delete(n)) release.add(n);
@@ -176,5 +218,54 @@ export class GamepadState {
         .playEffect('dual-rumble', { startDelay: 0, duration, strongMagnitude: strong, weakMagnitude: weak })
         .catch(() => {});
     } catch {}
+  }
+}
+
+// Estimate *resting* drift, never thumb travel. A deliberately moving stick,
+// loss of focus or too few samples leaves both manual settings untouched.
+export class StickCalibration {
+  private started = 0;
+  private index = -1;
+  private count = 0;
+  private peak = [0, 0];
+  private origin = [0, 0, 0, 0];
+  running = false;
+  start(pad: Gamepad, now: number) {
+    this.started = now;
+    this.index = pad.index;
+    this.count = 0;
+    this.peak.fill(0);
+    this.running = true;
+  }
+  sample(pad: Gamepad | undefined, now: number) {
+    if (!this.running) return;
+    const elapsed = now - this.started;
+    if (!pad || pad.index !== this.index || elapsed > 2600 || elapsed < 0) {
+      this.running = false;
+      return 'cancelled';
+    }
+    if (elapsed < 400) return;
+    for (let stick = 0; stick < 2; stick++) {
+      const offset = stick * 2,
+        x = pad.axes[offset],
+        y = pad.axes[offset + 1];
+      if (this.count === 0) {
+        this.origin[offset] = x;
+        this.origin[offset + 1] = y;
+      }
+      const motion = Math.hypot(this.origin[offset] - x, this.origin[offset + 1] - y);
+      const magnitude = Math.hypot(x, y);
+      if (!Number.isFinite(magnitude) || magnitude > 0.3 || motion > 0.072) {
+        this.running = false;
+        return 'moving';
+      }
+      this.peak[stick] = Math.max(this.peak[stick], magnitude);
+    }
+    this.count++;
+    if (elapsed < 1550) return;
+    this.running = false;
+    if (this.count < 12) return 'cancelled';
+    // Quantize upward to the same step as the manual adjustment.
+    return this.peak.map(n => Math.max(0.06, Math.ceil((n + 0.035) * 200) / 200));
   }
 }

@@ -101,7 +101,6 @@ class Game {
 
   private timer = 0;
   private before = 0;
-  private stateSince = 0;
   private lastBuild = 0;
   private lastRespawn = 0;
   private lastSaveError = false;
@@ -240,6 +239,7 @@ class Game {
     this.overlay.addEventListener('change', change);
     document.addEventListener('visibilitychange', () => {
       this.mixer.silent(document.hidden);
+      if (!document.hidden) this.view.dirty = true;
       this.before = 0;
       if (document.hidden) {
         if (this.screen === 'play') this.display('pause');
@@ -545,7 +545,7 @@ class Game {
     if (s === 'play') box.replaceChildren();
     this.controllerPanel =
       s === 'settings' && this.configDevice === 'gamepad' && this.tab === 'Controls'
-        ? new ControllerPanel(box)
+        ? new ControllerPanel(box, p.settings)
         : undefined;
     if ((s === 'settings' || s === 'closet') && box.firstElementChild) {
       box.firstElementChild.scrollTop = page;
@@ -576,7 +576,7 @@ class Game {
     if (s === 'settings' && before !== 'settings') this.configDevice = this.input.device;
     this.previous = before;
     this.screen = s;
-    this.stateSince = performance.now();
+    this.view.dirty = true;
     this.binding = undefined;
     this.padBinding = undefined;
     this.overlay.replaceChildren();
@@ -744,6 +744,7 @@ class Game {
       const key = d.setting;
       if (!Object.hasOwn(p.settings, key)) return;
       Object.assign(p.settings, { [key]: e.type === 'checkbox' ? e.checked : n });
+      if (this.tab === 'Camera' || key === 'trail') this.view.dirty = true;
       if (key === 'trail') this.view.avatar.dress(outfit(p.dress, p.settings.trail));
       this.mixer.apply();
       this.store();
@@ -776,6 +777,7 @@ class Game {
   }
   private effect(winner?: Choice) {
     const run = this.run;
+    this.view.dirty = true;
     this.view.dusk = winner === 'dusk';
     this.view.storm = winner === 'sun' ? -1 : winner === 'rain' ? 1 : 0;
     run.weather = winner === 'rain' ? 1 : winner === 'sun' && run.zone === 6 ? -1 : 0;
@@ -922,14 +924,38 @@ class Game {
         this.padBinding = undefined;
         this.paint();
         return;
+      case 'pad-tuning':
+        if (this.padBinding) {
+          this.padBinding = undefined;
+          this.paint();
+        }
+        this.controllerPanel?.toggleTuning();
+        this.padMenu.reset();
+        return;
+      case 'calibrate':
+        if (this.controllerPanel?.testing) this.controllerPanel.meters.start(this.input.controller);
+        return;
+      case 'vibrate':
+        if (this.controllerPanel?.testing && s.rumble) this.input.controller.pulse(0.5, 0.65, 180);
+        return;
       case 'pad-test':
+        if (this.padBinding) {
+          this.padBinding = undefined;
+          this.paint();
+        }
         this.controllerPanel?.toggle();
+        this.padMenu.reset();
         this.input.controller.waitForRelease();
         return;
       case 'pad-face':
       case 'pad-bind':
         if (this.controllerPanel?.testing) return;
-        if (padActions.includes(value as PadAction) && value !== 'menu') this.padBinding = value as PadAction;
+        if (!padActions.includes(value as PadAction) || value === 'menu') return;
+        const selected = value as PadAction;
+        if (this.padBinding && key === 'pad-face') {
+          if (swapPad(s.padMap, this.padBinding, s.padMap[selected])) this.store();
+          this.padBinding = undefined;
+        } else this.padBinding = this.padBinding === selected ? undefined : selected;
         this.input.controller.waitForRelease();
         this.paint();
         return;
@@ -1186,7 +1212,9 @@ class Game {
         view.frame(this.sim, 1, step, run.done && !run.failure, false, true);
       } else if (this.screen === 'closet') {
         this.portrait?.draw(this.scratch, view.avatar, el('.wardrobe'), input, this.category, step);
-      } else if (now - this.lastPaint > 64 || now - this.stateSince < 120) {
+      } else if (view.dirty || (this.screen === 'finish' && now - this.lastPaint > 64)) {
+        // Paused scenes have no simulation changes. Keep polling every
+        // display frame for menus and the tester without resubmitting 3D.
         this.lastPaint = now;
         view.frame(this.sim, 1, Math.min(0.075, Math.max(dt, 1 / 20)), run.done && !run.failure);
       }

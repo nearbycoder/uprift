@@ -2,6 +2,7 @@
 // standard-layout controller. These probes also exercise the WebGPU build.
 import assert from 'node:assert/strict';
 import { browse, launch, log, shot, sheet } from './browser.mjs';
+import { touchDriver } from './touch-driver.mjs';
 
 await browse(async (browser, url) => {
   const errors = [],
@@ -118,6 +119,14 @@ await browse(async (browser, url) => {
       await click('controls/gamepad');
       await page.mouse.move(15, 15);
       await snap(page, 'controller-neutral', false);
+      await page.evaluate(() => {
+        const frame = lab.view.frame.bind(lab.view);
+        window.worldPaints = 0;
+        lab.view.frame = (...args) => {
+          worldPaints++;
+          return frame(...args);
+        };
+      });
       if (process.env.DOCS) {
         await page.locator('#overlay > .dialog').screenshot({
           path: 'docs/images/xbox.png',
@@ -150,7 +159,44 @@ await browse(async (browser, url) => {
       assert.match(await page.locator('.pad-readout').textContent(), /60%/);
       assert.notEqual(await page.locator('[data-pad="10"]').getAttribute('transform'), 'translate(0.0 0.0)');
       await snap(page, 'test-mode', false);
+      assert.equal(
+        await page.evaluate(() => window.worldPaints),
+        0,
+        'controller tester must not redraw the frozen world',
+      );
+      assert.deepEqual(await page.locator('.travel-meter output').allTextContents(), ['0%', '60%']);
+      assert.deepEqual(await page.locator('.stick-name output').allTextContents(), ['100%', '85%']);
+      for (const [width, height] of [
+        [683, 436],
+        [390, 844],
+        [320, 685],
+        [1024, 720],
+      ]) {
+        await page.setViewportSize({ width, height });
+        await snap(page, 'monitor-' + width, false);
+        const box = await page
+          .locator('.controller-dialog')
+          .evaluate(el => [el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight]);
+        assert.ok(box[0] <= 1, 'meter overflow at ' + width + ' · ' + box);
+        if (width >= 660) assert.ok(box[1] <= 1, 'meter height at ' + width + ' · ' + box);
+      }
+      await page.setViewportSize({ width: 1332, height: 850 });
       for (const i of [0, 1, 4, 7, 14]) await button(i, 0);
+      await axis(0.08, 0, 0, 0.014);
+      assert.ok(
+        (await page.evaluate(() => window.worldPaints)) > 0,
+        'resizing must refresh the paused canvas',
+      );
+      await click('vibrate');
+      assert.equal(await page.evaluate(() => pulses.at(-1)[0]), 'dual-rumble');
+      await button(8);
+      await wait(() => document.querySelector('.calibration span').textContent.includes('Measuring'));
+      await button(8, 0);
+      await wait(() => document.querySelector('.calibration span').textContent.includes('saved'));
+      assert.deepEqual(
+        await page.evaluate(() => [lab.input.options.stickDeadzone, lab.input.options.lookDeadzone]),
+        [0.115, 0.06],
+      );
       await axis(0, 0);
       await tap(9);
       assert.equal(await page.locator('.pad-lab.testing').count(), 0);
@@ -173,6 +219,23 @@ await browse(async (browser, url) => {
           'no horizontal overflow at ' + width,
         );
       }
+      await page.setViewportSize({ width: 683, height: 436 });
+      assert.ok(
+        await page.locator('.controller-dialog').evaluate(el => el.scrollHeight <= el.clientHeight + 1),
+        'compact layout fits the screenshot height',
+      );
+      await click('pad-tuning');
+      await snap(page, 'controller-tuning', false);
+      assert.equal(await page.locator('.response').isVisible(), true);
+      assert.equal(await page.locator('.bindings').isVisible(), false);
+      await click('pad-tuning');
+      await click('pad-bind/jump');
+      await page.locator('[data-pad="2"]').click();
+      assert.deepEqual(
+        await page.evaluate(() => [lab.input.options.padMap.jump, lab.input.options.padMap.grip]),
+        [2, 0],
+      );
+      await click('pad-reset');
       await page.setViewportSize({ width: 1332, height: 850 });
       assert.equal(await page.locator('[data-pad="3"].active').count(), 0);
       await click('pad-bind/jump');
@@ -261,43 +324,7 @@ await browse(async (browser, url) => {
       });
       log(page, errors);
       const id = 'touch' + width;
-      const cdp = await page.context().newCDPSession(page);
-      const fingers = new Map();
-      const send = type =>
-        cdp.send('Input.dispatchTouchEvent', {
-          type,
-          touchPoints: Array.from(fingers, ([id, p]) => ({
-            id,
-            x: p.x,
-            y: p.y,
-            force: 1,
-            radiusX: 4,
-            radiusY: 4,
-          })),
-        });
-      const down = async (id, p) => {
-        fingers.set(id, p);
-        await send('touchStart');
-      };
-      const move = async (id, p) => {
-        fingers.set(id, p);
-        await send('touchMove');
-      };
-      const up = async id => {
-        const { x, y } = fingers.get(id);
-        fingers.delete(id);
-        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [{ id, x, y }] });
-      };
-      const center = async q => {
-        const b = await page.locator(q).boundingBox();
-        assert.ok(b, 'Missing ' + q);
-        return { x: b.x + 0.5 * b.width, y: b.y + 0.5 * b.height, w: b.width };
-      };
-      const act = key =>
-        page
-          .locator('[data-act="' + key + '"]:visible')
-          .first()
-          .tap();
+      const { down, move, up, center, act } = await touchDriver(page);
       const p = () =>
         page.evaluate(() => ({
           y: lab.sim.runner.y,

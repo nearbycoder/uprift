@@ -6,6 +6,7 @@ import {
   type GamepadState,
 } from '../../engine/input/pad.ts';
 import { esc } from './dom.ts';
+import { PadMeters } from './pad-meters.ts';
 
 // All physical controls, travel and recesses live in one coordinate system.
 // The two shells share the same contour so both grips scale with the panel.
@@ -197,8 +198,14 @@ export class ControllerPanel {
   private right = '';
   private available?: boolean;
   private locked: number;
+  private layout: HTMLElement;
+  private tune: HTMLButtonElement;
+  readonly meters: PadMeters;
   testing = false;
-  constructor(root: HTMLElement) {
+  constructor(root: HTMLElement, settings: InputSettings) {
+    this.layout = root.querySelector('.pad-layout')!;
+    this.tune = root.querySelector('[data-act="pad-tuning"]')!;
+    this.meters = new PadMeters(this.layout, settings);
     this.status = root.querySelector('#device-live')!;
     this.legend = root.querySelector('.pad-legend')!;
     this.keys = root.querySelector('.pad-readout')!;
@@ -245,15 +252,22 @@ export class ControllerPanel {
     this.bindings.forEach((node, id) => node.classList.toggle('highlight', id === target));
     const msg =
       this.locked >= 0
-        ? 'Press a new button · Menu cancels'
+        ? this.labels[this.locked].split(' · ')[1] + ' · Press or tap a button'
         : this.down ||
           (this.testing ? 'Press buttons or move the sticks' : target >= 0 ? this.labels[target] : '');
     this.legend.hidden = !!msg;
     this.keys.hidden = !msg;
     if (this.keys.textContent !== msg) this.keys.textContent = msg;
   }
+  toggleTuning() {
+    const on = this.layout.classList.toggle('pad-tuning');
+    this.tune.setAttribute('aria-pressed', String(on));
+    this.tune.querySelector('span')!.textContent = on ? 'Buttons' : 'Tuning';
+  }
   toggle() {
     this.testing = !this.testing;
+    this.layout.classList.toggle('testing', this.testing);
+    this.meters.reset();
     this.test.setAttribute('aria-pressed', String(this.testing));
     this.test.querySelector('span')!.textContent = this.testing ? 'Stop test · Menu' : 'Test inputs';
     this.test.closest('.pad-lab')!.classList.toggle('testing', this.testing);
@@ -263,17 +277,19 @@ export class ControllerPanel {
     const online = !!pad.active;
     if (this.available !== online) {
       this.available = online;
-      this.status.textContent = online ? 'Connected' : 'Press a button to connect';
+      this.status.textContent = online ? 'Connected' : 'Press any button';
       this.status.classList.toggle('pressed', online);
       if (!online && this.testing) this.toggle();
     }
+    if (this.testing) this.meters.update(pad);
     let text = '';
     for (let i = 0; i < 16; i++) {
       const part = this.parts[i];
       const down = pad.down.has(i);
       part.classList.toggle('active', down);
       this.bindings[i].classList.toggle('pressed', down);
-      if (down) text += (text ? '   +   ' : '') + (this.testing ? padNames[i] : this.labels[i]);
+      if (down)
+        text += (text ? '   +   ' : '') + (this.testing ? padNames[i].replace('D-', 'D‑') : this.labels[i]);
       if (i === 10 || i === 11) {
         const stick = i === 10 ? pad.move : pad.aim;
         const position = 'translate(' + (stick.x * 18).toFixed(1) + ' ' + (stick.y * 18).toFixed(1) + ')';

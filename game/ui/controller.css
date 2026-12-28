@@ -150,6 +150,9 @@ body[data-device='gamepad'] .pad-help {
     padding: 9px 6px;
   }
 }
+body[data-device='gamepad']:has(.pad-layout.testing, .controller-dialog .listening) .pad-help {
+  display: none;
+}
 body[data-device='gamepad']:is(
     [data-layer='play'],
     [data-layer='closet'],
@@ -560,12 +563,7 @@ body[data-device='gamepad']:is(
     gap: 7px;
   }
 }
-@media (max-height: 520px) and (min-width: 660px) {
-  .controller-dialog {
-    width: min(830px, calc(100% - 28px));
-    padding: 13px 19px;
-    max-height: calc(100dvh - 22px);
-  }
+@media (max-height: 580px) and (min-width: 660px) {
   .controller-dialog {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -599,31 +597,6 @@ body[data-device='gamepad']:is(
     padding: 8px 6px;
     font-size: 11px;
   }
-  .controller-dialog .pad-art {
-    width: min(43vh, 82%);
-  }
-  .controller-dialog .pad-config {
-    padding: 2px 8px;
-  }
-  .controller-dialog .pad-mapping h3 {
-    font-size: 23px;
-  }
-  .controller-dialog .pad-mapping p {
-    font-size: 12px;
-    margin: 6px 0 8px;
-  }
-  .controller-dialog .pad-mapping .bindings {
-    gap: 0 10px;
-  }
-  .controller-dialog .pad-mapping .bindings button {
-    font-size: 11.5px;
-    min-height: 37px;
-  }
-  .pad-layout {
-    display: grid;
-    grid-template-columns: 1fr 1.1fr;
-    gap: 22px;
-  }
 }
 
 .pad-lab.testing .pad-readout {
@@ -638,5 +611,346 @@ body[data-device='gamepad']:is(
 @media (max-height: 700px) {
   body[data-device='gamepad']:has(.controller-dialog) .pad-help {
     display: none;
+  }
+}
+
+/* The input test shares the bindings column. Readouts show physical travel
+   and the exact calibrated vector that reaches the parkour simulation. */
+.pad-meters,
+.pad-layout.testing .pad-mapping,
+.mapping-title [data-act='pad-tuning'] {
+  display: none;
+}
+.pad-layout.testing .pad-meters {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.pad-meters h3 {
+  margin: 0;
+  font: italic 800 29px/1 var(--head);
+  text-transform: uppercase;
+}
+.scope-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px;
+}
+.stick-scope {
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  padding: 13px;
+  background: #101d2e;
+}
+.stick-name,
+.travel-meter,
+.scope-guide,
+.calibration > div {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  font: 700 13px var(--body);
+}
+.stick-scope output {
+  text-align: right;
+  font: 500 12px var(--mono);
+  color: var(--lime);
+  min-width: 4ch;
+  margin-left: auto;
+}
+.stick-scope svg {
+  display: block;
+  width: min(100%, 22dvh, 180px);
+  margin: 9px auto;
+  overflow: visible;
+}
+.travel-meter span {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: #344456;
+}
+.travel-meter i {
+  display: block;
+  height: 100%;
+  background: var(--lime);
+  transform-origin: left;
+  transform: scaleX(0);
+}
+.scope-guide {
+  gap: 18px;
+  justify-content: center;
+}
+.scope-guide span {
+  color: #c4d1df;
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  font: 650 12px var(--body);
+}
+.scope-guide span::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid white;
+  border-radius: 50%;
+}
+.scope-guide span:nth-child(2)::before {
+  background: var(--lime);
+  border: 0;
+}
+.scope-guide span:nth-child(3)::before {
+  background: #f7814a33;
+  border-color: #fe835b;
+}
+.calibration {
+  display: grid;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--edge);
+}
+.calibration [role='status'] {
+  color: #bfcede;
+  font-size: 13px;
+}
+.calibration .bare {
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  color: var(--cloud);
+  font: 700 13px var(--body);
+  text-transform: none;
+  letter-spacing: 0;
+  padding: 8px 15px;
+}
+.calibration .bare:enabled:hover {
+  color: var(--lime);
+}
+.calibration .bare svg {
+  width: 16px;
+  height: 16px;
+}
+@media (max-width: 890px) {
+  .pad-layout.testing .pad-response {
+    display: contents;
+  }
+  .pad-layout.testing .response {
+    order: 3;
+  }
+}
+@media (max-width: 570px) {
+  .pad-layout.testing .pad-meters {
+    gap: 10px;
+  }
+  .pad-meters h3 {
+    display: none;
+  }
+  .stick-scope {
+    padding: 9px 9px 11px;
+  }
+  .scope-pair {
+    gap: 8px;
+  }
+  .stick-scope svg {
+    width: min(100%, 140px);
+    margin: 4px auto;
+  }
+  .stick-name,
+  .travel-meter {
+    font-size: 12px;
+    gap: 5px;
+  }
+  .stick-scope output {
+    font-size: 10px;
+  }
+  .scope-guide {
+    gap: 11px;
+  }
+  .scope-guide span {
+    font-size: 11px;
+    gap: 4px;
+  }
+  .calibration {
+    padding: 12px 0 0;
+  }
+  .calibration .bare {
+    flex: 1;
+    min-height: 42px;
+  }
+  .pad-layout.testing .response {
+    margin-top: -6px;
+  }
+}
+/* Keep the illustration and all action assignments side by side on small
+   landscape displays. Tuning reuses the bindings column at this height. */
+@media (max-height: 580px) and (min-width: 660px) {
+  .controller-dialog {
+    padding: 10px 17px 13px;
+    max-height: calc(100dvh - 16px);
+    width: min(880px, calc(100% - 24px));
+  }
+  .controller-dialog .dialog-head {
+    margin: 0 0 7px;
+  }
+  .controller-dialog .controls-tabs {
+    margin-bottom: 10px;
+  }
+  .pad-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.13fr);
+    grid-template-rows: auto 1fr auto;
+    column-gap: 19px;
+    row-gap: 4px;
+    align-items: start;
+  }
+  .pad-response,
+  .pad-mapping {
+    display: contents;
+  }
+  .pad-lab {
+    grid-column: 1;
+    grid-row: 1/3;
+    display: grid;
+    align-items: center;
+    align-self: stretch;
+  }
+  .controller-dialog .pad-art {
+    width: min(89%, 66vh, 345px);
+  }
+  .controller-dialog .pad-config {
+    padding: 4px 10px 0;
+  }
+  .controller-dialog .pad-caption {
+    height: 34px;
+    padding: 0 5px 5px;
+    font-size: 11.5px;
+  }
+  .controller-dialog .pad-preset {
+    grid-column: 1;
+    grid-row: 3;
+    align-self: center;
+    margin: 3px 0 0;
+    gap: 5px;
+  }
+  .controller-dialog .pad-preset .bare {
+    padding: 6px 8px;
+    font-size: 11.5px;
+    gap: 5px;
+  }
+  .controller-dialog .pad-preset > span {
+    gap: 4px;
+    font-size: 11px;
+  }
+  .controller-dialog .pad-preset > span kbd:last-of-type {
+    margin-left: 2px;
+  }
+  .controller-dialog .pad-preset kbd {
+    transform: scale(0.93);
+  }
+  .controller-dialog .pad-mapping p,
+  .controller-dialog .response,
+  .pad-layout.pad-tuning .bindings {
+    display: none;
+  }
+  .controller-dialog .mapping-title {
+    grid-row: 1;
+    grid-column: 2;
+    gap: 10px;
+    align-items: center;
+  }
+  .controller-dialog .mapping-title h3 {
+    font-size: clamp(19px, 3.2vw, 25px);
+    margin-right: auto;
+  }
+  .mapping-title [data-act='pad-tuning'] {
+    display: inline-flex;
+  }
+  .mapping-title .bare {
+    font-size: 11.5px;
+    padding: 5px 1px;
+    gap: 5px;
+  }
+  .mapping-title .bare[aria-pressed='true'] {
+    color: var(--lime);
+  }
+  .pad-layout.pad-tuning h3 {
+    font-size: 0;
+  }
+  .pad-layout.pad-tuning h3:after {
+    content: 'Response';
+    font-size: 22px;
+  }
+  .pad-layout.pad-tuning [data-act='pad-reset'] {
+    display: none;
+  }
+  .controller-dialog .pad-tuning:not(.testing) .response {
+    grid-column: 2;
+    grid-row: 2/4;
+    display: block;
+    margin: 0;
+    align-self: start;
+    order: unset;
+  }
+  .controller-dialog .response label {
+    padding: 13px 0;
+  }
+  .controller-dialog .pad-mapping .bindings {
+    grid-column: 2;
+    grid-row: 2/4;
+    align-self: stretch;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(8, 1fr);
+    gap: 0 12px;
+  }
+  .controller-dialog .pad-mapping .bindings button {
+    padding: 0 2px;
+    min-height: clamp(27px, 7.6dvh, 42px);
+    font-size: clamp(11.5px, 1.65vw, 13px);
+  }
+  .pad-layout.testing .pad-lab {
+    grid-row: 1/4;
+    align-content: center;
+    gap: 4px;
+  }
+  .pad-layout.testing .pad-meters {
+    grid-column: 2;
+    grid-row: 1/4;
+    gap: 9px;
+  }
+  .pad-meters h3 {
+    display: none;
+  }
+  .stick-scope {
+    padding: 8px 9px;
+  }
+  .stick-scope svg {
+    width: min(100%, clamp(72px, 100dvh - 320px, 175px));
+    margin: 4px auto;
+  }
+  .stick-name,
+  .travel-meter {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .scope-guide {
+    gap: 12px;
+  }
+  .scope-guide span {
+    font-size: 11px;
+  }
+  .calibration {
+    padding-top: 8px;
+    gap: 8px;
+  }
+  .calibration [role='status'] {
+    font-size: 12px;
+  }
+  .calibration .bare {
+    font-size: 12px;
+    padding: 6px 11px;
+    gap: 6px;
+    flex: 1;
   }
 }

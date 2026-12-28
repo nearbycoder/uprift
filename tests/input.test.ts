@@ -1,6 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { GamepadState, inputDefaults, padLayout, radial, swapPad, validPad } from '../engine/input/pad.ts';
+import {
+  GamepadState,
+  StickCalibration,
+  inputDefaults,
+  padLayout,
+  radial,
+  swapPad,
+  validPad,
+} from '../engine/input/pad.ts';
 import { decodeProfile, blank } from '../game/progression/profile.ts';
 import { PhysicsClock, STEP } from '../engine/runtime.ts';
 import { defaultKeys, Input, type Binding } from '../engine/input/controls.ts';
@@ -59,6 +67,65 @@ test('trigger hysteresis and held-button suppression across a menu boundary', ()
   assert.ok(pad.taps.has(0));
   pad.read(settings, device);
   assert.ok(!pad.taps.has(0));
+});
+test('calibration leaves deliberate travel, disconnects and interrupted measurements alone', () => {
+  const calibration = new StickCalibration();
+  const { pad, axes } = xbox();
+  axes.splice(0, 4, 0.07, 0.03, -0.02, 0.01);
+  calibration.start(pad, 100);
+  let result;
+  for (let i = 0; i <= 1600; i += 40) result = calibration.sample(pad, 100 + i) ?? result;
+  assert.deepEqual(result, [0.115, 0.06]);
+  assert.equal(calibration.running, false);
+  calibration.start(pad, 2000);
+  assert.equal(calibration.sample(pad, 2450), undefined);
+  axes[0] = -0.26;
+  assert.equal(calibration.sample(pad, 2470), 'moving');
+  assert.equal(calibration.sample(pad, 3800), undefined);
+  calibration.start(pad, 4000);
+  assert.equal(calibration.sample(undefined, 4500), 'cancelled');
+  calibration.start(pad, 5000);
+  assert.equal(calibration.sample(pad, 8200), 'cancelled');
+  calibration.start(pad, 9000);
+  assert.equal(calibration.sample(pad, 10550), 'cancelled');
+});
+test('two active controllers transfer on new input without replaying held buttons', t => {
+  const one = xbox(),
+    two = xbox();
+  const pads: (Gamepad | null)[] = [one.pad, { ...two.pad, index: 1 } as Gamepad];
+  const old = Object.getOwnPropertyDescriptor(navigator, 'getGamepads');
+  Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => pads });
+  t.after(() => {
+    if (old) Object.defineProperty(navigator, 'getGamepads', old);
+    else Reflect.deleteProperty(navigator, 'getGamepads');
+  });
+  const state = new GamepadState(),
+    settings = inputDefaults();
+  one.buttons[0].pressed = true;
+  assert.ok(state.read(settings));
+  assert.equal(state.active?.index, 0);
+  assert.deepEqual([...state.taps], [0]);
+  two.buttons[7].value = 0.55;
+  state.read(settings);
+  assert.equal(state.active?.index, 1);
+  assert.deepEqual([...state.taps], [7]);
+  for (let i = 0; i < 15; i++) {
+    assert.equal(state.read(settings), false);
+    assert.equal(state.active?.index, 1);
+    assert.equal(state.taps.size, 0);
+  }
+  one.axes[0] = 0.92;
+  state.read(settings);
+  assert.equal(state.active?.index, 0);
+  assert.equal(state.taps.size, 0);
+  assert.ok(state.muted.has(0));
+  pads[0] = null;
+  state.read(settings);
+  assert.equal(state.lost, true);
+  assert.equal(state.active?.index, 1);
+  assert.ok(state.muted.has(7));
+  state.read(settings);
+  assert.equal(state.lost, false);
 });
 test('controller remaps are bijective and a corrupt layout cannot remove Pause', () => {
   const p = blank(),

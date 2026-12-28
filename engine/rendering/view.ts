@@ -23,6 +23,7 @@ export class View {
   readonly chase: Chase;
   readonly canvas: HTMLCanvasElement;
   private size = new ResizeObserver(() => this.resize());
+  dirty = true;
   private landscape!: Landscape;
   weather!: Weather;
   storm = 0;
@@ -100,6 +101,7 @@ export class View {
     this.resize();
   }
   resize() {
+    this.dirty = true;
     const w = Math.max(1, this.canvas.clientWidth),
       h = Math.max(1, this.canvas.clientHeight);
     const c = this.chase.camera;
@@ -109,6 +111,7 @@ export class View {
     this.renderer.setSize(w, h, false);
   }
   build(sim: Simulation, region = 0, stream?: Stream) {
+    this.dirty = true;
     this.light = climates[(this.region = region)].sky;
     this.pool?.bind(sim.bodies);
     this.landscape.load(sim, region, stream);
@@ -175,6 +178,7 @@ export class View {
     }
   }
   frame(sim: Simulation, alpha: number, dt: number, won = false, idling = false, photo = false) {
+    this.dirty = false;
     this.frozen = photo && this.current === sim;
     if (!this.frozen) {
       if (this.current !== sim) this.ambient = 0;

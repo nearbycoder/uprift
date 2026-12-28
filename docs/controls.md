@@ -49,9 +49,9 @@ Open **Move guide** to watch the rooftop line. In Training, stand on a fixed sur
 
 1. Connect a standard-layout controller over Bluetooth or USB. Focus the play page and press a button. Some browsers hide the device until that first press.
 2. Use the D-pad or left stick to move between menu items. A selects, B goes back and Menu pauses. LB and RB change tabs. Use left and right on a slider.
-3. Open **Test inputs**. Sticks move in the illustration, the triggers report pressure and buttons light up as you use them. The tester isolates button presses from the game. Use Menu or the on-screen control to leave it.
-4. To remap, choose an action and press the desired button. An existing assignment swaps with it. Menu stays available. **Bumper Jump** puts Jump on LB, Grab on RB, shoulder swap on A and Dive on X so the right thumb can stay on the camera.
-5. If the camera creeps while the stick is centred, slowly increase the right dead zone. Do the same for the left dead zone if the runner moves. Set look speed after correcting drift. Vibration requires a compatible browser and gamepad.
+3. Open **Test inputs**. Sticks move in the illustration, the triggers report pressure and buttons light up as you use them. The tester isolates button presses from the game. The white rings show the physical sticks. The lime dots show what the game receives after the orange dead zones and response curves. Use Menu or the on-screen control to leave the test.
+4. To remap, choose an action and press the desired button. You can also click or tap the new button on the drawing with no controller connected. An existing assignment swaps with it. Menu stays available. **Bumper Jump** puts Jump on LB, Grab on RB, shoulder swap on A and Dive on X so the right thumb can stay on the camera.
+5. If the camera or runner moves on its own, open **Test inputs** and rest both sticks. Tap **Calibrate** or hold View for one second. A short sample estimates drift and saves both dead zones. Moving a stick cancels the sample. You can also adjust the sliders manually. On short landscape displays, use **Tuning**. **Vibrate** sends a short pulse on compatible hardware when vibration is enabled.
 
 Losing the active gamepad pauses play. Prompts for controllers with other labels still follow the Xbox layout. Browser gamepad APIs expose standard button positions. An uncommon or unmapped device may need an OS mapping.
 

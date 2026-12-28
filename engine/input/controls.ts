@@ -281,11 +281,12 @@ export class Input {
       pad.waitForRelease();
       return;
     }
-    if (change) this.use('gamepad');
-    if (connected && !pad.active && this.pad) {
+    if (connected && (pad.lost || !pad.active) && this.pad) {
       this.use(this.fallback());
       if (this.capture) this.hook('menu');
+      return;
     }
+    if (change) this.use('gamepad');
     this.gamepad.clear();
     if (this.pad) {
       const aim = pad.aim;

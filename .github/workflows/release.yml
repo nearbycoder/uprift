@@ -50,6 +50,7 @@ jobs:
         run: |
           npx playwright install --with-deps chromium
           npm run test:browser
+          npm run test:release
           node tools/check-site.mjs
       - name: Upload the verified browser game
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

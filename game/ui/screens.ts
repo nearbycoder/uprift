@@ -1,5 +1,6 @@
 import { scoreDraft, ranked } from '../progression/exchange.ts';
 import { diagram } from './gamepad.ts';
+import { meters } from './pad-meters.ts';
 import { devices, prompt, movePrompt, xbox } from './prompts.ts';
 import { type Source, type PadAction } from '../../engine/input/pad.ts';
 import { Tuning, MOVE, STATE } from '../../engine/abi.ts';
@@ -412,7 +413,7 @@ export function settings(
         )
         .join('');
       content +=
-        '<div class="pad-layout"><div class="pad-response"><section class="pad-lab"><div class="pad-config"><small id="device-live">Press a button to connect</small>' +
+        '<div class="pad-layout"><div class="pad-response"><section class="pad-lab"><div class="pad-config"><small id="device-live">Press any button</small>' +
         button('pad-test', 'Test inputs', 'AudioLines', 'bare', 'aria-pressed="false"') +
         '</div>' +
         diagram(s.padMap, bindNames) +
@@ -427,10 +428,12 @@ export function settings(
         range('Right dead zone', 'lookDeadzone', s.lookDeadzone, 0.04, 0.36, 0.005) +
         yes('Controller vibration', 'rumble') +
         '</div></div>' +
+        meters +
         '<section class="pad-mapping"><div class="mapping-title"><h3>Button layout</h3>' +
+        button('pad-tuning', 'Tuning', 'SlidersHorizontal', 'bare', 'aria-pressed="false"') +
         button('pad-reset', 'Reset', 'RotateCcw', 'bare') +
         '</div>' +
-        '<p>Choose an action, then press the button to assign it.</p><div class="bindings">' +
+        '<p>Choose an action, then press or tap a controller button.</p><div class="bindings">' +
         binds +
         '</div>' +
         '<div class="pad-preset">' +

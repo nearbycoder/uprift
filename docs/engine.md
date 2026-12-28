@@ -8,7 +8,7 @@ The engine runs a numerical simulation in Blood and a browser host in TypeScript
 2. [Input](../engine/input/controls.ts) polls the standard Gamepad API and collects key, mouse and touch events. Dead zones, press edges and remapping happen before the controller receives a camera-relative vector.
 3. [PhysicsClock](../engine/runtime.ts) accumulates elapsed time and ticks at 120 Hz. A long frame can contribute up to 125 ms. Further delay is counted separately. The clock interpolates selected position, motion and pose channels for the renderer. The Speedrun stopwatch uses real elapsed time after the first input, including pauses.
 4. [Run](../game/session.ts) folds in assistance, wind, switches and mode rules, appends the replay journal, ticks the Blood simulation and advances [Stream](../worlds/stream.ts). Landing events feed checkpoints, activities, unlocks, sound and UI.
-5. [View](../engine/rendering/view.ts) updates the streamed landscape, avatar, weather and camera and submits a frame. A paused menu can redraw at a lower frequency. The editor and replay use independent cameras and simulation state.
+5. [View](../engine/rendering/view.ts) updates the streamed landscape, avatar, weather and camera and submits a frame. A paused menu keeps polling input each display frame. The frozen world only redraws for changes such as a resize or camera adjustment. The editor and replay use independent cameras and simulation state.
 
 ## WebAssembly contract
 

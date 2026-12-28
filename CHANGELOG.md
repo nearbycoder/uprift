@@ -1,5 +1,12 @@
 # Changelog
 
+## Controller update
+
+- Redesigned the Xbox-layout settings to show the entire button map on short landscape displays. Choose an action, then tap a button on the illustration or press it on your gamepad.
+- Added physical and filtered stick readings, live trigger pressure, vibration testing and automatic drift calibration. A second gamepad can take control without repeating a held input.
+- Paused menus keep reading input at display speed while the 3D world stays still.
+- Isolated cancelled Twitch approvals from new sessions. Tied votes follow the command order shown on screen.
+
 ## 0.1.0 · First delivery
 
 ### Play
