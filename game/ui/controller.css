@@ -1,0 +1,56 @@
+kbd.xbox{
+  --ring:#eef3f9;position:relative;display:inline-grid;place-items:center;
+  padding:0;line-height:1;letter-spacing:0;font:800 13px/1 var(--body);
+  color:var(--ring);border:1.4px solid var(--ring);border-radius:50%;
+  background:linear-gradient(#314454,#0d1824);width:22px;height:22px;min-width:22px;
+  box-shadow:inset 0 -2px 1px #040a1380,0 2px 3px #0004;text-shadow:none;vertical-align:middle;
+}
+.xbox[data-key=A]{--ring:#9cf070}.xbox[data-key=B]{--ring:#ff806f}
+.xbox[data-key=X]{--ring:#66c5ff}.xbox[data-key=Y]{--ring:#ffdb6c}
+.xbox.trigger,.xbox.bumper{height:21px;min-width:30px;width:auto;border-radius:8px 8px 4px 4px;font-size:11px}
+.xbox.bumper{border-radius:7px 7px 5px 5px;width:34px;height:17px}
+.xbox.trigger{clip-path:polygon(8% 0%,92% 0,100% 100%,0% 100%);background:var(--cloud);color:var(--ink)}
+.xbox.system{color:var(--cloud);border-color:#adbbcc}
+.xbox.analog{height:24px;width:24px;border:2px solid #b9c8d6;box-shadow:0 0 0 2px #0e1725;font-size:10px}
+.xbox.analog i{position:absolute;top:-5px;width:0;height:0;border:solid transparent;border-width:5px 5px 0;border-top-color:var(--lime)}
+.xbox.dpad{border:0;background:none;box-shadow:none}
+kbd.glass-key{gap:4px}
+body[data-device=gamepad] .tool[data-act=pause],body[data-device=gamepad] .tool[data-act=moves],body[data-device=gamepad] .tool[data-act=photo]{position:relative}
+body[data-device=gamepad] #tools [data-bind]::after{
+  content:attr(data-bind);font:500 9px var(--mono);position:absolute;top:calc(100% + 3px);
+  background:#0a1724d8;border-radius:3px;padding:2px 4px;white-space:nowrap;
+}
+body[data-device=gamepad] #overlay :is(button,a,input,select,summary):focus{
+ outline:2px solid var(--lime);outline-offset:-1px;box-shadow:0 0 0 2px var(--ink);
+}
+body[data-device=gamepad] #overlay .switch:has(input:focus){background:#ffffff1b;outline:2px solid var(--lime);outline-offset:3px}
+.pad-help{display:none}
+body[data-device=gamepad] .pad-help{position:absolute;z-index:7;right:var(--pad);bottom:var(--pad);display:flex;align-items:center;gap:10px;border-radius:5px;background:#0c1726ef;color:#f7f5ed;padding:9px 13px;font:600 12px var(--body)}
+.pad-help span{display:flex;align-items:center;gap:6px}
+.pad-art{max-width:322px;margin:18px auto 9px;aspect-ratio:320/162;position:relative}
+.pad-silhouette{display:block;width:100%}
+.pad-art .part{position:absolute;display:grid;place-items:center;translate:-50% -50%;font-style:normal;width:20px;height:20px;will-change:transform}
+.pad-art .part[data-pad="10"] .xbox,.pad-art .part[data-pad="11"] .xbox{width:32px;height:32px;border-color:#637488}
+.pad-art .part:empty{width:10px;height:10px;border-radius:2px}
+.pad-art .part[data-pad="4"] .xbox,.pad-art .part[data-pad="5"] .xbox{height:13px}
+.pad-art .part.active .xbox,.pad-art .part.active:empty{background:var(--lime);color:#0a1221;box-shadow:0 0 9px #e2ff7669}
+.pad-config{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.pad-config small{font-size:10px}
+.pad-config .pressed{color:var(--lime)}
+.settings .controls-tabs{padding-top:3px}
+.controls-tabs button{padding:10px 11px}
+.controls-tabs button.active{background:var(--orange);color:white}
+.bindings .listening{background:#ff5d2340;outline:1px solid var(--orange)}
+.bindings .listening kbd{background:var(--orange)}
+.bindings button{padding:9px 4px}
+@media(max-width:950px),(max-height:580px){
+ body[data-device=gamepad] .pad-help{display:none}
+ .controls-tabs button{font-size:10px;padding:8px 7px}
+}
+@media(max-width:580px){
+ .pad-art .part{scale:.78}
+ .controls-tabs button{font-size:10px;padding:9px 6px}
+}
+body[data-device=gamepad]:is([data-layer=play],[data-layer=closet],[data-layer=editor],[data-layer=photo],[data-layer=replay]) .pad-help{display:none}
+.quick-actions .buttons{margin-top:5px}
+.quick-actions .soft{font-size:15px;padding:8px;gap:5px}

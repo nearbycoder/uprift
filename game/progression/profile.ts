@@ -1,4 +1,5 @@
 import {cameraDefaults} from '../../engine/rendering/camera.ts';
+import {inputDefaults,padLayout,validPad} from '../../engine/input/pad.ts';
 import {defaultKeys} from '../../engine/input/controls.ts';
 import {soundDefaults} from '../../engine/audio/mixer.ts';
 import {defaults,bracket,type Options} from '../modes/catalog.ts';
@@ -12,7 +13,7 @@ export type RecordRow={options:Options,seconds:number,score:number,altitude:numb
 export type Wardrobe={courier:number,items:Record<string,number>};
 export const storageKey='uprift.player.v1';
 export const config=()=>({
-  ...cameraDefaults,...soundDefaults,keys:{...defaultKeys},quality:1,
+  ...cameraDefaults,...soundDefaults,...inputDefaults(),keys:{...defaultKeys},quality:1,
   assist:true,markers:true,stats:true,timer:true,trail:true,altitude:true,
   flashes:true,profile:false,autorun:false,minimal:false,
   captions:true,trajectory:true,contrast:false,difficulty:defaults.difficulty
@@ -47,8 +48,9 @@ export function decodeProfile(raw:string|null):Profile{
     const o:unknown=JSON.parse(raw);
     if(!object(o))return base;
     const s=populated(base.settings,o.settings);
+    if(!validPad(s.padMap))s.padMap=padLayout();
     if(![0,1,2].includes(s.quality))s.quality=1;
-    for(const [k,min,max] of [['music',0,1],['effects',0,1],['shake',0,1],['distance',2.5,8],['fov',44,100],['sensitivity',0.2,3],['shoulder',0,1.5]] as const)s[k]=Math.max(min,Math.min(max,s[k]));
+    for(const [k,min,max] of [['stickDeadzone',.04,.36],['lookDeadzone',.04,.36],['stickSpeed',.2,3],['swipeSpeed',.2,3],['touchScale',.76,1.32],['touchOpacity',.3,1],['music',0,1],['effects',0,1],['shake',0,1],['distance',2.5,8],['fov',44,100],['sensitivity',0.2,3],['shoulder',0,1.5]] as const)s[k]=Math.max(min,Math.min(max,s[k]));
     populated(base.metrics,o.metrics);
     if(object(o.dress)){
       const c=Number(o.dress.courier);

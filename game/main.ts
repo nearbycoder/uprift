@@ -2,13 +2,16 @@ import '@fontsource/barlow-condensed/latin-800-italic.css';
 import '@fontsource/ibm-plex-mono/latin-500.css';
 import '@fontsource-variable/manrope';
 import './ui/play.css';
+import './ui/controller.css';
+import './ui/touch.css';
+import {inputDefaults,padLayout,padActions,swapPad,type PadAction,type Source} from '../engine/input/pad.ts';
 import {loadModule,PhysicsClock,Simulation} from '../engine/runtime.ts';
 import {defaultKeys,Input,type Binding} from '../engine/input/controls.ts';
 import {View,type Quality} from '../engine/rendering/view.ts';
 import {Instruments} from '../engine/rendering/instruments.ts';
 import {Portrait} from '../engine/rendering/portrait.ts';
 import {Lens} from '../engine/rendering/lens.ts';
-import {Tuning,KIND} from '../engine/abi.ts';
+import {Tuning,KIND,MOVE} from '../engine/abi.ts';
 import {Mixer} from '../engine/audio/mixer.ts';
 import {Trace,vault} from '../engine/replay/trace.ts';
 import {Channel} from '../engine/net/chat.ts';
@@ -23,7 +26,7 @@ import {anchor,band} from '../worlds/atlas.ts';
 import {Studio} from '../editor/studio.ts';
 import {unpack,type Route} from '../editor/route.ts';
 import {Playback} from './replay.ts';
-import {PadMenu} from './ui/stream.ts';
+import {PadMenu,padHelp} from './ui/stream.ts';
 import {filters,cameraPanel} from './ui/modes.ts';
 import * as panels from './ui/screens.ts';
 
@@ -60,6 +63,12 @@ class Game{
   lens?:Lens;
   playback?:Playback;
   binding?:Binding;
+  padBinding?:PadAction;
+  configDevice:Source='keyboard';
+  private lastDevice?:Source;
+  private lastImpact=0;
+  private menuClick=false;
+  private moveOrigin:Screen='pause';
   lastGhost?:Trace;
   file?:Route;
 
@@ -82,8 +91,9 @@ class Game{
     this.profile=p;this.sim=simulations[0];this.scratch=simulations[1];this.view=view;
     ui.innerHTML='<div id="hud"></div><div id="overlay"></div><div id="toast" role="status" hidden></div>';
     this.overlay=el('#overlay');
+    this.overlay.insertAdjacentHTML('afterend',padHelp);
     this.mixer=new Mixer(p.settings);
-    this.input=new Input(canvas,p.settings.keys,k=>this.key(k));
+    this.input=new Input(canvas,p.settings.keys,k=>this.key(k),p.settings);
     this.hud=new Hud(el('#hud'),this.input);
     this.editor=new Studio(view,simulations[2],simulations[3],this.overlay,t=>this.message(t));
     this.instruments.debug=query.has('debug');
@@ -98,17 +108,34 @@ class Game{
     const unlock=()=>this.mixer.unlock();
     window.addEventListener('keydown',unlock,{capture:true});
     window.addEventListener('pointerdown',unlock,{capture:true});
+    const rebind=(code:string)=>{
+      const old=this.binding;
+      this.binding=undefined;
+      if(old&&code!=='Escape'&&!['MetaLeft','MetaRight','AltLeft','AltRight','ControlRight','Fn'].includes(code)){
+        const map=this.profile.settings.keys;
+        const dupe=(Object.keys(map) as Binding[]).find(k=>map[k]===code);
+        if(dupe)map[dupe]=map[old];
+        map[old]=code;this.store()
+      }
+      this.paint()
+    };
+    window.addEventListener('pointerdown',e=>{
+      this.menuClick=true;
+      if(this.binding&&e.pointerType==='mouse'){
+        e.preventDefault();e.stopImmediatePropagation();
+        rebind('Mouse'+e.button)
+      }
+    },true);
+    window.addEventListener('pointerup',()=>{this.menuClick=false},true);
+    window.addEventListener('pointercancel',()=>{this.menuClick=false},true);
+    this.overlay.addEventListener('contextmenu',e=>{if(this.tab==='Controls')e.preventDefault()});
     window.addEventListener('keydown',e=>{
       if(this.binding){
         e.preventDefault();e.stopImmediatePropagation();
-        const old=this.binding;this.binding=undefined;
-        if(e.code!=='Escape'&&!['MetaLeft','MetaRight','AltLeft','AltRight','ControlRight','Fn'].includes(e.code)){
-          const map=this.profile.settings.keys;
-          const dupe=(Object.keys(map) as Binding[]).find(k=>map[k]===e.code);
-          if(dupe)map[dupe]=map[old];
-          map[old]=e.code;this.store()
-        }
-        this.paint();return
+        rebind(e.code);return
+      }
+      if(this.padBinding&&e.key==='Escape'){
+        e.preventDefault();e.stopImmediatePropagation();this.padBinding=undefined;this.paint();return
       }
       if(e.key==='Escape'&&this.screen!=='play'){
         e.preventDefault();e.stopImmediatePropagation();this.back()
@@ -185,7 +212,7 @@ class Game{
       }
     },args);
     this.pending=this.run.options;this.lastRespawn=0;this.lastBuild=-1;
-    this.hud.reset();this.manual=false;
+    this.hud.reset();this.manual=false;this.lastImpact=0;
     this.view.avatar.dress(outfit(this.profile.dress,this.profile.settings.trail));
     const ghost=args.ghost;
     this.view.rival(ghost?outfit({courier:ghost.meta.identity,items:{}}):undefined);
@@ -220,7 +247,8 @@ class Game{
       else if(query.has('modes'))this.display('modes');
     }
     if(import.meta.env.DEV){
-      Object.assign(window,{lab:{sim:this.sim,stream:this.run.stream,view:this.view,input:this.input,app:this,goto:(j:number)=>this.jumpTo(j)}});
+      const app=this;
+      Object.assign(window,{lab:{sim:this.sim,get stream(){return app.run.stream},view:this.view,input:this.input,app:this,goto:(j:number)=>this.jumpTo(j)}});
       if(query.has('sector'))this.jumpTo(Number(query.get('sector')))
     }
     this.raf=requestAnimationFrame(this.frame);
@@ -251,17 +279,23 @@ class Game{
   }
   private paint(){
     const s=this.screen,r=this.run,p=this.profile,box=this.overlay;
-    if(s==='pause')box.innerHTML=panels.pause(r);
-    if(s==='settings')box.innerHTML=panels.settings(p.settings,this.tab,r,this.view.quality,this.binding);
+    const page=box.firstElementChild?.scrollTop??0;
+    const active=box.contains(document.activeElement)?document.activeElement as HTMLElement:undefined;
+    if(s==='pause')box.innerHTML=panels.pause(r,this.input.device);
+    if(s==='settings')box.innerHTML=panels.settings(p.settings,this.tab,r,this.view.quality,this.binding,this.configDevice,this.padBinding);
     if(s==='modes')box.innerHTML=panels.choose(p,this.pending,this.lastGhost?this.lastGhost.meta.name+' · '+this.lastGhost.meta.mode+' · '+this.lastGhost.meta.seconds.toFixed(2)+' s':'');
-    if(s==='moves')box.innerHTML=panels.guide(p.settings,this.section,p);
+    if(s==='moves')box.innerHTML=panels.guide(p.settings,this.section,p,this.input.device);
     if(s==='closet')box.innerHTML=panels.wardrobe(p,this.category);
     if(s==='log')box.innerHTML=panels.logbook(r,this.sub);
     if(s==='stream')box.innerHTML=panels.community(r,this.channel,this.poll,this.client);
     if(s==='finish')box.innerHTML=panels.conclusion(r,r.options.mode==='yard'&&!r.failure);
-    if(s==='photo'&&this.lens)box.innerHTML=this.hiddenControls?tool('hide-camera','Show controls','Eye'):cameraPanel(this.lens,this.view.quality,p.achievements.length>0);
+    if(s==='photo'&&this.lens)box.innerHTML=this.hiddenControls?tool('hide-camera','Show controls','Eye'):cameraPanel(this.lens,this.view.quality,p.achievements.length>0,this.input.device);
     if(s==='lab')box.innerHTML=panels.labPanel(this.run.sim,this.instruments.debug);
-    if(s==='play')box.replaceChildren()
+    if(s==='play')box.replaceChildren();
+    if((s==='settings'||s==='closet')&&box.firstElementChild){
+      box.firstElementChild.scrollTop=page;
+      if(active?.dataset.slot!==undefined)box.querySelector<HTMLElement>('[data-slot]')?.focus({preventScroll:true})
+    }
   }
   display(s:Screen){
     const before=this.screen;
@@ -273,12 +307,16 @@ class Game{
       if(this.view.finish)this.view.finish.aperture.value=0;
       canvas.style.filter='';this.refresh()
     }
+    if(s==='moves'&&before!=='replay')this.moveOrigin=before;
+    if(s==='settings'&&before!=='settings')this.configDevice=this.input.device;
     this.previous=before;
     this.screen=s;this.stateSince=performance.now();
-    this.binding=undefined;this.overlay.replaceChildren();
+    this.binding=undefined;this.padBinding=undefined;this.overlay.replaceChildren();
+    this.padMenu.reset();
     this.overlay.dataset.screen=s;
+    document.body.dataset.layer=s;
     this.input.enabled=['closet','photo','editor','replay','play'].includes(s);this.input.capture=s==='play';
-    this.input.clear();this.mixer.pause(s!=='play'&&s!=='replay');
+    this.input.clear();this.hud.touchControls.clear();this.mixer.pause(s!=='play'&&s!=='replay');
     this.instruments.training=false;
     if(s!=='play'&&document.pointerLockElement)document.exitPointerLock();
     if(s==='play'){
@@ -312,12 +350,15 @@ class Game{
     if(s==='pause'){this.display(this.run.done?'finish':'play');return}
     if(s==='photo'||s==='replay')this.display(this.run.done?'finish':this.previous==='play'?'play':this.previous==='moves'?'moves':'pause');
     else if(this.run.done)this.display('finish');
-    else if(s==='moves'&&this.previous==='play')this.display('play');
+    else if(s==='moves'&&this.moveOrigin==='play')this.display('play');
     else this.display('pause')
   }
   private key(k:Binding){
     const p=this.profile.settings;
-    if(k==='menu'){this.back();return}
+    if(k==='menu'){
+      if(this.padBinding||this.binding){this.binding=undefined;this.padBinding=undefined;this.paint();return}
+      this.back();return
+    }
     if(k==='fullscreen'){void this.action('full').catch(e=>this.error(e));return}
     if(this.screen==='photo'){
       if(k==='hud'){this.hiddenControls=!this.hiddenControls;this.paint()}
@@ -437,13 +478,26 @@ class Game{
         await navigator.clipboard.writeText(url.href);
         this.message(o.mode==='daily'?'Daily link copied · course changes at midnight UTC.':'Tower link copied.');return
       }
-      case 'tab':this.tab=value;this.paint();return;
+      case 'tab':this.tab=value;this.binding=undefined;this.padBinding=undefined;this.paint();this.overlay.firstElementChild?.scrollTo(0,0);return;
       case 'guide':this.section=value;this.paint();return;
       case 'quality':s.quality=Number(value);this.store();this.paint();return;
       case 'reload':{
         this.run.save();const url=new URL(location.href);
         url.searchParams.delete('q');history.replaceState({},'',url);
         location.reload();return
+      }
+      case 'quick':this.display('play');this.key(value as Binding);return;
+      case 'controls':this.configDevice=value as Source;this.binding=undefined;this.padBinding=undefined;this.paint();return;
+      case 'pad-bind':
+        if(padActions.includes(value as PadAction)&&value!=='menu')this.padBinding=value as PadAction;
+        this.input.controller.waitForRelease();this.paint();return;
+      case 'bumper':case 'pad-reset':
+        Object.assign(s.padMap,padLayout(key==='bumper'));this.padBinding=undefined;
+        this.store();this.paint();return;
+      case 'touch-reset':{
+        const {touchScale,touchOpacity,swipeSpeed,leftHanded,edgeSprint}=inputDefaults();
+        Object.assign(s,{touchScale,touchOpacity,swipeSpeed,leftHanded,edgeSprint});
+        this.store();this.paint();return
       }
       case 'bind':this.binding=value as Binding;this.paint();return;
       case 'bindings-reset':Object.assign(s.keys,defaultKeys);this.store();this.paint();return;
@@ -505,9 +559,20 @@ class Game{
     const s=this.profile.settings;
     try{
       input.poll(step);
+      if(input.device!==this.lastDevice&&!this.menuClick){
+        document.body.dataset.device=this.lastDevice=input.device;
+        if(['moves','pause','photo'].includes(this.screen))this.paint();
+        if(!input.pad)this.padMenu.reset();
+      }
       if(input.pad){
-        if(input.held('jump')||input.held('menu'))this.mixer.unlock();
-        if(this.screen!=='play')this.padMenu.tick(input,this.overlay,t,()=>this.back(),now-this.stateSince<200)
+        if(input.controller.taps.size||input.stick.x||input.stick.y)this.mixer.unlock();
+        if(this.padBinding){
+          const code=input.controller.taps.values().next().value;
+          if(code!==undefined){
+            if(swapPad(s.padMap,this.padBinding,code))this.store();
+            this.padBinding=undefined;input.controller.waitForRelease();this.paint()
+          }
+        }else if(this.screen!=='play')this.padMenu.tick(input,this.overlay,t,()=>this.back())
       }
       const run=this.run;
       run.updateClock(now);
@@ -538,6 +603,13 @@ class Game{
         });
         this.instruments.meter(dt,performance.now()-begin,ticks);
         this.refresh();
+        const state=this.sim.runner;
+        if(input.pad&&state.serial!==this.lastImpact){
+          this.lastImpact=state.serial;
+          if(state.event===MOVE.LEDGE_GRAB||state.event===MOVE.WALL_CATCH||state.event===MOVE.RECOVERY)input.rumble(.22,.63,90);
+          else if(state.event===MOVE.STUMBLE||state.event===MOVE.LANDING_ROLL||state.event===MOVE.SLIDE_LAND)input.rumble(Math.min(.88,state.impact/29),.35,125);
+          else if(state.event===MOVE.SWING_LAUNCH||state.event===MOVE.WALL_JUMP||state.event===MOVE.LONG_JUMP)input.rumble(0,.39,69)
+        }
         view.echo=run.ghost?.sample(run.elapsed);
         view.frame(this.sim,alpha,step,run.done&&!run.failure);
         if(!run.done){

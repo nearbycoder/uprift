@@ -1,10 +1,11 @@
+import type {Source} from '../../engine/input/pad.ts';
 import {button,icon,key,tool,time} from './dom.ts';
 import {top,range} from './screens.ts';
 import type {Lens} from '../../engine/rendering/lens.ts';
 export const filters:Record<string,string>={None:'none',Fresco:'saturate(1.32) contrast(1.13)',Ink:'grayscale(1) contrast(1.31)',Postcard:'sepia(.43) contrast(1.09) saturate(1.38)',Midnight:'hue-rotate(31deg) brightness(.78) saturate(1.38)'};
-export function cameraPanel(lens:Lens,quality:number,unlocked:boolean){
+export function cameraPanel(lens:Lens,quality:number,unlocked:boolean,device:Source='keyboard'){
  const {fov,range:dist,roll,focus,aperture,filter}=lens;
- return '<div class="drawer optics">'+top('Photo mode','Free camera','close-camera')+'<p>Drag to orbit. WASD pans. E and Q move vertically. Scroll to zoom. H hides the controls.</p>'+
+ return '<div class="drawer optics">'+top('Photo mode','Free camera','close-camera')+'<p>'+({keyboard:'Drag to orbit. WASD pans, E and Q move vertically. Scroll to zoom. H hides the controls.',gamepad:'Orbit with the right stick and pan with the left. Grab raises the camera. Precision lowers it. Use the D-pad for settings.',touch:'Swipe the scenery to orbit. Adjust distance and field of view below. Use the eye to hide the controls.'})[device]+'</p>'+
  range('Field of view','fov',fov,16,108,1,'°','lens')+range('Distance','range',dist,0.3,85,0.1,' m','lens')+range('Roll','roll',roll,-3.14,3.14,0.01,'','lens')+
  (quality?range('Focus','focus',focus,0.5,80,0.1,' m','lens')+range('Bokeh','aperture',aperture,0,5,0.05,'','lens'):'<p>Choose Balanced or Cinematic quality to use depth of field.</p>')+
  '<label>Film<select data-filter>'+Object.keys(filters).map((name,i)=>'<option value="'+name+'" '+(name===filter?'selected':'')+' '+(!unlocked&&i>2?'disabled':'')+'>'+name+(!unlocked&&i>2?' · Earn a patch':'')+'</option>').join('')+'</select></label>'+

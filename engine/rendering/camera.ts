@@ -44,7 +44,8 @@ export class Chase {
   constructor(settings:CameraSettings){this.settings=settings}
   reset(yaw=0){this.yaw=yaw;this.pitch=0.205;this.first=true}
   rotate(input:Input){
-    const k=this.settings.sensitivity*0.0025;
+    const k=(input.device==='keyboard'?this.settings.sensitivity:1)*0.0025;
+    if(input.wheel)this.settings.distance=clamp(this.settings.distance*Math.exp(clamp(input.wheel,-300,300)*0.00084),2.5,8);
     this.yaw+=input.lookX*k;
     this.pitch=clamp(this.pitch+input.lookY*k*(this.settings.invert?-1:1),-1.19,1.34);
   }

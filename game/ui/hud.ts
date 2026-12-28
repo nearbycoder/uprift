@@ -1,5 +1,8 @@
 import {KIND,MOVE,STATE,type Body} from '../../engine/abi.ts';
-import {keyLabel,type Input,type Binding} from '../../engine/input/controls.ts';
+import {prompt,movePrompt,xbox} from './prompts.ts';
+import {padNames} from '../../engine/input/pad.ts';
+import {TouchControls} from './touch.ts';
+import {type Input,type Binding} from '../../engine/input/controls.ts';
 import {band,regions} from '../../worlds/atlas.ts';
 import type {Run,Notice} from '../session.ts';
 import {trialText} from '../session.ts';
@@ -44,11 +47,13 @@ export class Hud{
   private travel=0;
   private on=0;
   mute=false;
-  touch=matchMedia('(pointer:coarse)').matches;
+  readonly touchControls:TouchControls;
+  private promptKey='';
+  private toolLabels='';
   constructor(hud:HTMLElement,input:Input){
     this.input=input;this.root=hud;
     hud.innerHTML=`
-    <div id="upper"><div class="sign">${mark}<div><small id="mode"></small><strong id="area"></strong></div></div><div id="timer"></div>
+    <div id="upper"><div class="sign">${mark}<div><small id="mode"></small><strong id="area"></strong></div></div><div id="timer">${icon('Timer',16)}<span id="digits"></span></div>
     <div id="tools">${tool('moves','Controls and moves','Gamepad2')}${tool('photo','Photo mode','Camera')}${tool('full','Fullscreen','Maximize')}${tool('pause','Pause menu','Pause')}</div></div>
     <div id="event"><span id="event-title"></span><small id="event-text"></small></div>
     <div id="stats"></div><div id="objective"></div><div id="aside"></div><div id="hint"></div>
@@ -59,30 +64,11 @@ export class Hud{
     <div id="hot"></div><div id="touch"></div>
     `;
     hud.querySelectorAll<HTMLElement>('[id]').forEach(n=>this.ids[n.id]=n);
-    this.enableTouch();
+    this.touchControls=new TouchControls(this.ids.touch,input);
   }
   reset(){
     this.aim=undefined;this.updateAim=0;this.note=undefined;this.stack=[];this.expire=0;this.old=-1;this.eventUntil=0;this.travel=0;this.mute=false;
     this.ids['startkeys'].replaceChildren();delete this.ids['startkeys'].dataset.render;
-  }
-  private enableTouch(){
-    const t=this.ids.touch;
-    t.innerHTML='<div id="stick"><i></i></div>'+(['jump','grip','duck','sprint','align','trick'] as Binding[]).map((k,i)=>'<button data-touch="'+k+'" aria-label="'+k+'">'+icon((['ArrowUp','Grip','ArrowDown','FastForward','Navigation','RotateCcw'] as const)[i],22)+'<b>'+['Jump','Grab','Slide','Run','Aim','Flip'][i]+'</b></button>').join('');
-    t.querySelectorAll<HTMLElement>('[data-touch]').forEach(b=>{
-      const k=b.dataset.touch as Binding;
-      b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);this.input.setTouch(k,true);b.classList.add('down')};
-      b.onlostpointercapture=()=>{this.input.setTouch(k,false);b.classList.remove('down')};
-    });
-    const joystick=el('#stick',t),nub=el('i',joystick);
-    const move=(e:PointerEvent)=>{
-      if(!joystick.hasPointerCapture(e.pointerId))return;
-      const b=joystick.getBoundingClientRect();
-      const x=(e.clientX-b.left-b.width/2)/(b.width*0.37),y=(e.clientY-b.top-b.height/2)/(b.height*0.37),n=Math.max(1,Math.hypot(x,y));
-      this.input.joystick={x:x/n,y:y/n};nub.style.transform='translate('+x/n*b.width*0.36+'px,'+y/n*b.width*0.36+'px)';
-    };
-    joystick.onpointerdown=e=>{joystick.setPointerCapture(e.pointerId);move(e)};
-    joystick.onpointermove=move;
-    joystick.onlostpointercapture=()=>{this.input.joystick={x:0,y:0};nub.style.transform='none'};
   }
   announce(note:Notice){
     if(this.note?.label===note.label||this.stack.some(n=>n.label===note.label))return;
@@ -104,13 +90,24 @@ export class Hud{
     }
     const minimal=s.minimal;
     this.root.classList.toggle('minimal',minimal);this.root.classList.toggle('contrast',s.contrast);
-    this.root.classList.toggle('touch',this.touch);
-    show(h.touch,this.touch);show(h.event,!!this.note&&s.captions);
+    const device=this.input.device,touch=device==='touch';
+    this.root.classList.toggle('touch',touch);
+    this.touchControls.sync(s,touch);
+    const labels=this.input.pad?[s.padMap.guide,s.padMap.menu,s.padMap.photo].join():'';
+    if(this.toolLabels!==labels){
+      this.toolLabels=labels;
+      for(const [id,action] of [['moves','guide'],['pause','menu'],['photo','photo']] as const){
+        const tool=el('[data-act='+id+']',h.tools);
+        if(this.input.pad)tool.dataset.bind=padNames[s.padMap[action]];
+        else delete tool.dataset.bind
+      }
+    }
+    show(h.event,!!this.note&&s.captions);
     const area=run.zone;
     h.mode.textContent=modeName(o.mode)+'  /  '+o.difficulty;
     h.area.textContent=run.custom?'Custom route':area===0&&r.y<14?'Signal Yard':regions[area].name;
     show(h.timer,s.timer||run.competitive||o.mode==='style');
-    render(h.timer,icon('Timer',16)+'<span>'+time(run.time)+'</span>');
+    h.digits.textContent=time(run.time);
     show(h.stats,s.stats&&!minimal);
     render(h.stats,icon('ArrowDown',14)+r.falls+' falls <i></i> '+Math.floor(r.lost)+' m lost');
     show(h.aside,!!performanceText||!!extra);
@@ -137,8 +134,7 @@ export class Hud{
     const trial=run.sim.trial;
     show(h.objective,!!run.sector&&!minimal&&s.markers);
     if(run.sector)render(h.objective,'<small>'+icon('Flag',13)+' '+esc(run.trialName)+'</small>'+esc(trialText(trial)));
-    const keys=this.input.mapping;
-    const k=(id:Binding)=>key(this.input.pad?({jump:'A',grip:'X',sprint:'RT',duck:'B',align:'L3',walk:'LT',trick:'Y'} as Partial<Record<Binding,string>>)[id]||keyLabel(keys[id]):keyLabel(keys[id]));
+    const k=(id:Binding)=>prompt(s,device,id);
     if(t>this.updateAim||this.last!==r.ground){
       this.last=r.ground;
       if(r.ground||!this.aim)this.aim=nextRoof(run);this.updateAim=t+0.35;
@@ -163,13 +159,14 @@ export class Hud{
     else if(!run.custom&&r.ground&&tutorials[r.ground]){const [action,text]=tutorials[r.ground];msg=k(action)+' '+text}
     else if(falling)msg=k('grip')+' Reach for a ledge';
     else if(r.ground&&run.sim.byId.get(r.ground)?.kind===KIND.FAN)msg=k('jump')+' Jump into the current';
-    if(this.touch)msg=msg.replace(/<kbd>.*?<\/kbd>/,'');
-    show(h.hint,!!msg&&s.markers&&!minimal&&run.started);
+
+    if(touch&&!run.started)msg='Drag the stick to move · swipe to look';
+    const intro=!touch&&!minimal&&(!run.started||r.path<2.3);
+    show(h.hint,!!msg&&s.markers&&!minimal&&!intro);
     if(msg)render(h.hint,msg);
-    show(h.startkeys,!this.touch&&!minimal&&(!run.started||r.path<2.3));
-    if(!run.started||r.path<2.3){
-      const walk=this.input.pad?key('LS'):keyLabel(keys.up)+keyLabel(keys.left)+keyLabel(keys.down)+keyLabel(keys.right);
-      const rows=[[this.input.pad?walk:key(walk),'Move'],[k('sprint'),'Sprint'],[k('jump'),'Jump'],[k('grip'),'Parkour'],[k('duck'),'Slide'],[this.input.pad?key('RS'):icon('Mouse',16),'Look']];
+    show(h.startkeys,intro);
+    if(intro){
+      const rows=[[movePrompt(s,device),'Move'],[k('sprint'),'Sprint'],[k('jump'),'Jump'],[k('grip'),'Parkour'],[k('duck'),'Slide'],[this.input.pad?xbox(11):icon('Mouse',16),'Look']];
       render(h.startkeys,rows.map(([a,b])=>'<span>'+a+b+'</span>').join(''))
     }
   }

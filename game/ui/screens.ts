@@ -1,3 +1,5 @@
+import {devices,diagram,prompt,movePrompt,xbox} from './prompts.ts';
+import {padActions,type Source,type PadAction} from '../../engine/input/pad.ts';
 import {Tuning, MOVE,STATE} from '../../engine/abi.ts';
 import {defaultKeys,keyLabel,type Binding} from '../../engine/input/controls.ts';
 import {cast,categories,cost,colors,itemCount,defaultOption,rank} from '../characters/wardrobe.ts';
@@ -15,15 +17,16 @@ export function top(title:string,kicker:string,back='back'){
 function row(act:string,title:string,i:SymbolName,help=''){
  return '<button class="menu-item" data-act="'+act+'">'+icon(i,21)+'<span>'+esc(title)+'</span>'+(help?key(help):icon('ChevronRight',16))+'</button>'
 }
-export function pause(run:Run){
+export function pause(run:Run,device:Source='keyboard'){
   const o=run.options,s=run.profile.settings;
   const menu=[
-    ['modes','Choose run','Mountain',''],['closet','Courier kit','Shirt',''],['moves','Move guide','BookOpen',keyLabel(s.keys.guide)],
-    ['photo','Photo mode','Camera',keyLabel(s.keys.photo)],['replay','Instant replay','Video',keyLabel(s.keys.replay)],
+    ['modes','Choose run','Mountain',''],['closet','Courier kit','Shirt',''],['moves','Move guide','BookOpen','guide'],
+    ['photo','Photo mode','Camera','photo'],['replay','Instant replay','Video','replay'],
     ['log','Logbook','Medal',''],['settings','Settings','SlidersHorizontal',''],['stream','Stream tools','Radio','']
   ] as [string,string,SymbolName,string][];
   return '<div class="drawer"><div class="bar">'+logo+tool('back','Resume','X')+'</div><div class="space"><small>'+esc(modeName(o.mode))+'  /  '+o.difficulty+'</small><h1>Paused</h1><p>'+esc(regions[run.zone].name)+' · '+Math.floor(run.sim.runner.y)+' m · '+time(run.elapsed)+'</p></div>'+
-  button('back','Resume','Play','btn primary wide')+'<nav>'+menu.map(q=>row(...q)).join('')+'</nav>'+
+  button('back','Resume','Play','btn primary wide')+
+  (device==='touch'?'<div class="quick-actions"><small>Quick actions</small><div class="buttons">'+button('quick/side','Shoulder','Move','btn soft')+button('quick/view',s.firstPerson?'Chase':'First person','Eye','btn soft')+(o.difficulty==='Training'?button('quick/anchor','Anchor','Flag','btn soft'):'')+tool('full','Fullscreen','Maximize')+'</div></div>':'')+'<nav>'+menu.map(([id,t,i,b])=>row(id,t,i,b&&device!=='touch'?prompt(s,device,b as Binding):'')).join('')+'</nav>'+
   '<div class="buttons">'+(run.custom?button('edit','Edit route','Wrench','btn soft'):o.mode==='endless'?button('finish','End run','Flag','btn soft'):o.difficulty!=='Merciless'?button('return','Return','LocateFixed','btn soft'):'')+button('restart','Restart','RotateCcw','btn soft')+'</div>'+
   '<div class="buttons">'+button('lab','Physics lab','Terminal','bare')+'<a class="bare" href="'+import.meta.env.BASE_URL+'">'+icon('House',15)+' Home</a></div></div>'
 }
@@ -50,14 +53,33 @@ export function toggle(text:string,prop:string,value:boolean,disabled=false){
  return '<label class="switch">'+esc(text)+'<input type="checkbox" role="switch" data-setting="'+esc(prop)+'" '+(value?'checked':'')+(disabled?' disabled':'')+'><i></i></label>'
 }
 const bindNames:Record<Binding,string>={up:'Forward',down:'Back',left:'Left',right:'Right',jump:'Jump',grip:'Parkour & grab',sprint:'Sprint',walk:'Precision',duck:'Slide & roll',dive:'Dive',trick:'Trick',retry:'Return / retire',anchor:'Training anchor',replay:'Instant replay',photo:'Photo mode',view:'First person',side:'Swap shoulder',guide:'Move guide',debug:'Instruments',fullscreen:'Fullscreen',hud:'Toggle HUD',menu:'Pause',align:'Aim at route'};
-export function settings(s:Settings,tab:string,run:Run,quality:number,listening?:Binding){
+export function settings(s:Settings,tab:string,run:Run,quality:number,listening?:Binding,device:Source='keyboard',padBinding?:PadAction){
   let content='';
   const yes=(t:string,k:keyof Settings,disabled=false)=>toggle(t,k,!!s[k],disabled);
   if(tab==='Gameplay')content=yes('Automatic catches and vaults','assist',run.competitive)+yes('Always sprint','autorun')+yes('Route markers and prompts','markers')+yes('Jump forecast in Training','trajectory')+yes('Show timer','timer')+yes('Show altitude','altitude')+yes('Fall counter','stats')+yes('Notifications','captions')+yes('High contrast HUD','contrast')+yes('Minimal HUD','minimal')+'<p>Assistance changes take effect on the next run. Speedrun and Daily use manual catches.</p>';
-  if(tab==='Camera')content=range('Field of view','fov',s.fov,44,100,1,'°')+range('Distance','distance',s.distance,2.5,8,0.05,' m')+range('Shoulder offset','shoulder',s.shoulder,0,1.5,0.05,' m')+range('Sensitivity','sensitivity',s.sensitivity,0.2,3,0.05)+range('Camera shake','shake',s.shake,0,1,0.05)+yes('First person','firstPerson')+yes('Invert vertical look','invert')+yes('Steady horizon','steady')+yes('Speed-sensitive FOV','dynamicFov')+yes('Motion blur','motionBlur',quality===0);
+  if(tab==='Camera')content=range('Field of view','fov',s.fov,44,100,1,'°')+range('Distance','distance',s.distance,2.5,8,0.05,' m')+range('Shoulder offset','shoulder',s.shoulder,0,1.5,0.05,' m')+range('Mouse sensitivity','sensitivity',s.sensitivity,0.2,3,0.05)+range('Camera shake','shake',s.shake,0,1,0.05)+yes('First person','firstPerson')+yes('Invert vertical look','invert')+yes('Steady horizon','steady')+yes('Speed-sensitive FOV','dynamicFov')+yes('Motion blur','motionBlur',quality===0);
   if(tab==='Graphics')content='<small>Quality preset</small><div class="tabs">'+['Performance','Balanced','Cinematic'].map((name,i)=>button('quality/'+i,name,undefined,i===s.quality?'active':'')).join('')+'</div><p>'+['Lower resolution meshes and unlit water for slower hardware.','Soft shadows, reflection, normal maps, fog and bloom.','Full effects, fine shadows and screen-space ambient occlusion.'][s.quality]+'</p>'+(quality!==s.quality?button('reload','Apply and reload game','RotateCcw','btn soft')+'<p>This reloads from the last saved relay.</p>':'')+yes('Lightning flashes','flashes')+yes('Fabric streamer','trail')+yes('Performance readout','profile')+button('full','Toggle fullscreen','Maximize','btn soft');
   if(tab==='Audio')content=yes('Mute all','muted')+range('Music','music',s.music,0,1,0.01)+range('Effects','effects',s.effects,0,1,0.01)+'<p>Two original themes per district. High Flow brings in a faster arrangement. The sound of wind and landings follows your speed.</p>';
-  if(tab==='Controls')content='<p>Select a key, then press its replacement. Duplicate bindings swap. Escape cancels.</p><div class="bindings">'+(Object.keys(bindNames) as Binding[]).map(a=>'<button data-act="bind/'+a+'" '+(a==='menu'?'disabled':'')+'>'+bindNames[a]+key(listening===a?'…':keyLabel(s.keys[a]))+'</button>').join('')+'</div>'+button('bindings-reset','Reset controls','RotateCcw','bare');
+  if(tab==='Controls'){
+    const buttons=(Object.keys(devices) as Source[]).map(id=>button('controls/'+id,devices[id],undefined,device===id?'active':'')).join('');
+    content='<div class="tabs controls-tabs">'+buttons+'</div>';
+    if(device==='keyboard'){
+      content+='<p>Click the game to capture the pointer. Left click jumps once locked, right click grabs and the middle button aligns the view. Use the wheel to change camera distance.</p>'+
+        range('Mouse sensitivity','sensitivity',s.sensitivity,.2,3,.05)+
+        '<p>Choose an action and press a key or mouse button. Duplicate bindings swap. Escape cancels.</p><div class="bindings">'+
+        (Object.keys(bindNames) as Binding[]).map(a=>'<button class="'+(listening===a?'listening':'')+'" data-act="bind/'+a+'" '+(a==='menu'?'disabled':'')+'>'+bindNames[a]+key(listening===a?'…':keyLabel(s.keys[a]))+'</button>').join('')+'</div>'+button('bindings-reset','Reset keys','RotateCcw','bare');
+    }else if(device==='gamepad'){
+      content+=diagram()+'<div class="pad-config"><small id="device-live">Press a controller button</small>'+button('bumper','Bumper jump','Gamepad2','bare')+'</div>'+
+        '<p>'+xbox(10)+' Move &nbsp; '+xbox(11)+' Look. Use the D-pad to navigate, '+xbox(0)+' to select and '+xbox(1)+' to go back. Tap a binding then press its replacement. Menu cancels.</p>'+
+        range('Look speed','stickSpeed',s.stickSpeed,.2,3,.05)+range('Left dead zone','stickDeadzone',s.stickDeadzone,.04,.36,.005)+range('Right dead zone','lookDeadzone',s.lookDeadzone,.04,.36,.005)+yes('Controller vibration','rumble')+
+        '<div class="bindings">'+padActions.map(a=>'<button class="'+(padBinding===a?'listening':'')+'" data-act="pad-bind/'+a+'" '+(a==='menu'?'disabled':'')+'>'+bindNames[a]+(padBinding===a?key('Press…'):xbox(s.padMap[a],true))+'</button>').join('')+'</div>'+button('pad-reset','Reset Xbox layout','RotateCcw','bare');
+    }else{
+      content+='<p>Drag the stick to move. Swipe the scenery to look around. Push the stick past its rim to sprint or tap Run to toggle sprint. Tap Precision for small landings.</p>'+
+        '<p>Slide your thumb from Grab to Jump to launch without letting go. Keep a finger on Jump for height. Under the pause menu, use Quick actions to change view or set a Training anchor.</p>'+
+        range('Swipe sensitivity','swipeSpeed',s.swipeSpeed,.2,3,.05)+range('Control size','touchScale',s.touchScale,.76,1.32,.04)+range('Opacity','touchOpacity',s.touchOpacity,.3,1,.05)+yes('Sprint at stick edge','edgeSprint')+yes('Left-handed layout','leftHanded')+
+        button('touch-reset','Reset touch layout','RotateCcw','bare')
+    }
+  }
   return '<div class="dialog">'+top('Settings','Preferences')+'<div class="tabs navtabs">'+tabs.map(name=>button('tab/'+name,name,undefined,tab===name?'active':'')).join('')+'</div><div class="settings">'+content+'</div></div>'
 }
 export function wardrobe(p:Profile,category:string){
@@ -120,9 +142,23 @@ export const techniques=[
     ['Instruments','debug','Inspect volumes, current actions, jump forecasts and frame costs. Try new parameters in the physics lab.']
   ]]
 ] as [string,[string,string,string][]][];
-export function guide(s:Settings,section:string,profile:Profile){
+export function guide(s:Settings,section:string,profile:Profile,device:Source='keyboard'){
   const selected=techniques.find(t=>t[0]===section)??techniques[0];
-  const contents=selected[1].map(([title,keys,how])=>'<div class="lesson"><div><strong>'+title+'</strong><span>'+keys.split(' ').filter(Boolean).map(k=>key(keyLabel(s.keys[k as Binding]))).join('')+'</span></div><p>'+how+'</p></div>').join('');
+  const contents=selected[1].map(([title,keys,how])=>{
+    let marks=keys.split(' ').filter(Boolean).map(k=>prompt(s,device,k as Binding)).join('');
+    if(title==='Move and look'){
+      marks=movePrompt(s,device)+(device==='gamepad'?xbox(11):device==='keyboard'?icon('Mouse',18):key('Swipe'));
+      how=({gamepad:'Tilt the left stick to steer. Use the right stick for camera control. Adjust both dead zones in Controls.',touch:'Use the stick to steer. Drag the scenery with a second finger to look around. Push the stick beyond its rim to sprint.',keyboard:'Click to capture the mouse. Move it or use the arrow keys to look around. Escape frees the cursor.'})[device]
+    }
+    if(title==='Gamepad'){
+      title='Xbox controller';
+      marks=xbox(0)+xbox(1)+xbox(2)+xbox(3);
+      how='Change the Xbox layout, dead zones and vibration in Settings. In menus, move with the D-pad, choose with A and go back with B.'
+    }
+    if(device==='touch'&&title==='Camera')how='Use Quick actions in the pause menu to switch shoulder or change camera.';
+    if(device==='touch'&&title==='Return and mark')how='Pause and tap Return. In Training, Quick actions can set an anchor when standing on a stable landing.';
+    return '<div class="lesson"><div><strong>'+title+'</strong><span>'+marks+'</span></div><p>'+how+'</p></div>'
+  }).join('');
   return '<div class="dialog">'+top('Move guide','Training   /   '+profile.moves.length+' moves found')+'<div class="tabs navtabs">'+techniques.map(([name])=>button('guide/'+name,name,undefined,name===selected[0]?'active':'')).join('')+'</div>'+contents+'<details><summary>All techniques</summary><div class="tags">'+moves.slice(1).map((name,j)=>'<span class="'+(profile.moves.includes(j+1)?'earned':'')+'">'+name+'</span>').join('')+'</div></details><div class="buttons">'+button('demo','Watch a yard run','Play','btn soft')+button('practice','Train in the yard','Footprints','btn primary')+'</div></div>'
 }
 export function conclusion(run:Run,canContinue=false){

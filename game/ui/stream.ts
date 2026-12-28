@@ -1,31 +1,125 @@
 import type {Input} from '../../engine/input/controls.ts';
+import {xbox} from './prompts.ts';
+
+const selector='button:enabled,input:enabled,select:enabled,a[href],summary';
+const controls=(root:HTMLElement)=>Array.from(root.querySelectorAll<HTMLElement>(selector)).filter(b=>b.getClientRects().length);
+const setFocus=(node?:HTMLElement)=>{
+ if(!node)return;
+ node.focus({preventScroll:true});node.scrollIntoView({block:'nearest',inline:'nearest'})
+};
+function navigate(current:HTMLElement,all:HTMLElement[],axis:number,sign:number){
+  const center=(target:HTMLElement)=>{
+    const rect=(target.closest('.switch,.slider')??target).getBoundingClientRect();
+    const x=(rect.left+rect.right)/2,y=(rect.top+rect.bottom)/2;
+    return axis?[y*sign,x]:[x*sign,y]
+  };
+  const [cx,cy]=center(current);
+  let best=Infinity,next:HTMLElement|undefined;
+  let wrap=Infinity,first:HTMLElement|undefined;
+  for(const item of all){
+    if(item===current)continue;
+    const [x,y]=center(item);
+    const side=Math.abs(y-cy),distance=x-cx;
+    const rank=x+side*1.47;
+    if(rank<wrap){wrap=rank;first=item}
+    if(distance<=5)continue;
+    const score=distance+1.6*side+(side>distance*1.15?side*1.27:0);
+    if(score<best){best=score;next=item}
+  }
+  return next??first
+}
+export const padHelp='<div class="pad-help"><span>'+xbox(0)+'Select</span><span>'+xbox(1)+'Back</span><span>'+xbox(9)+'Menu</span></div>';
 
 export class PadMenu{
-  private pressed=new Set<number>();
   private until=0;
-  tick(input:Input,root:HTMLElement,time:number,back:()=>void,longPress:boolean){
-    if(!input.pad)return;
-    const pad=Array.from(navigator.getGamepads?.()??[]).find(p=>p?.connected);
-    if(!pad)return;
-    const down=(i:number)=>pad.buttons[i]?.pressed??false;
-    const edge=(i:number)=>down(i)&&!this.pressed.has(i);
-    let step=(+edge(13)- +edge(12));
-    if(time>this.until&&Math.abs(input.stick.y)>0.48){step=Math.sign(input.stick.y);this.until=time+0.22}
-    const offset= +edge(15)- +edge(14);
-    const choice=root.querySelectorAll<HTMLElement>('button:enabled,input:enabled,select:enabled,a[href]');
-    if(choice.length){
-      const current=document.activeElement as HTMLElement;
-      const i=Array.from(choice).indexOf(current);
-      if(step){const e=choice[(i+step+choice.length)%choice.length];e.focus();e.scrollIntoView({block:'nearest'})}
-      else if(offset&&current instanceof HTMLSelectElement){
-        current.selectedIndex=Math.max(0,Math.min(current.length-1,current.selectedIndex+offset));current.dispatchEvent(new Event('change',{bubbles:true}))
-      }else if(offset&&current instanceof HTMLInputElement&&current.type==='range'){
-        if(offset<0)current.stepDown(2);else current.stepUp(2);
-        current.dispatchEvent(new Event('input',{bubbles:true}))
-      }else if(offset&&i!==-1){choice[(i+offset+choice.length)%choice.length].focus()}
-      if(edge(0)&&!longPress){if(i===-1)choice[0].focus();else current.click()}
-      if(edge(1))back();
+  private last='';
+  private choice='';
+  private index=-1;
+  private all:HTMLElement[]=[];
+  private screen='';
+  private node:Element|null=null;
+  private controls?:{element:HTMLElement,id:number}[];
+  private allowStick=true;
+  private scroll=0;
+  private initial(root:HTMLElement){
+    const screen=root.dataset.screen??'';
+    if(screen!==this.screen) {this.choice='';this.index=-1;this.scroll=0;this.allowStick=false}
+    this.node=root.firstElementChild;this.screen=screen;this.last='';
+    this.all=controls(root);
+    this.controls=Array.from(root.querySelectorAll<HTMLElement>('[data-pad]'),element=>({element,id:Number(element.dataset.pad)}));
+    const match=this.choice&&this.all.find(b=>b.dataset.act===this.choice);
+    const recent=match||this.all[this.index];
+    const focus=this.all.find(b=>b.classList.contains('primary'))??this.all[0];
+    if(this.scroll&&root.firstElementChild)root.firstElementChild.scrollTop=this.scroll;
+    setFocus(recent??focus)
+  }
+  reset(){this.node=null;this.screen='';this.all=[];this.controls=undefined}
+  tick(input:Input,root:HTMLElement,time:number,back:()=>void){
+    const pad=input.controller;
+    if(!input.pad||!pad.active)return;
+    if(this.node!==root.firstElementChild||this.screen!==root.dataset.screen)this.initial(root);
+    if(this.controls?.length){
+      const status=root.querySelector<HTMLElement>('#device-live');
+      if(status){status.textContent='Controller connected';status.classList.add('pressed')}
+      for(const {element,id} of this.controls){
+        element.classList.toggle('active',pad.down.has(id));
+        const stick=id===10?pad.move:id===11?pad.aim:null;
+        if(stick)element.style.transform='translate('+stick.x*7+'px,'+stick.y*7+'px)'
+      }
     }
-    this.pressed.clear();pad.buttons.forEach((b,j)=>{if(b.pressed)this.pressed.add(j)})
+    if(pad.taps.has(1)){back();return}
+    if(!this.all.length)return;
+    const canStick=!['photo','editor','replay'].includes(this.screen);
+    if(Math.hypot(pad.move.x,pad.move.y)<0.34)this.allowStick=true;
+    const held=(id:number)=>+(pad.down.has(id)&&!pad.muted.has(id));
+    let dx=held(15)-held(14),dy=held(13)-held(12);
+    if(!dx&&!dy&&canStick&&this.allowStick){
+      const {x,y}=pad.move;
+      if(Math.max(Math.abs(x),Math.abs(y))>0.52){
+        if(Math.abs(x)>Math.abs(y))dx=Math.sign(x);
+        else dy=Math.sign(y)
+      }
+    }
+    const state=dx+','+dy,repeat=this.last===state;
+    this.last=state;
+    const current=document.activeElement as HTMLElement;
+    const items=this.all;
+    const index=items.indexOf(current);
+    if(index!==-1){
+      this.index=index;this.choice=current.dataset.act??'';
+      this.scroll=root.firstElementChild?.scrollTop??0
+    }
+    if(!repeat||time>this.until){
+      this.until=time+(repeat?.097:.33);
+      if(index>=0&&dx&&current instanceof HTMLSelectElement){
+        const n=current.options.length;
+        let next=current.selectedIndex;
+        for(let i=0;i<n;i++){next=(next+dx+n)%n;if(!current.options[next].disabled)break}
+        if(next!==current.selectedIndex){current.selectedIndex=next;current.dispatchEvent(new Event('change',{bubbles:true}))}
+        return
+      }
+      if(index>=0&&dx&&current instanceof HTMLInputElement&&['range','number'].includes(current.type)){
+        const amount=current.dataset.scrub!==undefined?30:1;
+        if(dx<0)current.stepDown(amount);else current.stepUp(amount);
+        current.dispatchEvent(new Event(current.type==='range'?'input':'change',{bubbles:true}));
+        return
+      }
+      if(dx||dy)setFocus(index<0?items[0]:navigate(current,items,+!!dy,dy||dx));
+    }
+    if(pad.taps.has(4)||pad.taps.has(5)){
+      const next=pad.taps.has(5)?1:-1;
+      const tabs=items.filter(b=>b.closest('.navtabs'));
+      const selected=tabs.findIndex(b=>b.classList.contains('active'));
+      const b=tabs.length?tabs[(selected+next+tabs.length)%tabs.length]:root.querySelector<HTMLElement>(next===1?'[data-act=next]':'[data-act=prev]');
+      if(b){this.choice=b.dataset.act??'';b.click();return}
+    }
+    if(pad.taps.has(0)){
+      if(index===-1){setFocus(items[0]);return}
+      if(current instanceof HTMLSelectElement){
+        current.selectedIndex=(current.selectedIndex+1)%current.options.length;
+        if(current.selectedOptions[0]?.disabled)current.selectedIndex=0;
+        current.dispatchEvent(new Event('change',{bubbles:true}))
+      }else{current.click();this.node=null}
+    }
   }
 }
