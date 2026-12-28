@@ -18,7 +18,15 @@
     "assets": "bash tools/assets.sh",
     "assets:check": "bash tools/assets.sh --check",
     "setup": "bash tools/setup.sh --wasm",
-    "test:browser": "node tools/smoke.mjs"
+    "test:browser": "node tools/smoke.mjs",
+    "format": "prettier --write \"{audio,editor,engine,game,shaders,tests,tools,website,worlds}/**/*.{ts,mjs,js,css}\" \"index.html\" \"play/index.html\" \"vite.config.ts\"",
+    "format:check": "prettier --check \"{audio,editor,engine,game,shaders,tests,tools,website,worlds}/**/*.{ts,mjs,js,css}\" \"index.html\" \"play/index.html\" \"vite.config.ts\"",
+    "test:controls": "node tools/check-input.mjs",
+    "test:site": "node tools/check-site.mjs && node tools/check-portal.mjs && node tools/check-community.mjs",
+    "test:studio": "node tools/check-studio.mjs",
+    "test:offline": "node tools/check-offline.mjs",
+    "test:ui": "node tools/check-ui.mjs && node tools/check-kit.mjs",
+    "check": "npm run format:check && npm run assets:check && npm run typecheck && npm test"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "6.0.0",
@@ -39,5 +47,11 @@
     "sharp": "0.35.6",
     "typescript": "7.1.2",
     "vite": "8.4.6"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nearbycoder/uprift.git"
+  },
+  "homepage": "https://nearbycoder.github.io/uprift/",
+  "description": "A vertical parkour adventure powered by Blood, Bloodshot and WebAssembly."
 }

@@ -1,0 +1,11 @@
+.tools/
+.git/
+.blood/
+target/
+node_modules/
+build/
+dist/
+public/
+assets/generated/
+engine/abi.ts
+package-lock.json

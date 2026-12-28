@@ -1,0 +1,13 @@
+* text=auto eol=lf
+*.wasm binary
+*.png binary
+*.glb binary
+*.webp binary
+*.mp3 binary
+*.mp4 binary
+*.webm binary
+*.woff2 binary
+engine/abi.ts linguist-generated=true
+assets/generated/** linguist-generated=true
+public/parts/** linguist-generated=true
+public/couriers/** linguist-generated=true

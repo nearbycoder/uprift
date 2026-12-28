@@ -1,1 +1,1 @@
-export * from 'three/webgpu'
+export * from 'three/webgpu';

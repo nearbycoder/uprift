@@ -1,154 +1,300 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#fbf8ef">
-  <meta name="description" content="One letter. Ten floating districts. A 3,134 metre climb. Play UPRIFT, a free, open-source 3D parkour adventure in your browser.">
-  <meta property="og:title" content="UPRIFT — A vertical parkour adventure">
-  <meta property="og:description" content="Find your own way to the top of a city in the sky. Free to play in your browser.">
-  <meta property="og:image" content="https://nearbycoder.github.io/uprift/art/liftoff.webp">
-  <meta property="og:type" content="website">
-  <link rel="icon" href="/mark.svg">
-  <link rel="preload" as="image" href="/art/liftoff.webp" fetchpriority="high">
-  <title>UPRIFT — A vertical parkour adventure</title>
-  <link rel="stylesheet" href="/website/site.css">
-</head>
-<body>
-  <a class="skip" href="#home">Skip to game</a>
-  <header class="masthead">
-    <a class="brand" href="#home" aria-label="UPRIFT home"><span data-mark></span><img src="/art/uprift.svg" width="826" height="224" alt="UPRIFT"></a>
-    <nav id="nav" aria-label="Main">
-      <a href="#home" aria-current="location">Overview</a><a href="#world">World</a><a href="#movement">Movement</a><a href="#couriers">Couriers</a><a href="#modes">Modes</a><a href="#community">Community</a>
-    </nav>
-    <div class="utilities">
-      <button class="sound" id="sound" aria-label="Play soundtrack" title="Play soundtrack" aria-pressed="false">
-        <span class="wave" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></span><span class="sound-state">Sound off</span>
-      </button>
-      <a class="ticket head-play" href="play/">Play now <i data-icon="ArrowUpRight"></i></a>
-      <button id="nav-trigger" title="Menu" aria-label="Open menu" aria-expanded="false" aria-controls="nav"><i data-icon="Menu"></i></button>
-    </div>
-  </header>
-  <main>
-    <section id="home" class="hero" aria-label="UPRIFT">
-      <div class="hero-art"><img src="/art/liftoff.webp" width="1672" height="941" fetchpriority="high" alt="Iri jumps between suspended rooftops, her orange scarf trailing over the city."></div>
-      <div class="hero-copy">
-        <p class="eyebrow"><span class="wing"></span>A vertical parkour adventure</p>
-        <h1><img src="/art/uprift.svg" alt="UPRIFT" width="826" height="224"></h1>
-        <p class="strap">The only way out is up.</p>
-        <div class="actions">
-          <a class="ticket primary" href="play/">Play now <i data-icon="ArrowUpRight"></i></a>
-          <button class="ticket watch" id="watch"><i data-icon="Play"></i> Watch trailer</button>
-        </div>
-        <div class="devices"><span title="Keyboard and mouse"><i data-icon="Keyboard"></i><i data-icon="Mouse"></i></span><span title="Xbox controller"><i data-icon="Gamepad2"></i></span><span title="Touch screen"><i data-icon="TabletSmartphone"></i></span><b>Free in your browser</b></div>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#fbf8ef" />
+    <meta
+      name="description"
+      content="One letter. Ten floating districts. A 3,134 metre climb. Play UPRIFT, a free, open-source 3D parkour adventure in your browser."
+    />
+    <meta property="og:title" content="UPRIFT — A vertical parkour adventure" />
+    <meta
+      property="og:description"
+      content="Find your own way to the top of a city in the sky. Free to play in your browser."
+    />
+    <meta property="og:image" content="https://nearbycoder.github.io/uprift/art/liftoff.webp" />
+    <meta property="og:type" content="website" />
+    <link rel="icon" href="/mark.svg" />
+    <link rel="preload" as="image" href="/art/liftoff.webp" fetchpriority="high" />
+    <title>UPRIFT — A vertical parkour adventure</title>
+    <link rel="stylesheet" href="/website/site.css" />
+  </head>
+  <body>
+    <a class="skip" href="#home">Skip to game</a>
+    <header class="masthead">
+      <a class="brand" href="#home" aria-label="UPRIFT home"
+        ><span data-mark></span><img src="/art/uprift.svg" width="826" height="224" alt="UPRIFT"
+      /></a>
+      <nav id="nav" aria-label="Main">
+        <a href="#home" aria-current="location">Overview</a><a href="#world">World</a
+        ><a href="#movement">Movement</a><a href="#couriers">Couriers</a><a href="#modes">Modes</a
+        ><a href="#community">Community</a>
+      </nav>
+      <div class="utilities">
+        <button
+          class="sound"
+          id="sound"
+          aria-label="Play soundtrack"
+          title="Play soundtrack"
+          aria-pressed="false"
+        >
+          <span class="wave" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></span
+          ><span class="sound-state">Sound off</span>
+        </button>
+        <a class="ticket head-play" href="play/">Play now <i data-icon="ArrowUpRight"></i></a>
+        <button
+          id="nav-trigger"
+          title="Menu"
+          aria-label="Open menu"
+          aria-expanded="false"
+          aria-controls="nav"
+        >
+          <i data-icon="Menu"></i>
+        </button>
       </div>
-      <a class="explore" href="#world"><i data-icon="ArrowDown"></i> Scroll to explore</a>
-      <div class="elevation"><span data-mark></span><span><strong>3,134 <em>m</em></strong><small>Summit elevation</small></span></div>
-    </section>
+    </header>
+    <main>
+      <section id="home" class="hero" aria-label="UPRIFT">
+        <div class="hero-art">
+          <img
+            src="/art/liftoff.webp"
+            width="1672"
+            height="941"
+            fetchpriority="high"
+            alt="Iri jumps between suspended rooftops, her orange scarf trailing over the city."
+          />
+        </div>
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="wing"></span>A vertical parkour adventure</p>
+          <h1><img src="/art/uprift.svg" alt="UPRIFT" width="826" height="224" /></h1>
+          <p class="strap">The only way out is up.</p>
+          <div class="actions">
+            <a class="ticket primary" href="play/">Play now <i data-icon="ArrowUpRight"></i></a>
+            <button class="ticket watch" id="watch"><i data-icon="Play"></i> Watch trailer</button>
+          </div>
+          <div class="devices">
+            <span title="Keyboard and mouse"><i data-icon="Keyboard"></i><i data-icon="Mouse"></i></span
+            ><span title="Xbox controller"><i data-icon="Gamepad2"></i></span
+            ><span title="Touch screen"><i data-icon="TabletSmartphone"></i></span><b>Free in your browser</b>
+          </div>
+        </div>
+        <a class="explore" href="#world"><i data-icon="ArrowDown"></i> Scroll to explore</a>
+        <div class="elevation">
+          <span data-mark></span
+          ><span
+            ><strong>3,134 <em>m</em></strong
+            ><small>Summit elevation</small></span
+          >
+        </div>
+      </section>
 
-    <section id="world" class="dark world">
-      <div class="wrap">
-        <p class="index"><span>01</span> The world</p>
-        <div class="headpair">
-          <h2>One climb.<br><em>Ten districts.</em></h2>
-          <p>When the city lifted, your post office stayed behind. One letter is still waiting for delivery. It has your address on it, 3,134 metres above the street.</p>
-        </div>
-        <div class="expedition">
-          <div id="regions" class="rail" aria-label="Choose a district"></div>
-          <div class="panorama">
-            <button id="region-photo" title="Open gallery" aria-label="Open screenshot gallery"><img loading="lazy" width="1920" height="1080" id="view" alt="Signal Yard" src="/photos/yard.webp"><span class="expand"><i data-icon="Expand"></i></span></button>
-            <div class="caption"><div id="scene-copy" aria-live="polite"></div><div class="advance"><button data-region-step="-1" title="Previous district" aria-label="Previous district"><i data-icon="ArrowLeft"></i></button><button data-region-step="1" title="Next district" aria-label="Next district"><i data-icon="ArrowRight"></i></button></div></div>
+      <section id="world" class="dark world">
+        <div class="wrap">
+          <p class="index"><span>01</span> The world</p>
+          <div class="headpair">
+            <h2>One climb.<br /><em>Ten districts.</em></h2>
+            <p>
+              When the city lifted, your post office stayed behind. One letter is still waiting for delivery.
+              It has your address on it, 3,134 metres above the street.
+            </p>
           </div>
+          <div class="expedition">
+            <div id="regions" class="rail" aria-label="Choose a district"></div>
+            <div class="panorama">
+              <button id="region-photo" title="Open gallery" aria-label="Open screenshot gallery">
+                <img
+                  loading="lazy"
+                  width="1920"
+                  height="1080"
+                  id="view"
+                  alt="Signal Yard"
+                  src="/photos/yard.webp"
+                /><span class="expand"><i data-icon="Expand"></i></span>
+              </button>
+              <div class="caption">
+                <div id="scene-copy" aria-live="polite"></div>
+                <div class="advance">
+                  <button data-region-step="-1" title="Previous district" aria-label="Previous district">
+                    <i data-icon="ArrowLeft"></i></button
+                  ><button data-region-step="1" title="Next district" aria-label="Next district">
+                    <i data-icon="ArrowRight"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <button id="gallery-launch" class="text-link light">
+            <i data-icon="Images"></i> Browse screenshots <i data-icon="ArrowUpRight"></i>
+          </button>
         </div>
-        <button id="gallery-launch" class="text-link light"><i data-icon="Images"></i> Browse screenshots <i data-icon="ArrowUpRight"></i></button>
-      </div>
-    </section>
+      </section>
 
-    <section id="movement" class="light">
-      <div class="wrap">
-        <p class="index"><span>02</span> Movement</p>
-        <div class="headpair">
-          <h2>Find your <em>flow.</em></h2>
-          <p>Carry speed from move to move. A clean chain makes your next jump longer. Miss the roof and you can still catch the edge on the way down.</p>
-        </div>
-        <div class="workshop">
-          <div class="demonstration">
-            <div id="projection"><video id="move-clip" muted playsinline loop preload="none" width="960" height="540"></video><button class="expand" id="clip-play" aria-label="Play move"></button></div>
-            <div class="windowbar"><span><i data-icon="CircleDot"></i> In-game footage</span><span id="tech-count">01 / 08</span></div>
+      <section id="movement" class="light">
+        <div class="wrap">
+          <p class="index"><span>02</span> Movement</p>
+          <div class="headpair">
+            <h2>Find your <em>flow.</em></h2>
+            <p>
+              Carry speed from move to move. A clean chain makes your next jump longer. Miss the roof and you
+              can still catch the edge on the way down.
+            </p>
           </div>
-          <div class="tech">
-            <div id="device-picker" class="segmented" aria-label="Show controls for"></div>
-            <div id="techniques" class="tech-list"></div>
+          <div class="workshop">
+            <div class="demonstration">
+              <div id="projection">
+                <video id="move-clip" muted playsinline loop preload="none" width="960" height="540"></video
+                ><button class="expand" id="clip-play" aria-label="Play move"></button>
+              </div>
+              <div class="windowbar">
+                <span><i data-icon="CircleDot"></i> In-game footage</span><span id="tech-count">01 / 08</span>
+              </div>
+            </div>
+            <div class="tech">
+              <div id="device-picker" class="segmented" aria-label="Show controls for"></div>
+              <div id="techniques" class="tech-list"></div>
+            </div>
+          </div>
+          <div class="demo-link">
+            <button id="demo" class="ticket ink">Try Signal Yard <i data-icon="Play"></i></button
+            ><a id="control-link" class="text-link" href="play/?mode=yard&amp;controls=keyboard"
+              >Control settings <i data-icon="ArrowUpRight"></i
+            ></a>
           </div>
         </div>
-        <div class="demo-link"><button id="demo" class="ticket ink">Try Signal Yard <i data-icon="Play"></i></button><a id="control-link" class="text-link" href="play/?mode=yard&amp;controls=keyboard">Control settings <i data-icon="ArrowUpRight"></i></a></div>
-      </div>
-    </section>
+      </section>
 
-    <section id="couriers" class="crew">
-      <div class="wrap">
-        <p class="index"><span>03</span> The couriers</p>
-        <div class="try-on">
-          <div class="bio">
-            <div id="details" aria-live="polite"></div>
-            <fieldset><legend>Windbreaker</legend><div id="dyes"></div></fieldset>
-            <a id="kit-link" class="ticket ink" href="play/">Run as Iri <i data-icon="ArrowUpRight"></i></a>
+      <section id="couriers" class="crew">
+        <div class="wrap">
+          <p class="index"><span>03</span> The couriers</p>
+          <div class="try-on">
+            <div class="bio">
+              <div id="details" aria-live="polite"></div>
+              <fieldset>
+                <legend>Windbreaker</legend>
+                <div id="dyes"></div>
+              </fieldset>
+              <a id="kit-link" class="ticket ink" href="play/">Run as Iri <i data-icon="ArrowUpRight"></i></a>
+            </div>
+            <div class="mannequin">
+              <span aria-hidden="true" id="back-no">01</span>
+              <img
+                id="costume"
+                loading="lazy"
+                src="/couriers/0-standard.webp"
+                alt="Iri in her standard kit"
+                width="688"
+                height="1044"
+              />
+              <button title="Previous courier" aria-label="Previous courier" data-person="-1">
+                <i data-icon="ChevronLeft"></i></button
+              ><button title="Next courier" aria-label="Next courier" data-person="1">
+                <i data-icon="ChevronRight"></i>
+              </button>
+            </div>
           </div>
-          <div class="mannequin">
-            <span aria-hidden="true" id="back-no">01</span>
-            <img id="costume" loading="lazy" src="/couriers/0-standard.webp" alt="Iri in her standard kit" width="688" height="1044">
-            <button title="Previous courier" aria-label="Previous courier" data-person="-1"><i data-icon="ChevronLeft"></i></button><button title="Next courier" aria-label="Next courier" data-person="1"><i data-icon="ChevronRight"></i></button>
-          </div>
+          <div id="roster" aria-label="Choose a courier"></div>
+          <p class="fair">
+            All couriers share the same movement and reach. Change your gear in the in-game wardrobe.
+          </p>
         </div>
-        <div id="roster" aria-label="Choose a courier"></div>
-        <p class="fair">All couriers share the same movement and reach. Change your gear in the in-game wardrobe.</p>
-      </div>
-    </section>
+      </section>
 
-    <section id="modes" class="dark">
-      <div class="wrap">
-        <p class="index"><span>04</span> Ways to play</p>
-        <div class="headpair"><h2>Pick a <em>line.</em></h2><p>Start fresh, race your best run, or build your own route. The Ascent is one connected map all the way to the top.</p></div>
-        <div class="formats"><div id="format-list"></div><div id="format-summary" class="mode-details"></div></div>
-      </div>
-    </section>
-    <section id="community" class="light">
-      <div class="wrap">
-        <p class="index"><span>05</span> Community</p>
-        <div class="headpair"><h2>Race the <em>clock.</em></h2><p>A new route goes live every day at midnight UTC. Everyone runs the same three sectors with the same rules.</p></div>
-        <div class="race">
-          <div class="daily">
-            <img src="/photos/region-5.webp" width="1920" height="1080" alt="" loading="lazy">
-            <div><span class="mono" id="day"></span><h3>Daily climb</h3><p id="seed"></p><a class="ticket primary" href="play/?mode=daily">Start daily <i data-icon="ArrowUpRight"></i></a></div>
+      <section id="modes" class="dark">
+        <div class="wrap">
+          <p class="index"><span>04</span> Ways to play</p>
+          <div class="headpair">
+            <h2>Pick a <em>line.</em></h2>
+            <p>
+              Start fresh, race your best run, or build your own route. The Ascent is one connected map all
+              the way to the top.
+            </p>
           </div>
-          <div class="board">
-            <h3>Leaderboards</h3>
-            <div id="boards"></div>
+          <div class="formats">
+            <div id="format-list"></div>
+            <div id="format-summary" class="mode-details"></div>
           </div>
         </div>
-        <div id="custom"></div>
-      </div>
-    </section>
-    <section class="outro dark">
+      </section>
+      <section id="community" class="light">
+        <div class="wrap">
+          <p class="index"><span>05</span> Community</p>
+          <div class="headpair">
+            <h2>Race the <em>clock.</em></h2>
+            <p>
+              A new route goes live every day at midnight UTC. Everyone runs the same three sectors with the
+              same rules.
+            </p>
+          </div>
+          <div class="race">
+            <div class="daily">
+              <img src="/photos/region-5.webp" width="1920" height="1080" alt="" loading="lazy" />
+              <div>
+                <span class="mono" id="day"></span>
+                <h3>Daily climb</h3>
+                <p id="seed"></p>
+                <a class="ticket primary" href="play/?mode=daily"
+                  >Start daily <i data-icon="ArrowUpRight"></i
+                ></a>
+              </div>
+            </div>
+            <div class="board">
+              <h3>Leaderboards</h3>
+              <div id="boards"></div>
+            </div>
+          </div>
+          <div id="custom"></div>
+        </div>
+      </section>
+      <section class="outro dark">
+        <div class="wrap">
+          <span data-mark></span>
+          <h2>See you <em>up there.</em></h2>
+          <a href="play/" class="ticket primary">Play now <i data-icon="ArrowUpRight"></i></a>
+        </div>
+      </section>
+    </main>
+    <footer>
       <div class="wrap">
-        <span data-mark></span><h2>See you <em>up there.</em></h2>
-        <a href="play/" class="ticket primary">Play now <i data-icon="ArrowUpRight"></i></a>
+        <div class="footgrid">
+          <div class="about">
+            <a class="brand" href="#home"
+              ><span data-mark></span><img src="/art/uprift.svg" width="826" height="224" alt="UPRIFT"
+            /></a>
+            <p>
+              An open-source browser game. Built with <a href="https://blood-lang.org/">Blood</a>,
+              <a href="https://github.com/anomalyco/bloodshot">Bloodshot</a> and Three.js.
+            </p>
+          </div>
+          <div>
+            <b>Community</b
+            ><a data-source="" href="https://github.com/nearbycoder/uprift"
+              >GitHub <i data-icon="ArrowUpRight"></i></a
+            ><a data-source="/issues" href="#">Issues &amp; routes</a
+            ><a data-source="/blob/main/CONTRIBUTING.md" href="#">Contribute</a>
+          </div>
+          <div>
+            <b>Development</b><a data-source="/blob/main/docs/roadmap.md" href="#">Roadmap</a
+            ><a data-source="/blob/main/CHANGELOG.md" href="#">Changelog</a
+            ><a data-source="/blob/main/docs/engine.md" href="#">Engine guide</a
+            ><a data-source="/blob/main/docs/assets.md" href="#">Bloodshot pipeline</a>
+          </div>
+          <div>
+            <b>Information</b><button id="credits">Credits &amp; licences</button
+            ><a data-source="/blob/main/docs/privacy.md" href="#">Privacy</a
+            ><a data-source="/blob/main/docs/controls.md" href="#">Controls &amp; support</a>
+          </div>
+        </div>
+        <div class="baseline">
+          <span>UPRIFT / <span id="version"></span></span
+          ><a href="#home">Back to top <i data-icon="ArrowUp"></i></a>
+        </div>
       </div>
-    </section>
-  </main>
-  <footer>
-    <div class="wrap">
-      <div class="footgrid">
-        <div class="about"><a class="brand" href="#home"><span data-mark></span><img src="/art/uprift.svg" width="826" height="224" alt="UPRIFT"></a>
-          <p>An open-source browser game. Built with <a href="https://blood-lang.org/">Blood</a>, <a href="https://github.com/anomalyco/bloodshot">Bloodshot</a> and Three.js.</p></div>
-        <div><b>Community</b><a data-source="" href="https://github.com/nearbycoder/uprift">GitHub <i data-icon="ArrowUpRight"></i></a><a data-source="/issues" href="#">Issues &amp; routes</a><a data-source="/blob/main/CONTRIBUTING.md" href="#">Contribute</a></div>
-        <div><b>Development</b><a data-source="/blob/main/docs/roadmap.md" href="#">Roadmap</a><a data-source="/blob/main/CHANGELOG.md" href="#">Changelog</a><a data-source="/blob/main/docs/engine.md" href="#">Engine guide</a><a data-source="/blob/main/docs/assets.md" href="#">Bloodshot pipeline</a></div>
-        <div><b>Information</b><button id="credits">Credits &amp; licences</button><a data-source="/blob/main/docs/privacy.md" href="#">Privacy</a><a data-source="/blob/main/docs/controls.md" href="#">Controls &amp; support</a></div>
-      </div>
-      <div class="baseline"><span>UPRIFT  /  <span id="version"></span></span><a href="#home">Back to top <i data-icon="ArrowUp"></i></a></div>
-    </div>
-  </footer>
-  <dialog id="lightbox" aria-label="UPRIFT media"><button class="close" title="Close" aria-label="Close"><i data-icon="X"></i></button><div id="content"></div></dialog>
-  <script type="module" src="/website/site.ts"></script>
-</body>
+    </footer>
+    <dialog id="lightbox" aria-label="UPRIFT media">
+      <button class="close" title="Close" aria-label="Close"><i data-icon="X"></i></button>
+      <div id="content"></div>
+    </dialog>
+    <script type="module" src="/website/site.ts"></script>
+  </body>
 </html>
