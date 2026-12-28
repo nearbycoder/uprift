@@ -6,6 +6,7 @@ import {loadModule,PhysicsClock,Simulation} from '../engine/runtime.ts';
 import {defaultKeys,Input} from '../engine/input/controls.ts';
 import {View,type Quality} from '../engine/rendering/view.ts';
 import {cameraDefaults} from '../engine/rendering/camera.ts';
+import {Instruments} from '../engine/rendering/instruments.ts';
 import {MOVE} from '../engine/abi.ts';
 
 const canvas=document.querySelector('canvas')!;
@@ -25,7 +26,10 @@ async function start(){
   ui.innerHTML='<header>UPRIFT <small> / &nbsp; SIGNAL YARD</small></header><div id="score"></div><footer>WASD &nbsp; Run　 SHIFT &nbsp; Sprint　 SPACE &nbsp; Jump　 E &nbsp; Parkour　 C &nbsp; Slide　 R &nbsp; Restart</footer><div id="chip"></div>';
   const score=document.getElementById('score')!;
   const chip=document.getElementById('chip')!;
+  const instruments=new Instruments(document.body);
+  instruments.training=query.has("training");instruments.debug=query.has("debug");
   const input=new Input(canvas,defaultKeys,action=>{
+    if(action==='debug') instruments.debug=!instruments.debug;
     if(action==='retry'){sim.spawn({x:0,y:0,z:0});view.chase.reset();view.avatar.reset()}
     if(action==='view')state.firstPerson=!state.firstPerson;
     if(action==='side')state.side*=-1;
@@ -35,9 +39,12 @@ async function start(){
   function tick(t:number){
     const dt=(t-last)/1000;last=t;
     input.poll(dt);view.chase.rotate(input);input.resetLook();
-    const a=clock.advance(dt,()=>{sim.tick(input.sample(view.chase.yaw))});
+    let steps=0;const begin=performance.now();
+    const a=clock.advance(dt,()=>{steps++;sim.tick(input.sample(view.chase.yaw))});
+    instruments.meter(dt,performance.now()-begin,steps);
     const r=sim.runner;
     view.frame(sim,a,Math.min(dt,0.1));
+    instruments.draw(sim,view.chase.camera,view.renderer,view.backend);
     score.innerText=r.y.toFixed(1)+' M  /  '+r.speed.toFixed(1)+' M/S  /  '+(names[r.event]??'');
     count++;
     if(t-prev>700){chip.innerText=view.backend+' / '+Math.floor(count*1000/(t-prev))+' FPS';prev=t;count=0}

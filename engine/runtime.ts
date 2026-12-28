@@ -13,6 +13,7 @@ interface Exports {
   memory: WebAssembly.Memory;
   __wasm_call_ctors?():void;
   blood_alloc(size:number,align:number):number;
+  up_forecast(player:number,controls:number,params:number,world:number,n:number,out:number,count:number):number;
   up_yard(world:number,n:number):number;
   up_pose(runner:number,out:number,bones:number,n:number):void;
   up_ik(bones:number,n:number):void;
@@ -45,6 +46,7 @@ const playerLayout=bind(Runner), inputLayout=bind(Controls), tuningLayout=bind(T
 
 export class Simulation {
   private wasm:Exports;
+  private points:Float64Array;
   private staging:Slot<Runner>;
   private pose:Slot<Posture>;
   private arms:Slot<Limb>[]=[];
@@ -66,7 +68,7 @@ export class Simulation {
     this.wasm=wasm;
     this.capacity=capacity;
     wasm.__wasm_call_ctors?.();
-    let ptr = wasm.blood_alloc(2*playerLayout.stride + poseLayout.stride + limbLayout.stride*4 + inputLayout.stride + tuningLayout.stride + bodyLayout.stride*capacity,16);
+    let ptr = wasm.blood_alloc(2048+2*playerLayout.stride + poseLayout.stride + limbLayout.stride*4 + inputLayout.stride + tuningLayout.stride + bodyLayout.stride*capacity,16);
     if(!ptr) throw Error('Could not reserve simulation memory');
     this.buffer=wasm.memory.buffer;
     this.player=playerLayout.at(this.buffer,ptr); ptr+=playerLayout.stride;
@@ -78,6 +80,7 @@ export class Simulation {
       const limb=limbLayout.at(this.buffer,ptr);ptr+=limbLayout.stride;
       this.arms.push(limb);this.limbs.push(limb.value);
     }
+    this.points=new Float64Array(this.buffer,ptr,256);ptr+=2048;
     this.start=ptr;
     this.runner=Object.assign(this.player.value,Runner);
     this.input=Object.assign(this.controls.value,Controls);
@@ -96,6 +99,10 @@ export class Simulation {
     return this.pose.value;
   }
   solve() {this.wasm.up_ik(this.arms[0].ptr,4)}
+  predict(){
+    const n=this.wasm.up_forecast(this.player.ptr,this.controls.ptr,this.tuning.ptr,this.start,this.bodies.length,this.points.byteOffset,this.points.length);
+    return this.points.subarray(0,n*4)
+  }
   yard(){
     const n=this.wasm.up_yard(this.start,this.capacity);
     this.replace(Array.from({length:n},(_,j)=>this.slot(j).value));

@@ -27,6 +27,8 @@ priv fn anchor(mut r: Runner, b: Body, k: Contact) {
     r.grace = 0.0
     r.trick = 0.0
     r.buffer = 0.0
+    r.contact_x = r.x-k.nx*(k.dist+lo(0.203,k.depth*0.5))
+    r.contact_z = r.z-k.nz*(k.dist+lo(0.203,k.depth*0.5))
     r.vault_top = k.top
     r.side = sign(r.fx*k.nz-r.fz*k.nx)
 }
@@ -45,7 +47,7 @@ pub fn begin_vault(mut r: Runner, i: Controls, b: Body, p: Tuning, bodies: [Body
     anchor(mut r,b,k)
     r.bx = x
     r.bz = z
-    r.by = k.top+0.13
+    r.by = k.top+0.045
     r.carry = if slow { speed*0.82 } else { speed+0.37 }
     let dir = unit(x-r.x,z-r.z)
     r.fx = dir.x
@@ -81,17 +83,17 @@ pub fn warp(mut r: Runner, i: Controls, p: Tuning, bodies: [Body]) {
     let t = limit(r.age/r.duration,0.0,1.0)
     let vault = r.mode == STATE_VAULT
     let u = if vault { t } else { ease((t-0.32)/0.68) }
-    let v = ease(t / if vault { 0.48 } else { 0.75 })
+    let v = ease(t / if vault { 0.53 } else { 0.75 })
     let q = (t*TAU*0.5).sin()
     let lateral = r.action == MOVE_LAZY_VAULT || r.action == MOVE_SIDE_VAULT || r.action == MOVE_RAIL_VAULT
     let bias = if lateral { r.side*q*0.21 } else { 0.0 }
     let steer = if vault { (i.x*r.nz-i.z*r.nx)*0.28*t } else { 0.0 }
     let x = mix(r.ax,r.bx,u)+r.nz*(bias+steer)
     let z = mix(r.az,r.bz,u)-r.nx*(bias+steer)
-    let lift = if r.action == MOVE_DIVE_VAULT { 0.39 }
-        else if r.action == MOVE_DOUBLE_KONG { 0.23 + 0.11*(t*TAU*2.0).sin() }
+    let lift = if r.action == MOVE_DIVE_VAULT { 0.193 }
+        else if r.action == MOVE_DOUBLE_KONG { 0.105 + 0.065*(t*TAU*2.0).sin() }
         else if r.action == MOVE_DASH_VAULT { 0.11 }
-        else if vault { 0.225 } else { 0.073 }
+        else if vault { 0.059 } else { 0.073 }
     let y = mix(r.ay,r.by,v) + lift*q
     if !clear_at(bodies,x,y,z,p.crouch_height,p.radius*0.88,r.grabbed) {
         release(mut r,p)

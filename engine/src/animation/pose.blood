@@ -50,8 +50,8 @@ priv fn posture(r: Runner, drive: f64, phase: f64, t: f64) -> Posture {
         let q = (t*TAU*0.5).sin()
         let dash = r.action == MOVE_DASH_VAULT
         let side = r.action == MOVE_SIDE_VAULT || r.action == MOVE_LAZY_VAULT || r.action == MOVE_RAIL_VAULT
-        pose.pelvis = 0.89-q*0.454
-        pose.pitch = if dash { 0.58*q } else { -0.25-q*0.8 }
+        pose.pelvis = 0.89-q*0.523
+        pose.pitch = if dash { 0.58*q } else { -0.25-q*0.94 }
         pose.roll = if side { r.side*0.92*q } else { 0.11*q }
         pose.twist = if side { r.side*0.79*q } else { 0.0 }
         pose.neck = q*0.45
@@ -108,17 +108,19 @@ priv fn targets(mut arm: Limb, mut leg: Limb, r: Runner, h: Posture, s: f64, dri
     }
     if r.mode == STATE_AIR {
         let time = ease(r.age*4.7)
-        let split = s*(1.0-0.41*time)
+        let scissor = ease((6.0-r.vy)/12.0)
+        let split = s*(1.0-1.72*scissor)
+        let flight = (scissor*TAU*0.5).sin()
         let falling = ease((-r.vy-5.0)/8.0)
         let stretch = hi(r.reach,if r.trick == MOVE_DIVE { 1.0 } else { 0.0 })
-        leg.z = mix(0.08+split*0.42,0.135,falling)
-        leg.y = mix(0.31+0.156*split+0.19*low,0.135,falling)
-        leg.x = s*(0.144+0.107*falling)
+        leg.z = mix(0.06+split*0.46+s*flight*0.18,0.135,falling)
+        leg.y = mix(0.32+0.094*split+0.13*flight+0.19*low,0.135,falling)
+        leg.x = s*(0.144+0.059*time+0.088*falling)
         leg.pitch = -0.63-0.42*split
-        arm.x = s*mix(0.478+0.251*falling,0.214,stretch)
-        arm.y = mix(1.167-split*0.345+0.23*falling,1.642,stretch)
-        arm.z = mix(-0.09-split*0.37,-0.604,stretch)
-        arm.pitch = 0.49+1.51*stretch
+        arm.x = s*mix(0.32+0.24*flight+0.36*falling,0.214,stretch)
+        arm.y = mix(1.187-split*0.437+0.24*falling+s*0.117*flight,1.642,stretch)
+        arm.z = mix(-0.15-split*0.536+0.17*flight,-0.604,stretch)
+        arm.pitch = 0.49+1.51*stretch+0.84*split
         if r.trick == MOVE_DIVE {
             leg.z = 0.247
             leg.y = 0.116
@@ -185,17 +187,30 @@ priv fn targets(mut arm: Limb, mut leg: Limb, r: Runner, h: Posture, s: f64, dri
         let vault = r.mode == STATE_VAULT
         let side = r.action == MOVE_LAZY_VAULT || r.action == MOVE_SIDE_VAULT
         let dash = r.action == MOVE_DASH_VAULT
-        let place = limit(r.vault_top-r.y+0.066,0.073,1.62)
+        let place = limit(r.vault_top-r.y+0.095,-0.258,1.62)
+        let mark = -((r.contact_x-r.x)*r.fx+(r.contact_z-r.z)*r.fz)
         let q = (t*TAU*0.5).sin()
         let wave = if r.action == MOVE_DOUBLE_KONG { (t*TAU*2.0).sin()*0.255 } else { 0.0 }
         arm.x = s*0.248
         arm.y = if side && s*r.side > 0.0 { 1.234 } else { place }
-        arm.z = if vault { mix(-0.698,0.474,t)+wave } else { -0.47+ease(t)*0.56 }
-        arm.pitch = 0.81
+        arm.z = limit(mark+wave,-0.845,0.472)
+        arm.pitch = 0.35
         arm.pole_y = if vault { 0.32 } else { -0.37 }
         leg.z = if vault { mix(0.46,-0.36,t)-q*if dash { 0.65 } else { 0.13 } }
             else { if s > 0.0 { -0.21 } else { 0.142 } }
         leg.y = 0.12+q*(if s > 0.0 { 0.39 } else { 0.259 })
+        if r.action == MOVE_KONG || r.action == MOVE_DOUBLE_KONG {
+            leg.x = s*0.097
+            leg.y += 0.126*q
+            leg.pole_x = 0.0
+            arm.x = s*0.316
+        }
+        if r.action == MOVE_SAFETY_VAULT {
+            leg.x += 0.241*q
+            if s>0.0 { leg.y = place+0.045 }
+            if s<0.0 { arm.y = 1.12 }
+        }
+        if r.action == MOVE_SPEED_VAULT { leg.x += 0.413*q; arm.y += if s<0.0 { 0.66*q } else { 0.0 } }
         leg.x += if side { q*r.side*0.627 } else { 0.0 }
         leg.pitch = -q*0.91
     }

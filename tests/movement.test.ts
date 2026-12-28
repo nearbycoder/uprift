@@ -160,3 +160,15 @@ test('Signal Yard can be cleared with continuous inputs from the starting roof',
   assert.equal(s.byId.get(s.runner.ground)?.kind,KIND.GOAL);
   assert.equal(s.runner.falls,0);
 })
+
+test('training forecast uses production physics and cannot consume live state',async()=>{
+  const s=await lab([floor,{x:14,y:1,z:3,w:2,d:1,motion:MOTION.X,amp:3}]);
+  run(s,38,forward);
+  const before=s.snapshot();
+  const line=s.predict();
+  assert.deepEqual(s.snapshot(),before);
+  assert.ok(line.length>24&&line.at(-1)===1);
+  s.tick({...forward,jump:1,held:1});
+  while(!s.runner.ground)s.tick({...forward,held:1});
+  close(s.runner.z,line.at(-2)!);
+});

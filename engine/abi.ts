@@ -305,6 +305,8 @@ export const Runner = {
   "prior": 0,
   "locked": 0,
   "lean": 0,
+  "contact_x": 0,
+  "contact_z": 0,
   "stride": 0,
   "side": 1,
   "vault_top": 0

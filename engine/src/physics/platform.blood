@@ -76,6 +76,9 @@ pub fn carry(mut r: Runner, b: Body) {
     r.y += b.dy
     r.z += dz
     if r.grabbed == b.id {
+        r.contact_x += dx
+        r.contact_z += dz
+        r.vault_top += b.dy
         r.ax += dx
         r.ay += b.dy
         r.az += dz

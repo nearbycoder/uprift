@@ -1,0 +1,67 @@
+namespace uprift
+
+// Run exactly the same solver on a short-lived copy of the local neighborhood.
+// Motion clocks and breakaway ages are copied too. A forecast never rewinds
+// or advances the live simulation. Four doubles per sample include support.
+@export("up_forecast")
+pub fn forecast(source: Runner, input: Controls, tuning: Tuning, world: [Body], mut samples: [f64]) -> u32 {
+    let local: [Body; 128] = [Body {}; 128]
+    let n = 0u64
+    for b in world {
+        if n >= 128 { break }
+        if b.y < source.y-24.0 || b.y-b.h > source.y+10.0 { continue }
+        if !b.broad(source.x,source.z,20.0+b.amp.abs()) { continue }
+        local[n] = b
+        n += 1
+    }
+    let r = source
+    let i = input
+    let jump = r.ground != 0.0 || r.mode == STATE_WALL || r.mode == STATE_SWING || r.mode == STATE_HANG
+    if jump && len(i.x,i.z) < 0.08 {
+        i.x = i.aim_x
+        i.z = i.aim_z
+        i.forward = 1.0
+    }
+    i.press = 0.0
+    i.dive = 0.0
+    i.trick = 0.0
+    if jump { i.jump = 1.0; i.held = 1.0 }
+    let count = 0u64
+    for k in 0..192u64 {
+        if (count+1)*4 > samples.len() { break }
+        simulate(mut r,i,tuning,mut local[0..n])
+        i.jump = 0.0
+        let touch = k > 3 && (r.ground != 0.0 || r.mode == STATE_HANG || r.mode == STATE_CLIMB)
+        if k%4 == 0 || touch {
+            samples[count*4] = r.x
+            samples[count*4+1] = r.y
+            samples[count*4+2] = r.z
+            samples[count*4+3] = if r.ground != 0.0 { r.ground } else { r.grabbed }
+            count += 1
+        }
+        if touch { break }
+    }
+    count.to_u32()
+}
+
+test "ceiling crossing clips ascent and a floor wins the descent" {
+    let r = Runner { y:0.1,vy:8.6 }
+    let p = Tuning {}
+    let items = [
+        Body { id:1.0,w:4.0,d:4.0,h:0.1,y:2.0 }
+        Body { id:2.0,w:4.0,d:4.0,h:0.03 }
+    ]
+    for _ in 0..70u64 {
+        simulate(mut r,Controls {},p,mut items)
+        assert r.y <= 0.151
+    }
+    assert r.ground == 2.0
+}
+
+test "incline and oriented corners share the same contact space" {
+    let deck = Body { w:4.0,d:1.0,slope_x:0.2,cos_y:0.0,sin_y:1.0 }
+    let p = deck.contact(0.6,-1.0)
+    assert (p.dist-0.1).abs()<0.0001
+    assert p.nx > 0.99
+    assert (p.top-0.2).abs()<0.0001
+}

@@ -196,6 +196,7 @@ pub struct Runner {
     path: f64 = 0.0, climbed: f64 = 0.0, best_chain: f64 = 0.0
     cue: f64 = 0.0, target: f64 = 0.0, feet: f64 = 0.0, surface: f64 = 0.0
     takeoff: f64 = 0.0, prior: f64 = 0.0, locked: f64 = 0.0, lean: f64 = 0.0
+    contact_x: f64 = 0.0, contact_z: f64 = 0.0
     stride: f64 = 0.0, side: f64 = 1.0, vault_top: f64 = 0.0
 }
 
