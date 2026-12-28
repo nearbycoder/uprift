@@ -49,7 +49,7 @@ export class RopeMotion {
   }
 }
 
-type Instance={local:T.Matrix4, root?:Body, shade:T.Color};
+type Instance={local:T.Matrix4, root?:Body, bodyId:number, shade:T.Color};
 type Bin={geometry:T.BufferGeometry,material:T.Material,items:Instance[],mesh?:T.InstancedMesh};
 type Driver={mesh:T.InstancedMesh,index:number,body:Body,local:T.Matrix4};
 
@@ -142,7 +142,8 @@ export class Surfaces {
     for(let j=0;j<2;j++)mats.set('facade'+j,new T.MeshLambertMaterial({map:facadeMap(j)}));
     mats.set('glass',new T.MeshLambertMaterial({transparent:true,opacity:0.58,depthWrite:false}));
   }
-  geo(name:string,palette:Palette={}){
+  geo(name:string,palette:Palette={},distant=false){
+    if(distant&&this.library.list.has('~'+name))name='~'+name;
     const key=name+JSON.stringify(palette);
     if(this.geometries.has(name))return name;
     if(!this.geometries.has(key))this.geometries.set(key,this.library.paint(name,palette));
@@ -158,6 +159,7 @@ export class Batch {
   root=new T.Group();
   bins=new Map<string,Bin>();
   driven:Driver[]=[];
+  private moving=new Set<T.InstancedMesh>();
   private ropes=new Map<number,RopeMotion>();
   surfaces:Surfaces;
   cast:boolean;
@@ -171,14 +173,14 @@ export class Batch {
     const root=this.current;
     const driven=root&&(root.motion||root.kind===KIND.ROPE);
     if(root&&!driven)local.premultiply(transform(root,unit));
-    bin.items.push({local,shade:new T.Color(color),root:driven?root:undefined});
+    bin.items.push({local,shade:new T.Color(color),root:driven?root:undefined,bodyId:root?.id??0});
   }
   shape(name:string,mat:string,c:string,x:number,y:number,z:number,w=1,h=1,d=1,yaw=0,pitch=0,roll=0){
     tmp.position.set(x,y,z);tmp.rotation.set(pitch,yaw,roll,'YXZ');tmp.scale.set(w,h,d);tmp.updateMatrix();
     this.add(name,mat,c,tmp.matrix);
   }
   model(name:string,x:number,y:number,z:number,w=1,h=1,d=1,yaw=0,palette:Palette={}){
-    this.shape(this.surfaces.geo(name,palette),name==='tree'||name==='petal'?'leaf':'paint','#ffffff',x,y,z,w,h,d,yaw);
+    this.shape(this.surfaces.geo(name,palette,!this.cast),name==='tree'||name==='petal'?'leaf':'paint','#ffffff',x,y,z,w,h,d,yaw);
   }
   box(c:string,x:number,y:number,z:number,w:number,h:number,d:number,yaw=0,mat='basic'){
     this.shape('box',mat,c,x,y,z,w,h,d,yaw);
@@ -193,20 +195,49 @@ export class Batch {
   arrow(x:number,y:number,z:number,size:number,yaw=0,c='#fbff83'){
     this.shape('plane','mark',c,x,y,z,size,size,1,yaw,-Math.PI/2);
   }
-  seal(){
+  // Merge cached instance descriptions. Drivers resolve their simulation
+  // slot by stable id because the world window has just been compacted.
+  receive(batch:Batch){
+    for(const [id,source] of batch.bins){
+      let target=this.bins.get(id);
+      if(!target){
+        target={geometry:source.geometry,material:source.material,items:[]};
+        this.bins.set(id,target)
+      }
+      target.items.push(...source.items);
+    }
+  }
+  seal(live?:ReadonlyMap<number,Body>){
+    this.driven.length=0;this.moving.clear();
+    for(const id of this.ropes.keys())if(!live?.has(id))this.ropes.delete(id);
     for(const bin of this.bins.values()){
-      const mesh=bin.mesh=new T.InstancedMesh(bin.geometry,bin.material,bin.items.length);
-      mesh.castShadow=this.cast&&bin.material.type!=='MeshBasicMaterial';
-      mesh.receiveShadow=this.cast;
-      bin.items.forEach(({local,shade,root},index)=>{
+      const n=bin.items.length;
+      if(!n){if(bin.mesh)bin.mesh.visible=false;continue}
+      let mesh=bin.mesh;
+      if(!mesh||mesh.instanceMatrix.count<n){
+        mesh?.removeFromParent();mesh?.dispose();
+        // Retain capacity and WebGPU bindings as adjacent sectors rotate
+        // in and out. Three's draw count is independent of the allocation.
+        const capacity=live?Math.max(8,2**Math.ceil(Math.log2(n*1.15))):n;
+        mesh=bin.mesh=new T.InstancedMesh(bin.geometry,bin.material,capacity);
+        mesh.castShadow=this.cast&&bin.material.type!=='MeshBasicMaterial';
+        mesh.receiveShadow=this.cast;
+        this.root.add(mesh);
+      }
+      mesh.visible=true;mesh.count=n;
+      mesh.frustumCulled=true;mesh.boundingSphere=null;
+      for(let index=0;index<n;index++){
+        const {local,shade,root,bodyId}=bin.items[index];
         mesh.setMatrixAt(index,local);
         mesh.setColorAt(index,shade);
         if(root){
           mesh.frustumCulled=false;
-          this.driven.push({mesh,index,body:root,local});
+          this.moving.add(mesh);
+          this.driven.push({mesh,index,body:live?.get(bodyId)??root,local});
         }
-      });
-      this.root.add(mesh);
+      }
+      mesh.instanceMatrix.needsUpdate=true;
+      mesh.instanceColor!.needsUpdate=true;
       bin.items.length=0;
     }
     this.update();
@@ -222,13 +253,13 @@ export class Batch {
         rope.move(unit,b,r)
       }
       t.mesh.setMatrixAt(t.index,unit.multiply(t.local));
-      t.mesh.instanceMatrix.needsUpdate=true;
     }
+    for(const mesh of this.moving)mesh.instanceMatrix.needsUpdate=true;
   }
   dispose(){
     this.root.removeFromParent();
     for(const bin of this.bins.values())bin.mesh?.dispose();
-    this.bins.clear();this.driven.length=0;
+    this.bins.clear();this.driven.length=0;this.moving.clear();this.ropes.clear();
   }
 }
 

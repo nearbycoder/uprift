@@ -84,7 +84,7 @@ export class Playback{
     const r=this.sim.runner;
     const region=this.custom?0:this.scene.zone(layer(r.y));
     if(this.refresh||this.view.region!==region){
-      this.view.build(this.sim,region);this.refresh=false
+      this.view.build(this.sim,region,this.custom?undefined:this.scene);this.refresh=false
     }
     if(this.lens)this.lens.move(input,dt);
     else{

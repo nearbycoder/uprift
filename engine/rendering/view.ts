@@ -2,13 +2,13 @@ import {loadPaving,Pool} from '../../shaders/materials.ts';
 import {FinishPass} from '../../shaders/finish.ts';
 import * as T from 'three/webgpu';
 import {Library} from './library.ts';
-import {Batch,Surfaces,v} from './batch.ts';
+import {Surfaces,v} from './batch.ts';
 import {Chase,type CameraSettings} from './camera.ts';
 import {Athlete,type Outfit} from '../animation/rig.ts';
 import {Atmosphere,clear,type LightProfile} from '../../shaders/atmosphere.ts';
-import {course} from '../../worlds/architecture.ts';
+import {Landscape} from '../../worlds/landscape.ts';
 import {climates} from '../../worlds/climate.ts';
-import {Vista} from '../../worlds/scenery.ts';
+import type {Stream} from '../../worlds/stream.ts';
 import type {FrameRig} from './lens.ts';
 import {Weather} from './weather.ts';
 import type {Simulation} from '../runtime.ts';
@@ -22,8 +22,7 @@ export class View {
   readonly chase:Chase;
   readonly canvas:HTMLCanvasElement;
   private size=new ResizeObserver(()=>this.resize());
-  private yard?:Batch;
-  private city?:Vista;
+  private landscape!:Landscape;
   weather!:Weather;
   storm=0;
   private clouds?:Atmosphere;
@@ -63,13 +62,15 @@ export class View {
       new T.TextureLoader().loadAsync(import.meta.env.BASE_URL+'models/clouds.webp').then(t=>{next();return t}),
       this.quality>0?loadPaving():undefined,
       this.library.load('runner'+low).then(next),
-      this.library.load('yard'+low).then(next),
+      Promise.all([this.library.load('yard'+low),this.quality?this.library.load('yard-low','~'):undefined]).then(next),
       renderer.init().then(next),document.fonts.load('italic 800 32px "Barlow Condensed"')
     ]);
     this.backend=(renderer.backend as unknown as {isWebGPUBackend:boolean}).isWebGPUBackend?'WebGPU':'WebGL 2';
     this.renderer.shadowMap.enabled=this.quality>0;
     this.renderer.shadowMap.type=T.PCFShadowMap;
     this.materials=new Surfaces(this.library,maps);
+    this.landscape=new Landscape(this.materials,this.quality);
+    this.scene.add(this.landscape.root);
     this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.09;
     this.pool=new Pool(this.scene,this.quality);
     if(this.quality>0&&maps)this.finish=new FinishPass(this.renderer,this.scene,this.chase.camera,maps.channels,this.quality);
@@ -86,21 +87,13 @@ export class View {
     this.renderer.setPixelRatio(Math.min(devicePixelRatio,[0.77,1.23,1.8][this.quality]));
     this.renderer.setSize(w,h,false);
   }
-  build(sim:Simulation,region=0){
-    const profile=climates[this.region=region];
-    this.light=profile.sky;
-    this.yard?.dispose();
+  build(sim:Simulation,region=0,stream?:Stream){
+    this.light=climates[this.region=region].sky;
     this.pool?.bind(sim.bodies);
-    this.yard=course(this.materials,sim.bodies,profile.kit);
-    this.scene.add(this.yard.root);
-    if(!this.city||this.city.region!==region||Math.abs(this.city.base-sim.runner.y)>355){
-      this.city?.dispose();
-      this.city=new Vista(this.materials,region,sim.runner.y,this.quality);
-      this.scene.add(this.city.root)
-    }
+    this.landscape.load(sim,region,stream);
   }
   private draw(sim:Simulation,r:Runner,dt:number,won:boolean){
-    this.yard?.update(r,this.alpha);this.city?.update(r.time,r.y);
+    this.landscape.update(r,this.alpha);
     if(this.compose){
       this.avatar.root.visible=true;
       this.compose(this.chase.camera,r)
@@ -150,7 +143,7 @@ export class View {
     this.draw(sim,this.interpolated,dt,won);
   }
   dispose(){
-    this.ghost?.dispose();this.size.disconnect();this.avatar.dispose();this.city?.dispose();this.yard?.dispose();
+    this.ghost?.dispose();this.size.disconnect();this.avatar.dispose();this.landscape.dispose();
     this.weather?.dispose();this.finish?.dispose();this.pool?.dispose();this.materials.dispose();this.renderer.dispose();
   }
 }

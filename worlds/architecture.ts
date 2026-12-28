@@ -73,10 +73,10 @@ function structure(batch:Batch,b:Body,p:Finish,rand:()=>number){
     for(const side of [-1,1])batch.box('#253948',w*side*0.396,0.009,0,0.115,0.014,d*0.93);
   } else if(k===KIND.BOULDER){
     const pink=p.wall==='#ab4ca5';
-    batch.model('island',0,0,0,w/4,h/3.79,d/4,0,pink?{leaf:'#f89ac2',stone:'#826693'}:{});
+    batch.model('island',0,0,0,w/4,h/4.01,d/4,0,pink?{leaf:'#f89ac2',stone:'#826693',vine:'#bb658f',vein:'#634983'}:{});
     batch.box(pink?'#f9ddc1':'#cdca94',0,-0.062,0,w*0.84,0.142,d*0.83,0,'deck');
     for(const side of [-1,1])for(const sign of [-1,1]){
-      if((b.id+side*(sign+2))%4===0)batch.model('petal',side*w*0.45,-0.11,sign*d*0.4,0.62,0.54+rand()*0.48,0.69,0,pink?{blade:'#bd73a2',bloom:'#f6e5cf'}:{});
+      if((b.id+side*(sign+2))%4===0)batch.model('petal',side*w*0.45,-0.11,sign*d*0.4,0.62,0.54+rand()*0.48,0.69,0,pink?{blade:'#bd73a2',bloom:'#f6e5cf',edge:'#f67db1'}:{});
     }
   } else if(k===KIND.WING){
     batch.model('wing',0,0,0,w/4,h/1.16,d/4,0,{shell:p.concrete,inside:p.shade});
@@ -169,9 +169,9 @@ function structure(batch:Batch,b:Body,p:Finish,rand:()=>number){
   } else {building(batch,b,p,rand)}
 }
 
-export function course(surface:Surfaces,bodies:Body[],p:Finish){
+export function course(surface:Surfaces,bodies:Body[],p:Finish,continuation?:Body){
   const batch=new Batch(surface);
-  const rand=random(3277);
+  const rand=random(3277+(bodies[0]?.zone??0)*719);
   for(const b of bodies){
     batch.current=b;
     structure(batch,b,p,rand);
@@ -186,7 +186,8 @@ export function course(surface:Surfaces,bodies:Body[],p:Finish){
     }
     if(b.tag>0 && b.kind!==KIND.GOAL && b.route===0){
       const next=bodies.find(n=>n.zone===b.zone&&n.tag===b.tag+1&&n.route===0)
-        ??bodies.find(n=>n.zone===b.zone+1&&n.tag===1&&n.route===0);
+        ??bodies.find(n=>n.zone===b.zone+1&&n.tag===1&&n.route===0)
+        ??continuation;
       if(next){
         const a=Math.atan2(b.ox-next.ox,b.oz-next.oz)-b.angle;
         const scale=min(1.43,b.w*0.61,b.d*0.61);
@@ -212,7 +213,7 @@ export function course(surface:Surfaces,bodies:Body[],p:Finish){
       batch.model('tower',11,-2.37,-5.27-j*3.61,1.29,2.1,1.21);
     }
   }
-  batch.seal();return batch;
+  return batch;
 }
 
 export function skyline(surface:Surfaces,seed=614,base=0,quality=1){

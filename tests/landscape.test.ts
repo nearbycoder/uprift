@@ -1,0 +1,46 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {BoxGeometry,MeshLambertMaterial,Matrix4,type InstancedMesh} from 'three/webgpu';
+import {Batch,type Surfaces} from '../engine/rendering/batch.ts';
+import {MOTION} from '../engine/abi.ts';
+import {Stream} from '../worlds/stream.ts';
+import {lab} from './harness.ts';
+
+test('scouting a distant sector leaves the simulation window and journal intact',async()=>{
+  const sim=await lab(),stream=new Stream(sim);
+  stream.load(0,true);
+  const before=sim.snapshot(),rev=stream.revision;
+  const next=stream.sample(71);
+  for(let j=2;j<106;j++)stream.sample(j);
+  assert.equal(stream.revision,rev);
+  assert.deepEqual(before,sim.snapshot());
+  stream.load(14+26*71,true);
+  assert.deepEqual(next,sim.bodies.filter(b=>b.zone===72).map(b=>({...b})));
+});
+test('a streamed batch reuses its instance buffers and resolves the new slot for each moving platform',async()=>{
+  const sim=await lab();
+  const kit={geometries:new Map([['box',new BoxGeometry()]]),materials:new Map([['basic',new MeshLambertMaterial()]])} as unknown as Surfaces;
+  const base=new Batch(kit),tile=new Batch(kit);
+  const moving={x:8,y:9,z:10,motion:MOTION.X,id:98};
+  sim.replace([moving]);
+  tile.current=sim.byId.get(98);
+  tile.box('#fff',0,-0.5,0,1,1,1);
+  base.receive(tile);base.seal(sim.byId);
+  const mesh=base.root.children[0] as InstancedMesh;
+  const before=mesh.instanceMatrix;
+  sim.replace([{x:988,y:0,z:0,id:3},{...moving,x:5}]);
+  base.receive(tile);base.seal(sim.byId);
+  base.update(sim.runner);
+  const now=base.root.children[0] as InstancedMesh;
+  assert.equal(before,now.instanceMatrix);
+  assert.equal(now.count,1);
+  const model=new Matrix4();
+  now.getMatrixAt(0,model);
+  assert.equal(model.elements[12],5);
+  sim.byId.get(98)!.x=11;
+  base.update(sim.runner);now.getMatrixAt(0,model);
+  assert.equal(model.elements[12],11);
+  base.seal(sim.byId);
+  assert.equal(now.visible,false);
+  base.dispose();
+});

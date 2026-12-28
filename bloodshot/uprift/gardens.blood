@@ -1,0 +1,98 @@
+/// Botanical exchange. Three ridged facets form a leaf, and hanging basalt
+/// columns taper toward the old gravity well. All crowns share a 4 m deck.
+namespace bloodshot.uprift
+
+priv fn twig(mut m: bloodshot.Mesh3D, a: bloodshot.V3, b: bloodshot.V3, r: f32, end: f32) {
+    m.push_tube(a,b,bloodshot.TubeOptions { r0:r, r1:end, segments:6, cap:true })
+}
+
+priv fn facet(mut m: bloodshot.Mesh3D, a: bloodshot.V3, b: bloodshot.V3, c: bloodshot.V3) {
+    let k=m.positions.len()
+    let normal=b.sub(a).cross(c.sub(a)).unit()
+    m.vertex(a,normal,0.0,0.0)
+    m.vertex(b,normal,1.0,0.0)
+    m.vertex(c,normal,0.5,1.0)
+    m.triangle(k,k+1,k+2)
+}
+
+priv fn blade(mut m: bloodshot.Mesh3D, p: bloodshot.V3, yaw:f32, length:f32, lift:f32, width:f32) {
+    let dx=yaw.cos()
+    let dz=yaw.sin()
+    let c=p.add(v(dx*length*0.52,lift*0.69+width*0.23,dz*length*0.52))
+    let a=c.add(v(dz*width,0.48*width,-dx*width))
+    let b=c.add(v(-dz*width,0.48*width,dx*width))
+    let end=p.add(v(dx*length,lift,dz*length))
+    facet(mut m,p,c,a)
+    facet(mut m,a,c,end)
+    facet(mut m,p,b,c)
+    facet(mut m,b,end,c)
+    facet(mut m,a,end,p)
+    facet(mut m,b,p,end)
+}
+
+priv fn chip(mut mesh:bloodshot.Mesh3D, x:f32, y:f32, z:f32, width:f32, height:f32, depth:f32) {
+    mesh.push_mesh(bloodshot.Mesh3D.icosphere(1.0,0),at(x,y,z).scaled(width,height,depth))
+}
+
+priv fn botany(mut s: Studio, mut g: bloodshot.Geometry3D) {
+    let rock = bloodshot.Mesh3D {}
+    let vein = bloodshot.Mesh3D {}
+    let moss = bloodshot.Mesh3D {}
+    let ivy = bloodshot.Mesh3D {}
+    box3(mut moss,0.0,-0.142,0.0,4.0,0.283,4.0,0.097)
+    box3(mut rock,0.0,-0.61,0.0,3.94,0.92,3.94,0.21)
+    chip(mut rock,-0.18,-1.25,0.0,2.04,1.82,2.07)
+    chip(mut vein,0.38,-1.94,0.0,1.23,1.47,1.41)
+    for n in 0..16u64 {
+        let a = n.to_f32()*2.39996
+        let x = a.cos()
+        let z = a.sin()
+        let h = (n%7).to_f32()*0.27+1.23
+        let taper = if n%3==0 { 0.53 } else { 0.84 }
+        let p=v(x*1.46,-0.38,z*1.48)
+        let tip=v(x*taper,-h,z*taper)
+        twig(mut rock,p,tip,0.593,0.31)
+        twig(mut vein,tip,v(x*taper*0.63,-h-0.36-h*0.14,z*taper*0.73),0.314,0.06)
+        chip(mut moss,x*1.77,-0.241,z*1.81,0.432,0.258,0.424)
+        if n%2==0 {
+            let factor=1.99/(if x.abs()>z.abs() { x.abs() } else { z.abs() })
+            let u=x*factor
+            let w=z*factor
+            let hanging=0.421+0.62*h
+            twig(mut ivy,v(u,-0.08,w),v(u+0.09*x,-hanging,w+z*0.09),0.035,0.009)
+            for j in 0..6u64 {
+                let t=j.to_f32()/6.0
+                let step = if j%2==0 { 0.88 } else { -0.88 }
+                blade(mut ivy,v(u+x*t*0.09,-0.13-t*hanging,w+z*t*0.09),a+step,0.279-t*0.076,-0.26+t*0.07,0.132-t*0.05)
+            }
+        }
+    }
+    module_part(mut s,mut g,"island__stone",move rock,rgb(101,112,117))
+    module_part(mut s,mut g,"island__vein",move vein,rgb(70,79,97))
+    module_part(mut s,mut g,"island__leaf",move moss,rgb(147,196,76))
+    module_part(mut s,mut g,"island__vine",move ivy,rgb(33,131,90))
+    let leaves = bloodshot.Mesh3D {}
+    let sun = bloodshot.Mesh3D {}
+    let bloom = bloodshot.Mesh3D {}
+    let pollen = bloodshot.Mesh3D {}
+    for n in 0..23u64 {
+        let t = n.to_f32()*2.39996
+        let h = 0.18+(n%9).to_f32()*0.081
+        let reach=0.86-h*0.59
+        if n%3==0 { blade(mut sun,v(0.0,0.0,0.0),t,reach,h,0.132) }
+        else { blade(mut leaves,v(0.0,0.0,0.0),t,reach,h,0.136) }
+    }
+    for n in 0..4u64 {
+        let a=2.4*n.to_f32()
+        let stem=v(a.cos()*0.259,0.59+n.to_f32()*0.13,a.sin()*0.259)
+        twig(mut leaves,v(0.0,0.0,0.0),stem,0.019,0.009)
+        for j in 0..6u64 {
+            blade(mut bloom,stem,a+j.to_f32()*1.0472,0.176,0.114,0.075)
+        }
+        chip(mut pollen,stem.x,stem.y+0.061,stem.z,0.082,0.076,0.082)
+    }
+    module_part(mut s,mut g,"petal__blade",move leaves,rgb(33,136,105))
+    module_part(mut s,mut g,"petal__edge",move sun,rgb(156,202,64))
+    module_part(mut s,mut g,"petal__bloom",move bloom,rgb(255,92,69))
+    module_part(mut s,mut g,"petal__pollen",move pollen,rgb(255,206,53))
+}

@@ -14,6 +14,10 @@ import {Vector3} from 'three/webgpu';
 export const moves=Object.keys(MOVE).map(label);
 
 const project=new Vector3();
+const meterNumber=new Intl.NumberFormat('en-US');
+function write(node:HTMLElement,value:string){
+  if(node.textContent!==value)node.textContent=value
+}
 const tutorials:Record<number,[Binding,string]>={
   1:['grip','Vault the orange crates'],3:['jump','Hold to leap across the gap'],4:['grip','Reach for the edge in midair'],6:['align','Turn toward the next roof'],8:['grip','Catch the bar, then jump off'],10:['grip','Climb the ladder'],13:['walk','Hold for a precise landing'],14:['jump','Jump from the suspended load'],15:['align','Face the next marker'],16:['jump','Wait for the rising platform'],19:['align','Find the next street'],43:['grip','Climb a yellow ladder or return to the relay']
 };
@@ -45,7 +49,7 @@ export class Hud{
   private aim?:Body;
   private updateAim=0;
   private travel=0;
-  private on=0;
+
   mute=false;
   readonly touchControls:TouchControls;
   private promptKey='';
@@ -68,7 +72,7 @@ export class Hud{
   }
   reset(){
     this.aim=undefined;this.updateAim=0;this.note=undefined;this.stack=[];this.expire=0;this.old=-1;this.eventUntil=0;this.travel=0;this.mute=false;
-    this.ids['startkeys'].replaceChildren();delete this.ids['startkeys'].dataset.render;
+    this.promptKey='';this.ids['startkeys'].replaceChildren();delete this.ids['startkeys'].dataset.render;
   }
   announce(note:Notice){
     if(this.note?.label===note.label||this.stack.some(n=>n.label===note.label))return;
@@ -84,8 +88,8 @@ export class Hud{
       this.note=this.stack.shift();
       if(this.note){
         this.expire=t+(this.note.message.length>70?6:2.52);
-        h['event-title'].textContent=this.note.label;
-        h['event-text'].textContent=this.note.message;
+        write(h['event-title'],this.note.label);
+        write(h['event-text'],this.note.message);
       }
     }
     const minimal=s.minimal;
@@ -104,20 +108,20 @@ export class Hud{
     }
     show(h.event,!!this.note&&s.captions);
     const area=run.zone;
-    h.mode.textContent=modeName(o.mode)+'  /  '+o.difficulty;
-    h.area.textContent=run.custom?'Custom route':area===0&&r.y<14?'Signal Yard':regions[area].name;
+    write(h.mode,modeName(o.mode)+'  /  '+o.difficulty);
+    write(h.area,run.custom?'Custom route':area===0&&r.y<14?'Signal Yard':regions[area].name);
     show(h.timer,s.timer||run.competitive||o.mode==='style');
-    h.digits.textContent=time(run.time);
+    if(!h.timer.hidden)write(h.digits,time(run.time));
     show(h.stats,s.stats&&!minimal);
-    render(h.stats,icon('ArrowDown',14)+r.falls+' falls <i></i> '+Math.floor(r.lost)+' m lost');
+    if(!h.stats.hidden)render(h.stats,icon('ArrowDown',14)+r.falls+' falls <i></i> '+Math.floor(r.lost)+' m lost');
     show(h.aside,!!performanceText||!!extra);
-    h.aside.textContent=[performanceText,extra].filter(x=>x).join('  ·  ');
+    write(h.aside,[performanceText,extra].filter(x=>x).join('  ·  '));
     show(h.alt,s.altitude);
-    const metres=Math.max(-99,Math.floor(r.y+0.01));h.metres.textContent=metres.toLocaleString('en-US');
-    h.high.textContent='BEST  '+Math.floor(Math.max(run.profile.metrics.high,r.high)).toLocaleString('en-US')+' M';
-    h.speed.textContent=r.speed.toFixed(1);h.chain.textContent=o.mode==='style'?Math.floor(r.style)+' PTS':r.chain>1?'×'+r.chain+' CHAIN':'';
+    const metres=Math.max(-99,Math.floor(r.y+0.01));write(h.metres,meterNumber.format(metres));
+    write(h.high,'BEST  '+meterNumber.format(Math.floor(Math.max(run.profile.metrics.high,r.high)))+' M');
+    write(h.speed,r.speed.toFixed(1));write(h.chain,o.mode==='style'?Math.floor(r.style)+' PTS':r.chain>1?'×'+r.chain+' CHAIN':'');
     const percent=Math.floor(r.flow*100);
-    h.percent.textContent=percent+'%';h.energy.style.width=percent+'%';
+    write(h.percent,percent+'%');h.energy.style.width=percent+'%';
     this.root.classList.toggle('bright',percent>=70);
     if(r.serial!==this.old){
       this.old=r.serial;
@@ -125,11 +129,11 @@ export class Hud{
         this.current=moves[r.event];this.eventUntil=t+1.27;
       }
     }
-    show(h.call,t<this.eventUntil);h.call.textContent=this.current;
+    show(h.call,t<this.eventUntil);write(h.call,this.current);
     const falling=r.vy< -13;
     const iron=o.mode==='iron';
     show(h.hot,falling||iron||!!run.ghost||o.mode==='style');
-    h.hot.textContent=falling?'−'+Math.floor(r.drop)+' M   /   '+Math.floor(-r.vy)+' M/S':iron?'FLOOR  '+(run.peak-o.threshold).toFixed(1)+' M':run.ghost?'GHOST  '+time(run.ghost.meta.seconds):Math.floor(r.style)+' PTS';
+    if(!h.hot.hidden)write(h.hot,falling?'−'+Math.floor(r.drop)+' M   /   '+Math.floor(-r.vy)+' M/S':iron?'FLOOR  '+(run.peak-o.threshold).toFixed(1)+' M':run.ghost?'GHOST  '+time(run.ghost.meta.seconds):Math.floor(r.style)+' PTS');
     h.hot.classList.toggle('risk',falling||iron&&run.risk>o.threshold*0.75);
     const trial=run.sim.trial;
     show(h.objective,!!run.sector&&!minimal&&s.markers);
@@ -137,7 +141,8 @@ export class Hud{
     const k=(id:Binding)=>prompt(s,device,id);
     if(t>this.updateAim||this.last!==r.ground){
       this.last=r.ground;
-      if(r.ground||!this.aim)this.aim=nextRoof(run);this.updateAim=t+0.35;
+      if(r.ground||!this.aim)this.aim=nextRoof(run);
+      this.updateAim=t+0.35;
     }
     if(this.aim&&r.ground&&s.markers&&!minimal){
       const a=Math.atan2(this.aim.x-r.x,r.z-this.aim.z)-yaw;
@@ -148,7 +153,7 @@ export class Hud{
       const visible=project.z>-1&&project.z<1&&Math.abs(project.x)<0.93&&Math.abs(project.y)<0.8&&Math.hypot(r.x-this.aim.x,r.z-this.aim.z)>2.4;
       show(h.waypoint,visible);
       h.waypoint.style.left=50*(1+project.x)+'%';h.waypoint.style.top=50*(1-project.y)+'%';
-    }else{show(h.compass,false);show(h.waypoint,false)}
+    }else{show(h.compass,false);show(h.waypoint,false);this.travel=0}
     let msg='';
     const cue=r.cue;
     if(r.ground===43)msg=k('retry')+' Return to relay or find a ladder';
@@ -166,6 +171,10 @@ export class Hud{
     if(msg)render(h.hint,msg);
     show(h.startkeys,intro);
     if(intro){
+      const cache=device+':'+(this.input.pad?[s.padMap.jump,s.padMap.sprint,s.padMap.grip,s.padMap.duck]:
+        [s.keys.up,s.keys.left,s.keys.down,s.keys.right,s.keys.jump,s.keys.sprint,s.keys.grip,s.keys.duck]).join();
+      if(cache===this.promptKey)return;
+      this.promptKey=cache;
       const rows=[[movePrompt(s,device),'Move'],[k('sprint'),'Sprint'],[k('jump'),'Jump'],[k('grip'),'Parkour'],[k('duck'),'Slide'],[this.input.pad?xbox(11):icon('Mouse',16),'Look']];
       render(h.startkeys,rows.map(([a,b])=>'<span>'+a+b+'</span>').join(''))
     }

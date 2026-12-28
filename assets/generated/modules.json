@@ -1,5 +1,5 @@
 {
-  "source": "79c8564f5e344b9c8a34aad686d1737a972b7277a5975f27f41c24ebd3fe1296",
+  "source": "060eeb8786e90b0869aa241233668cf2f83427b076ed15c6fb9bdba6b5a22a6f",
   "files": {
     "runner.glb": {
       "bytes": 3419644,
@@ -12,14 +12,14 @@
       "triangles": 59624
     },
     "yard.glb": {
-      "bytes": 464636,
-      "hash": "7835048ac95941db7927f9330b9ad65566eefffda0f470bd9f620e24a1eb2e92",
-      "triangles": 17096
+      "bytes": 380292,
+      "hash": "95cacdc168d6f4e4335919a23461ca15dd2bf64e527078bc80370799e279aba7",
+      "triangles": 10602
     },
     "yard-low.glb": {
-      "bytes": 272972,
-      "hash": "dc781ef88ce2f424f0b4c411953cec8dca5f75e0a155b9fbc36af7ef37bacd0f",
-      "triangles": 8381
+      "bytes": 268284,
+      "hash": "7bd2fa5e7c78f507496cb0d307b0a6facea29794261f482416b1fe12640c1576",
+      "triangles": 6046
     }
   },
   "modules": {
@@ -619,34 +619,38 @@
       "bundle": "yard",
       "parts": [
         "island__stone",
-        "island__leaf"
+        "island__vein",
+        "island__leaf",
+        "island__vine"
       ],
       "min": [
-        -2.17504,
-        -4.01,
-        -2.21371
+        -2.25713,
+        -3.62851,
+        -2.25284
       ],
       "max": [
-        2.2,
-        -0.001,
-        2.16368
+        2.24654,
+        0.29818,
+        2.25937
       ]
     },
     "petal": {
       "bundle": "yard",
       "parts": [
         "petal__blade",
-        "petal__bloom"
+        "petal__edge",
+        "petal__bloom",
+        "petal__pollen"
       ],
       "min": [
-        -0.83162,
-        -0.03019,
-        -0.84009
+        -0.69676,
+        -0.00661,
+        -0.6557
       ],
       "max": [
-        0.84241,
-        1.2156,
-        0.81672
+        0.7538,
+        1.11191,
+        0.70526
       ]
     },
     "dish": {

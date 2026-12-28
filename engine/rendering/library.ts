@@ -7,12 +7,13 @@ export type Palette = Record<string,string>;
 export class Library {
   readonly list=new Map<string, ModelPart[]>();
   private loader=new GLTFLoader();
-  async load(file:string){
+  async load(file:string,prefix=""){
     const scene=(await this.loader.loadAsync(import.meta.env.BASE_URL+'models/'+file+'.glb')).scene;
     scene.traverse(node=>{
       if(!(node as T.Mesh).isMesh)return;
       const mesh=node as T.Mesh<T.BufferGeometry,T.MeshStandardMaterial>;
-      const [name,slot]=node.name.split('__');
+      const [module,slot]=node.name.split('__');
+      const name=prefix+module;
       const sources=this.list.get(name)??[];
       const geometry=mesh.geometry;
       sources.push({name,slot,geometry,color:mesh.material.color.clone()});

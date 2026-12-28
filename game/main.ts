@@ -22,7 +22,7 @@ import {difficulties,rules,validMode,type Options,type Difficulty} from './modes
 import {outfit,rank,categories,cost,cast} from './characters/wardrobe.ts';
 import {Hud,nextRoof} from './ui/hud.ts';
 import {button,esc,el,logo,download,readFile,show,tool} from './ui/dom.ts';
-import {anchor,band} from '../worlds/atlas.ts';
+import {anchor} from '../worlds/atlas.ts';
 import {Studio} from '../editor/studio.ts';
 import {unpack,type Route} from '../editor/route.ts';
 import {Playback} from './replay.ts';
@@ -198,7 +198,7 @@ class Game{
     }
     const zone=run.zone;
     if(this.lastBuild!==run.stream.revision||this.view.region!==zone){
-      this.lastBuild=run.stream.revision;this.view.build(this.sim,zone)
+      this.lastBuild=run.stream.revision;this.view.build(this.sim,zone,run.custom?undefined:run.stream)
     }
   }
   start(o:Options,args:Launch={}){
@@ -266,7 +266,7 @@ class Game{
     const next=j>=0?sim.byId.get((j+1)*100+1):undefined;
     const yaw=next?Math.atan2(next.x-start.x,start.z-next.z):0;
     sim.spawn(start,{fx:Math.sin(yaw),fz:-Math.cos(yaw)});sim.tick({});
-    this.view.chase.reset(yaw);this.view.avatar.reset();this.view.build(sim,band(start.y));
+    this.view.chase.reset(yaw);this.view.avatar.reset();this.view.build(sim,this.run.zone,this.run.stream);
     this.run.bonus=true
   }
   private playPending(resume=false){

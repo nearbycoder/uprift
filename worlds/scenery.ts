@@ -87,12 +87,12 @@ export class Vista{
         b.model('wheel',0,0,0,w*0.44,w*0.421,w*0.44,0,{paint:j%3?'#5c737c':'#cb5725'});
       }else if(region===4||region===8){
         const flipped=region===8&&j%2===1;
-        const kit:Record<string,string>=flipped?{leaf:'#f5a7b7',stone:'#896d9b'}:region===8?{leaf:'#dd669e',stone:'#aa6d99'}:{};
+        const kit:Record<string,string>=flipped?{leaf:'#f5a7b7',stone:'#896d9b',vine:'#c65590',vein:'#724d93'}:region===8?{leaf:'#dd669e',stone:'#aa6d99',vine:'#ffadbe',vein:'#6e4f8d'}:{};
         const scale=w*0.29;
-        b.shape(b.surfaces.geo('island',kit),'paint','#fff',x,y,z,scale,w*0.26,scale,a,flipped?PI:0);
+        b.shape(b.surfaces.geo('island',kit,true),'paint','#fff',x,y,z,scale,w*0.26,scale,a,flipped?PI:0);
         for(let k=0;k<(j<22?2:1);k++){
           const glow:Record<string,string>=region===8?{leaves:'#c558a3',canopy:'#f6babc'}:{};
-          b.shape(b.surfaces.geo('tree',glow),'leaf','#fff',x+w*0.295*cos(k*2.1),y,z+w*0.32*sin(k*2.1),2.2,1.83+rand()*2.44,2.2,a,flipped?PI:0)
+          b.shape(b.surfaces.geo('tree',glow,true),'leaf','#fff',x+w*0.295*cos(k*2.1),y,z+w*0.32*sin(k*2.1),2.2,1.83+rand()*2.44,2.2,a,flipped?PI:0)
         }
         if(region===4&&j%3===0){
           for(let i=0;i<4;i++){
@@ -122,7 +122,7 @@ export class Vista{
         }
       }else if(region===7){
         b.model('wing',x,y,z,w*0.23,h,w*0.26,a);
-        b.shape(b.surfaces.geo('dish'),'paint','#fff',x,y+w*0.42,z,w*0.47,w*0.5,w*0.47,a,0.41+rand()*0.39);
+        b.shape(b.surfaces.geo('dish',{},true),'paint','#fff',x,y+w*0.42,z,w*0.47,w*0.5,w*0.47,a,0.41+rand()*0.39);
         b.model('aerial',x+w*0.396,y,z+w*0.39,3.14,6.1,3.14);
         b.box('#ec82b5',x+w*0.396,y+19.5,z+w*0.39,0.45,0.72,0.45,a,'flat');
       }else{
@@ -137,8 +137,10 @@ export class Vista{
   }
   get root(){return this.batch.root}
   update(t:number,y:number){
-    if(this.region===0)this.root.position.y=Math.max(0,y-75)*0.85;
-    else this.root.position.y=this.base+(y-this.base)*0.88;
+    // Show both skylines at a border. The visual anchors never cross
+    // into the adjacent district and are stable on the return journey.
+    if(this.region===0)this.root.position.y=this.base+Math.min(212,Math.max(0,y-this.base-66)*0.86);
+    else this.root.position.y=this.base+Math.max(87,Math.min(225,156+(y-this.base-156)*0.76));
     for(const {b,spin,drift} of this.drivers){
       b.cos_y=cos(t*spin);b.sin_y=sin(t*spin);
       b.y=b.oy+drift*sin(0.23*t+b.ox);
