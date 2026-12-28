@@ -9,6 +9,7 @@ export class Channel {
   private interval = 0;
   private cancel?: () => void;
   private epoch = 0;
+  private retiring = new Set<WebSocket>();
   private tell(s: string) {
     this.status = s;
     this.onChange();
@@ -19,6 +20,7 @@ export class Channel {
   authorize(client: string) {
     if (!/^[a-zA-Z0-9]{12,64}$/.test(client)) throw Error('Enter your public Twitch app client ID.');
     this.disconnect();
+    const serial = this.epoch;
     const state = crypto.randomUUID();
     const auth = new URL('https://id.twitch.tv/oauth2/authorize');
     auth.search = new URLSearchParams({
@@ -39,19 +41,21 @@ export class Channel {
     const clear = () => {
       channel.close();
       clearTimeout(end);
+      if (!popup.closed) popup.close();
       this.cancel = undefined;
     };
     this.cancel = clear;
     channel.onmessage = event => {
-      if (event.data?.state !== state) return;
+      if (serial !== this.epoch || event.data?.state !== state) return;
       clear();
       if (!event.data.token) {
         this.disconnect();
         return;
       }
-      this.link(client, event.data.token, this.epoch).catch(() =>
-        this.disconnect('Twitch could not verify the account.'),
-      );
+      this.link(client, event.data.token, serial).catch(() => {
+        // A cancelled grant can finish validating after the next login.
+        if (serial === this.epoch) this.disconnect('Twitch could not verify the account.');
+      });
     };
   }
   private async link(client: string, token: string, serial: number) {
@@ -60,6 +64,7 @@ export class Channel {
         headers: { Authorization: 'OAuth ' + token },
         cache: 'no-store',
         referrerPolicy: 'no-referrer',
+        signal: AbortSignal.timeout(20000),
       });
       if (!check.ok) throw Error('Expired');
       const info = await check.json();
@@ -70,13 +75,16 @@ export class Channel {
     const owner = await validate();
     if (this.epoch !== serial) return;
     this.interval = window.setInterval(() => {
-      void validate().catch(() => this.disconnect('Chat session expired'));
+      void validate().catch(() => {
+        if (this.epoch === serial) this.disconnect('Chat session expired');
+      });
     }, 3500000);
     const connect = (url: string, replacing?: WebSocket) => {
       const target = new URL(url);
       if (target.protocol !== 'wss:' || !target.hostname.endsWith('.twitch.tv'))
         throw Error('Invalid Twitch host');
       const socket = new WebSocket(target);
+      if (replacing) this.retiring.add(replacing);
       this.socket = socket;
       const reset = (seconds = 30) => {
         clearTimeout(this.timeout);
@@ -84,6 +92,7 @@ export class Channel {
       };
       reset();
       socket.onclose = () => {
+        this.retiring.delete(socket);
         if (this.socket === socket) this.disconnect('Chat closed');
       };
       socket.onmessage = async event => {
@@ -99,6 +108,7 @@ export class Channel {
               }
               const res = await fetch('https://api.twitch.tv/helix/eventsub/subscriptions', {
                 method: 'POST',
+                signal: AbortSignal.timeout(20000),
                 headers: {
                   'Client-Id': client,
                   Authorization: 'Bearer ' + token,
@@ -111,7 +121,7 @@ export class Channel {
                   transport: { method: 'websocket', session_id: payload.session.id },
                 }),
               });
-              if (serial !== this.epoch) return;
+              if (serial !== this.epoch || this.socket !== socket) return;
               if (!res.ok) throw Error('Subscription failed');
               this.tell('Chat connected');
               return;
@@ -134,7 +144,8 @@ export class Channel {
             }
           }
         } catch {
-          if (serial === this.epoch) this.disconnect('Could not subscribe to Twitch chat');
+          if (serial === this.epoch && this.socket === socket)
+            this.disconnect('Could not subscribe to Twitch chat');
         }
       };
     };
@@ -148,6 +159,8 @@ export class Channel {
     const old = this.socket;
     this.socket = undefined;
     old?.close();
+    for (const channel of this.retiring) channel.close();
+    this.retiring.clear();
     this.tell(why);
   }
 }

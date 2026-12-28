@@ -725,6 +725,7 @@ class Game {
       value = e.value,
       n = Number(value),
       p = this.profile;
+    if (e.id === 'client-id') this.client = value.trim();
     if (d.ed) {
       this.editor.change(d.ed, value);
       return;

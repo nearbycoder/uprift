@@ -970,7 +970,7 @@ export function community(run: Run, channel: Channel, poll: Poll, client: string
   return (
     '<div class="dialog">' +
     top('Stream tools', 'Optional   /   Twitch') +
-    '<p>Open a 30-second vote in your own chat. Each viewer gets one vote. Their most recent command wins ties for their ballot. A winning effect lasts 35 seconds. Stop a vote at any time.</p>' +
+    '<p>Open a 30-second vote in your own chat. Only each viewer’s latest valid command counts. Ties go to the first listed option. A winning effect lasts 35 seconds. Stop a vote at any time.</p>' +
     '<p>UPRIFT reads your chat while connected. The game never sends chat messages or saves access tokens. Audience changes make this run unranked. Competitive modes disable voting.</p>' +
     '<small>' +
     esc(channel.status) +

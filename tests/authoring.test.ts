@@ -77,6 +77,16 @@ test('chat commands are opt in, one per viewer, timed, restricted and revocable'
   assert.equal(poll.tick(130), undefined);
   assert.equal(poll.readout(130), '');
 });
+test('the first visible poll option wins a tie even if it was re-enabled', () => {
+  const poll = new Poll();
+  poll.enabled.delete('sun');
+  poll.enabled.add('sun');
+  poll.start(2);
+  poll.submit('viewer-2', '!dusk');
+  poll.submit('viewer-1', '!sun');
+  assert.match(poll.readout(2), /!sun 1.*!dusk 1/);
+  assert.equal(poll.tick(32), 'sun');
+});
 test('returning to the starting roof ends a trial still in progress', async () => {
   const s = await Simulation.create(m),
     r = new Run(s, blank(), rules({}));

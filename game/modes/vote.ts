@@ -21,7 +21,7 @@ export class Poll {
   }
   tally() {
     const result: Partial<Record<Choice, number>> = {};
-    for (const item of this.enabled) result[item] = 0;
+    for (const item of choices) if (this.enabled.has(item)) result[item] = 0;
     for (const k of this.ballots.values()) if (this.enabled.has(k)) result[k] = (result[k] ?? 0) + 1;
     return result;
   }
@@ -32,7 +32,7 @@ export class Poll {
     }
     if (!this.active || now < this.until) return;
     const counts = this.tally(),
-      list = Array.from(this.enabled).sort((a, b) => counts[b]! - counts[a]!);
+      list = choices.filter(k => this.enabled.has(k)).sort((a, b) => counts[b]! - counts[a]!);
     this.winner = counts[list[0]] ? list[0] : undefined;
     this.ballots.clear();
     this.active = false;

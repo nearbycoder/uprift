@@ -13,6 +13,7 @@ Run commands at the repository root after `npm ci`. The prebuilt WASM is suffici
 | `npm run test:controls` | Keyboard, mouse, virtual gamepad, menus, live drawing, remapping, disconnection and multi-touch |
 | `npm run test:studio` | Visual pieces, undo, route validation, cancellation and small screens |
 | `npm run test:site` | Responsive pages, media, gallery, embedded game, wardrobe and simulated community responses |
+| `npm run test:stream` | Simulated OAuth popup, read-only chat subscription, reconnects, revocation, votes, cancellation and ranked restrictions. No Twitch account required |
 | `npm run test:ui` | Menus, photo export, kit changes, replay, ghost exchange, lab and custom runs |
 | `npm run build && npm run test:release` | Black-box production build check of asset revisions, responsive controller display, a saved binding, a jump, challenge deep link and Studio |
 | `npm run build && npm run test:offline` | Cold start with HTTP cache cleared and network disabled, media range response, offline controller layout and cache removal |
