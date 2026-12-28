@@ -187,6 +187,8 @@ export class Athlete {
         if(high||mode===STATE.VAULT||mode===STATE.MANTLE||mode===STATE.WALL){
           const placed=mode===STATE.VAULT||mode===STATE.MANTLE;
           foot.quaternion.slerp(handPose.setFromEuler(handAngles.set(placed?1.36:limb.pitch,sign*1.31,limb.roll)),placed?0.79:0.7)
+        }else if(mode===STATE.STUMBLE){
+          foot.quaternion.slerp(handPose.setFromEuler(handAngles.set(1.24,sign*1.47,0)),min(.96,max(0,limb.pitch*.72)))
         }else if(across){foot.rotateY(sign*0.17);foot.rotateX(-0.094)}
         else if(mode===STATE.GROUND){foot.rotateX(-0.16);foot.rotateZ(0.037*sign)}
         const amount=high?1.39:mode===STATE.GROUND?min(1.21,0.26+r.speed*0.139):0.06;

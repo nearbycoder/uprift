@@ -4,6 +4,7 @@ import {mkdirSync,writeFileSync} from 'node:fs';
 
 const options=process.argv.slice(2);
 const tag=options[0]??'fit',head=options.includes('head'),crew=options.includes('crew'),detail=options.includes('detail');
+const impact=options.includes('fall');
 const wide=options.includes('wide'),back=options.includes('back'),faces=options.includes('faces');
 const quality=Number(process.env.Q??2);
 const w=wide?1600:crew?450:head||detail?700:630,h=wide?1100:crew?650:head||detail?700:900;
@@ -33,6 +34,7 @@ await browse(async(browser,url)=>{
       avatar.reset();sim.spawn({x:0,y:0,z:0});sim.tick({});
       const r=sim.runner;r.time=at;r.land_time=1;
       if(action==='leap')Object.assign(r,{mode:1,vy:0.05,speed:8.9,vz:-8.9,age:0.4,ground:0,stride});
+      if(action==='fall')Object.assign(r,{mode:10,age:at,duration:1.11,land_time:at,impact:42.67,impact_side:4.2,impact_forward:6.5,duck:Math.max(0,Math.min(1,at*8))});
       if(action==='run')Object.assign(r,{mode:0,speed:8.9,vz:-8.9,age:0.4,stride,action:3});
       avatar.animate(sim,r,1/60,false,true);
       avatar.root.updateMatrixWorld(true);avatar.skin.skeleton.update();
@@ -44,13 +46,13 @@ await browse(async(browser,url)=>{
       return view.canvas.toDataURL('image/png');
     };
  });
- const list=wide?[[0,0.46,0.936,2.00,-0.12,-.13,'leap'],[0,-.3,0.936,2.00,-.13,-.13,'leap'],[0,2.51,0.935,2.00,.12,-.106,'leap'],[0,1.44,0.936,2.00,0,-.03,'leap']]:head?[[0,Math.PI,1.56,.486],[0,2.53,1.56,.486],[0,1.53,1.56,.486],[0,0,1.56,.486]]:crew?
+ const list=impact?[0,.058,.128,.183,.274,.418,.54,.68,.839,.97,1.08,1.11].map((at,i)=>[0,2.4,.68,1.712,0,.15,'fall',0,at]):wide?[[0,0.46,0.936,2.00,-0.12,-.13,'leap'],[0,-.3,0.936,2.00,-.13,-.13,'leap'],[0,2.51,0.935,2.00,.12,-.106,'leap'],[0,1.44,0.936,2.00,0,-.03,'leap']]:head?[[0,Math.PI,1.56,.486],[0,2.53,1.56,.486],[0,1.53,1.56,.486],[0,0,1.56,.486]]:crew?
  Array.from({length:10},(_,i)=>faces?[i,2.92,1.562,.58]:[i,back?-.6:2.72,.91,2.09]):detail?
  [[0,.44,1.208,.85],[0,2.69,1.207,.845],[0,1.63,.182,.48,.11],[0,-.22,.416,.94]]:[
  [0,0],[0,2.716],[0,1.49],[0,-.49,0.95,2.12,0,-.053,'leap'],[0,.86,.93,2.05,0,.023,'run'],[0,2.86,.95,2.12,0,.063,'leap']];
  const frames=[];
- const cols=wide?2:crew?5:head||detail?2:3;
- const tw=wide?725:crew?295:head||detail?518:445,th=Math.round(tw*h/w);
+ const cols=impact?4:wide?2:crew?5:head||detail?2:3;
+ const tw=impact?318:wide?725:crew?295:head||detail?518:445,th=Math.round(tw*h/w);
  for(const [i,params] of list.entries()){
    const out=await page.evaluate(args=>window.snap(...args),params);
    const data=Buffer.from(out.split(',')[1],'base64');

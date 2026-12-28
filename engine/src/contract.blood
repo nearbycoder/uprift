@@ -189,6 +189,7 @@ pub struct Runner {
     nx: f64 = 0.0, nz: f64 = 0.0, ax: f64 = 0.0, ay: f64 = 0.0, az: f64 = 0.0
     bx: f64 = 0.0, by: f64 = 0.0, bz: f64 = 0.0, carry: f64 = 0.0
     theta: f64 = 0.0, omega: f64 = 0.0, length: f64 = 0.0
+    impact_side: f64 = 0.0, impact_forward: f64 = 0.0
     roll_buffer: f64 = 0.0, land_time: f64 = 0.0, impact: f64 = 0.0
     trick: f64 = 0.0, trick_t: f64 = 0.0, trick_rate: f64 = 0.0
     duck: f64 = 0.0, balance: f64 = 0.0, reach: f64 = 0.0

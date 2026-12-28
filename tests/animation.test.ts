@@ -113,3 +113,37 @@ test('wall and shoulder camera changes blend and photo lens restores gameplay ai
   back();
   close(chase.yaw,0.231);close(chase.pitch,0.205);close(chase.camera.fov,64);
 });
+
+test('the active ragdoll responds to impact direction, settles and scrubs without changing the simulation',async()=>{
+ const s=await lab(), r=s.runner;
+ s.spawn({x:0,y:0.08,z:0},{vx:5,vz:-6,vy:-42,apex:41,drop:40});
+ s.tick({});
+ assert.equal(r.mode,STATE.STUMBLE);
+ close(r.impact_side,(r.vz*r.fx-r.vx*r.fz)/.24);
+ close(r.impact_forward,(r.vx*r.fx+r.vz*r.fz)/.24);
+ const before=s.snapshot();
+ function sample(age:number,side=r.impact_side){
+   const h=s.sample({...r,age,land_time:age,impact_side:side});
+   return {...h,limbs:s.limbs.map(b=>({...b}))}
+ }
+ const a=sample(.187);
+ assert.ok(a.pelvis<.32&&a.pitch< -1.09);
+ assert.ok(a.roll<-.31&&sample(.187,-6).roll>.2);
+ for(let j=0;j<180;j++){
+   const pose=sample(j/145);
+   assert.ok(pose.pelvis>=.21&&pose.pelvis<1);
+   for(const end of pose.limbs){
+     assert.ok(end.y>.092);
+     for(const n of Object.values(end))assert.ok(Number.isFinite(n))
+   }
+ }
+ assert.deepEqual(sample(.187),a);
+ assert.deepEqual(before,s.snapshot());
+ const recovered=sample(r.duration);
+ assert.ok(recovered.pelvis>.79&&Math.abs(recovered.roll)<.2);
+ run(s,30,{});
+ assert.equal(r.mode,STATE.STUMBLE);
+ s.tick({press:1,duck:1});
+ assert.equal(r.mode,STATE.ROLL);
+ run(s,84,{});assert.equal(r.mode,STATE.GROUND)
+});

@@ -275,6 +275,8 @@ export const Runner = {
   "theta": 0,
   "omega": 0,
   "length": 0,
+  "impact_side": 0,
+  "impact_forward": 0,
   "roll_buffer": 0,
   "land_time": 0,
   "impact": 0,

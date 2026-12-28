@@ -1,0 +1,123 @@
+/// Active ragdoll in the runner's local contact frame. The capsule still
+/// owns the trajectory and can go over the edge or roll out of the fall.
+/// Resimulate the short free phase from the landing impulse on demand so
+/// ghost sampling, slow motion and scrubbing need no separate pose cache.
+namespace uprift
+
+@derive(Copy)
+priv struct JointMass {
+    x: f64, y: f64, z: f64
+    vx: f64, vy: f64, vz: f64
+}
+
+priv fn fall_joint(mut m: JointMass, ground: f64, dt: f64) {
+    m.vy -= 21.0*dt
+    m.x += m.vx*dt
+    m.y += m.vy*dt
+    m.z += m.vz*dt
+    if m.y < ground {
+        m.y = ground
+        // The first contact bounces. Static friction takes over as the
+        // joint settles, keeping the palm planted during the push-off.
+        if m.vy<0.0 { m.vy *= -0.123 }
+        m.vx *= 1.0-20.0*dt
+        m.vz *= 1.0-20.0*dt
+    }
+}
+
+priv fn tether_joint(mut m: JointMass, x: f64, y: f64, z: f64, span: f64, ground: f64) {
+    let u=m.x-x
+    let v=m.y-y
+    let w=m.z-z
+    let d2=u*u+v*v+w*w
+    if d2<=span*span { return }
+    let scale=span/d2.sqrt()
+    let speed=hi(0.0,(m.vx*u+m.vy*v+m.vz*w)/d2)
+    m.vx-=u*speed
+    m.vy-=v*speed
+    m.vz-=w*speed
+    m.x=x+u*scale
+    m.y=hi(ground,y+v*scale)
+    m.z=z+w*scale
+}
+
+priv fn braced(mut wrist: JointMass, mut ankle: JointMass, side: f64, height: f64, pitch: f64, roll: f64, dt: f64) {
+    fall_joint(mut wrist,0.104,dt)
+    fall_joint(mut ankle,0.112,dt)
+    let dy=0.418*pitch.cos()
+    let sx=0.194*side
+    tether_joint(mut wrist,sx*roll.cos()-dy*roll.sin(),height+dy*roll.cos()+sx*roll.sin(),0.418*pitch.sin(),0.563,0.104)
+    tether_joint(mut ankle,0.097*side,height,0.0,0.831,0.112)
+}
+
+priv fn drift(mut end: Limb, m: JointMass, f: f64) {
+    end.x=mix(end.x,m.x,f)
+    end.y=mix(end.y,m.y,f)
+    end.z=mix(end.z,m.z,f)
+}
+
+pub fn impact_pose(r: Runner, mut h: Posture, mut limbs: [Limb], t: f64) {
+    let energy=limit((r.impact-8.0)/30.0,0.0,1.0)
+    let lateral=limit(r.impact_side/8.0,-1.0,1.0)
+    let forward=limit(r.impact_forward/9.0,-1.0,1.0)
+    let bias=limit(lateral+0.195*r.side,-1.0,1.0)
+    let pelvis=JointMass { x:0.0,y:0.803,z:0.0,vx:0.0,vy:-3.1-4.25*energy,vz:0.0 }
+    let pitch=-0.255
+    let roll=-0.086*bias
+    let spin=-4.66-6.1*energy-2.45*forward
+    let bank=-bias*(4.9+5.93*energy)
+    let neck=0.15
+    let nod=-0.27
+    let wrist=JointMass { x:-0.479,y:0.877,z:-0.31,vx:lateral*1.92+0.46,vy:-4.21-3.4*energy,vz:-2.04-forward*1.18 }
+    let right=JointMass { x:0.479,vx:lateral*1.92-0.46,vy:wrist.vy-bias,vz:wrist.vz+0.46*bias,..wrist }
+    let ankle=JointMass { x:-0.152,y:0.113,z:0.086,vx:-1.62-lateral,vy:0.671,vz:1.1+3.91*energy+0.731*forward }
+    let other=JointMass { x:0.152,vx:1.62-lateral,vy:0.481,vz:ankle.vz+1.64*bias,..ankle }
+    // Semi-implicit integration, including a fractional last step for the
+    // interpolated camera. The CPU cost is bounded even on imported ghosts.
+    let time=limit(r.age,0.0,0.66)
+    let steps=(time/DT).floor().to_u64()
+    for j in 0..(steps+1) {
+        let d=if j<steps { DT } else { time-steps.to_f64()*DT }
+        if d<=0.0000001 { break }
+        let floor=0.222+0.117*(1.0-energy)
+        let incoming=pelvis.vy
+        fall_joint(mut pelvis,floor,d)
+        if incoming< -2.0 && pelvis.vy>0.0 {
+            spin+=0.34*incoming
+            bank+=0.41*incoming*bias
+            nod-=incoming*1.41
+        }
+        spin+=(-3.4-21.9*(pitch+1.103)-5.1*spin)*d
+        pitch+=spin*d
+        if pitch< -1.49 { pitch=-1.49; spin*=-0.265; nod+=2.69 }
+        bank+=(-15.1*(roll+bias*0.578)-4.19*bank)*d
+        roll+=bank*d
+        if roll.abs()>1.069 { roll=sign(roll)*1.069; bank*=-0.306 }
+        nod+=(-81.2*(neck+0.17*pitch)-8.3*nod)*d
+        neck=limit(neck+nod*d,-0.397,0.643)
+        braced(mut wrist,mut ankle,-1.0,pelvis.y,pitch,roll,d)
+        braced(mut right,mut other,1.0,pelvis.y,pitch,roll,d)
+    }
+    let weight=1.0-ease((t-0.238)/0.762)
+    let palms=1.0-ease((t-0.37)/0.61)
+    h.pelvis=mix(h.pelvis,pelvis.y,weight)
+    h.pitch=mix(h.pitch,pitch,weight)
+    h.roll=mix(h.roll,roll,weight)
+    h.neck=mix(h.neck,neck,weight)
+    h.twist=mix(h.twist,-0.28*bias,weight)
+    for j in 0..2u64 {
+        let arm=limbs[j]
+        let leg=limbs[j+2]
+        let s=if j==0 { -1.0 } else { 1.0 }
+        drift(mut arm,if j==0 { wrist } else { right },palms)
+        drift(mut leg,if j==0 { ankle } else { other },weight)
+        arm.pole_x+=s*palms*0.83
+        arm.pole_y=mix(arm.pole_y,1.12,palms)
+        arm.pitch=1.4*palms
+        leg.pitch=mix(leg.pitch,-0.98,weight)
+        leg.pole_x+=s*weight*1.46
+        leg.pole_y+=weight*0.209
+        limbs[j]=arm
+        limbs[j+2]=leg
+    }
+}

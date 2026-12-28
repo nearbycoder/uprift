@@ -4,7 +4,7 @@ import {lab, floor, forward, sprint, eventName} from './harness.ts';
 import {KIND, STATE, MOVE, type Controls} from '../engine/abi.ts';
 import type {Obstacle} from '../engine/runtime.ts';
 
-test('at least 60 independently triggered actions under the shipped physics',async t=>{
+test('every parkour action can be triggered under the shipped physics',async t=>{
   const s=await lab();
   const seen=new Set<number>();
   const aim={...forward,grip:1},side={side:1,x:1},leap={jump:1,held:1};
@@ -88,7 +88,42 @@ test('at least 60 independently triggered actions under the shipped physics',asy
     }
   }
   for(const id of [MOVE.PRECISION_LAND,MOVE.RUNNING_LAND,MOVE.LANDING_ROLL,MOVE.SLIDE_LAND,MOVE.RECOVERY_ROLL,MOVE.BALANCE,MOVE.STUMBLE])expect(id);
+  // These combinations use real approaches, timing and input. They never
+  // assign a player state or inject a movement event to force a pass.
+  const back={z:1,forward:-1},push={...forward,held:1};
+  const front={x:0,z:-.9,y:10,d:1,w:7,h:17,kind:KIND.WALL};
+  reset([front,{...front,z:1.9}],1);
+  input(push,12);input(leap);
+  for(let j=0;j<110&&s.runner.action!==MOVE.SCRAMBLE;j++)input({...back,held:1});
+  input(leap);
+  expect(MOVE.SCRAMBLE);expect(MOVE.REBOUND);
+
+  reset([floor,{...front,z:-4,y:3.35}]);input(sprint,43);input({...leap,...sprint});input(push,85);
+  expect(MOVE.WALL_TRANSFER);
+  reset([{...floor,kind:KIND.BEAM,w:1.5},front],1.3);
+  input(push,9);input(leap);input(back,120);
+  expect(MOVE.WALL_TO_RAIL);
+
+  reset([floor,{...front,z:-9,y:3}]);input(sprint,60);input({...leap,...sprint});input({...sprint,held:1},32);input({...aim,sprint:1},54);
+  expect(MOVE.CAT_HANG);
+  const bar={x:0,y:2.9,z:-.59,w:3,h:.12,d:.12,kind:KIND.BAR};
+  for(const target of [{...bar,y:4.2},front]){
+    reset([bar,{...target,z:-2.9}],1.2);
+    input(aim,23);input({...forward,...leap});input(aim,97);
+  }
+  expect(MOVE.TRANSFER);expect(MOVE.SWING_TO_WALL);
+  reset([{...bar,kind:KIND.PIPE,h:6,y:6,w:.21},{...front,y:3.15,z:-2.96}],1.2);
+  input(aim,23);input({...forward,...leap});input(sprint,43);input({...aim,walk:1},45);
+  expect(MOVE.CLIMB_TRANSFER);
+  reset([lip,{x:0,y:3,w:3,z:-.91,d:.2,h:.16}],3.16);
+  input({},34);input({grip:1});input({press:1});input({grip:1},81);
+  expect(MOVE.REGRAB);
+  reset([{...floor,kind:KIND.BEAM,w:.1}]);input(side,13);input({x:-1,side:-1},40);
+  expect(MOVE.BALANCE_SAVE);
+  vault(forward,{});input({...forward,walk:1},120);
+  expect(MOVE.VAULT_TO_PRECISION);
+  reset([floor],1.2);input({},60);expect(MOVE.SOFT_LAND);
   seen.delete(MOVE.IDLE);
   t.diagnostic(seen.size+' observed events. '+[...seen].sort((a,b)=>a-b).map(eventName).join(', '));
-  assert.ok(seen.size>=60);
+  assert.equal(seen.size,Object.keys(MOVE).length-1);
 });

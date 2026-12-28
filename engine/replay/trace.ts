@@ -1,7 +1,7 @@
 import {Runner} from '../abi.ts';
 
 // A ghost is a pose track. It cannot inject actions or modify the local player.
-const fields=['time','x','y','z','fx','fz','vx','vy','vz','speed','mode','action','age','duration','ground','grabbed','nx','nz','ax','ay','az','theta','omega','length','roll_buffer','land_time','impact','trick','trick_t','duck','balance','reach','flow','lean','contact_x','contact_z','stride','side','vault_top','takeoff','event','event_age'] as const;
+const fields=['time','x','y','z','fx','fz','vx','vy','vz','speed','mode','action','age','duration','ground','grabbed','nx','nz','ax','ay','az','theta','omega','length','roll_buffer','land_time','impact','trick','trick_t','duck','balance','reach','flow','lean','contact_x','contact_z','stride','side','vault_top','takeoff','event','event_age','impact_side','impact_forward'] as const;
 const stride=fields.length+1;
 const discrete=new Set(['mode','action','ground','grabbed','trick','side','takeoff','event']);
 const maxSize=48*1024*1024;
@@ -65,12 +65,21 @@ export class Trace {
     if(buf.byteLength<24||buf.byteLength>maxSize+8192)throw Error('Invalid ghost size.');
     const n=new DataView(buf).getUint32(0,true);
     const start=(4+n+3)&~3;
-    if(n>4096||start>buf.byteLength||(buf.byteLength-start)%(stride*4))throw Error('Incomplete ghost file.');
+    if(n>4096||start>buf.byteLength)throw Error('Incomplete ghost file.');
     const header=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,n)));
     const m:Metadata=header.meta;
-    if(header.type!==MAGIC||header.fields!==stride||!m||!Number.isFinite(m.seconds)||m.seconds<0||m.seconds>1e7||!Number.isInteger(m.stage)||m.stage<0||m.stage>9||!Number.isInteger(m.identity)||m.identity<0||m.identity>=10||!Number.isInteger(m.seed)||typeof m.name!=='string'||m.name.length>40||typeof m.route!=='string'||typeof m.mode!=='string')throw Error('Unknown ghost format.');
+    // Early yard ghosts predate the two contact impulse channels.
+    const width=header.fields;
+    if((width!==stride&&width!==stride-2)||(buf.byteLength-start)%(width*4))throw Error('Incomplete ghost file.');
+    if(header.type!==MAGIC||!m||!Number.isFinite(m.seconds)||m.seconds<0||m.seconds>1e7||!Number.isInteger(m.stage)||m.stage<0||m.stage>9||!Number.isInteger(m.identity)||m.identity<0||m.identity>=10||!Number.isInteger(m.seed)||typeof m.name!=='string'||m.name.length>40||typeof m.route!=='string'||typeof m.mode!=='string')throw Error('Unknown ghost format.');
     const trace=new Trace();trace.meta=m;
-    trace.values=new Float32Array(buf,start);trace.size=trace.values.length;
+    const packed=new Float32Array(buf,start);
+    if(width===stride)trace.values=packed;
+    else{
+      trace.values=new Float32Array(packed.length/width*stride);
+      for(let i=0,j=0;i<packed.length;i+=width,j+=stride)trace.values.set(packed.subarray(i,i+width),j)
+    }
+    trace.size=trace.values.length;
     if(!trace.length)throw Error('This ghost contains no frames.');
     for(let k=0;k<trace.size;k++){
       const f=trace.values[k];

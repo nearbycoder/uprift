@@ -26,6 +26,8 @@ priv fn land(mut r: Runner, i: Controls, p: Tuning, b: Body, penetration: f64) {
         if heavy { r.recoveries += 1.0 }
         transition(mut r,STATE_ROLL,if heavy { MOVE_RECOVERY_ROLL } else { MOVE_LANDING_ROLL },p.roll_time,1.35,p)
     } else if heavy || trick_fail || r.trick == MOVE_DIVE && r.speed > 6.0 {
+        r.impact_side = r.vz*r.fx-r.vx*r.fz
+        r.impact_forward = r.vx*r.fx+r.vz*r.fz
         r.vx *= 0.24
         r.vz *= 0.24
         break_chain(mut r,0.65)

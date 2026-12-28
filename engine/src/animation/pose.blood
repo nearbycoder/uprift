@@ -44,13 +44,6 @@ priv fn posture(r: Runner, drive: f64, phase: f64, t: f64) -> Posture {
         pose.pitch = -0.91
         pose.cart = pose.fold*if r.action == MOVE_SHOULDER_ROLL { -0.89 } else { -0.29 }
         pose.neck = -0.44
-    } else if r.mode == STATE_STUMBLE {
-        let hit = 1.0-ease(t)
-        pose.pelvis = 0.86-hit*0.58
-        pose.pitch = -1.31*hit
-        pose.roll = (r.age*22.0).sin()*0.32*hit
-        pose.cart = limit((r.impact-16.0)*0.033,0.0,0.89)*hit
-        pose.neck = -0.3*hit
     } else if r.mode == STATE_VAULT {
         let q = (t*TAU*0.5).sin()
         let dash = r.action == MOVE_DASH_VAULT
@@ -190,13 +183,6 @@ priv fn targets(mut arm: Limb, mut leg: Limb, r: Runner, h: Posture, s: f64, dri
         arm.x = s*0.499
         arm.y = if s > 0.0 { 0.126 } else { 0.59 }
         arm.z = if s > 0.0 { 0.454 } else { -0.187 }
-    } else if r.mode == STATE_STUMBLE {
-        let hit = 1.0-ease(t)
-        arm.y = mix(arm.y,0.102,hit)
-        arm.z = mix(arm.z,-0.623,hit)
-        arm.x += (t*10.0).sin()*hit*s*0.17
-        leg.z = mix(leg.z,0.44+0.118*s,hit)
-        leg.pitch = -0.88*hit
     } else if r.mode == STATE_HANG || r.mode == STATE_CLIMB {
         let moving = r.mode == STATE_CLIMB
         arm.x = 0.195*s
@@ -271,4 +257,5 @@ pub fn pose(r: Runner, mut out: Posture, mut limbs: [Limb]) {
         limbs[k] = arm
         limbs[k+2] = leg
     }
+    if r.mode==STATE_STUMBLE { impact_pose(r,mut out,mut limbs,t) }
 }
