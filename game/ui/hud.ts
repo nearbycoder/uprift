@@ -1,10 +1,12 @@
-import { KIND, MOVE, STATE, type Body } from '../../engine/abi.ts';
+import { KIND, MOVE, STATE } from '../../engine/abi.ts';
 import { prompt, movePrompt, xbox } from './prompts.ts';
 import { padNames } from '../../engine/input/pad.ts';
 import { TouchControls } from './touch.ts';
 import { type Input, type Binding } from '../../engine/input/controls.ts';
 import { band, regions } from '../../worlds/atlas.ts';
-import { shaftTarget, shaftTip } from '../../worlds/shaft.ts';
+import { landmarks, landmarkIndex } from '../../worlds/landmarks.ts';
+import { nextRoof } from '../movement/route-camera.ts';
+import { shaftTip } from '../../worlds/shaft.ts';
 import type { Run, Notice } from '../session.ts';
 import { trialText } from '../session.ts';
 import { modeName } from '../modes/catalog.ts';
@@ -33,34 +35,6 @@ const tutorials: Record<number, [Binding, string]> = {
   19: ['align', 'Find the next street'],
   43: ['grip', 'Climb a yellow ladder or return to the relay'],
 };
-export function nextRoof(run: Run, yaw?: number): Body | undefined {
-  const s = run.sim,
-    r = s.runner;
-  const parent = s.byId.get(r.ground || r.grabbed);
-  if (run.custom) {
-    const next =
-      parent && parent.tag > 0
-        ? s.bodies.find(b => !b.off && b.tag === parent.tag + 1 && b.route === parent.route)
-        : undefined;
-    return next ?? s.bodies.find(b => b.kind === KIND.GOAL);
-  }
-  if (parent && parent.tag > 0 && (parent.route === 0 || parent.route === 5)) return run.stream.next(parent);
-  if (parent) {
-    const branch = shaftTarget(s, parent, yaw);
-    if (branch) return branch;
-  }
-  let best = Infinity,
-    goal;
-  for (const b of s.bodies) {
-    if (b.off || b.route !== 0 || b.tag <= 0 || b.y < r.y - 0.74 || b.id === r.ground) continue;
-    const score = Math.hypot(b.x - r.x, (b.y - r.y) * 2, b.z - r.z) + (b.y <= r.y ? 1.35 : 0);
-    if (score < best) {
-      best = score;
-      goal = b;
-    }
-  }
-  return goal;
-}
 
 export class Hud {
   private root: HTMLElement;
@@ -73,7 +47,7 @@ export class Hud {
   private old = -1;
   private eventUntil = 0;
   private current = '';
-  private aim?: Body;
+  private aimId = 0;
   private updateAim = 0;
   private travel = 0;
 
@@ -99,7 +73,7 @@ export class Hud {
     this.touchControls = new TouchControls(this.ids.touch, input);
   }
   reset() {
-    this.aim = undefined;
+    this.aimId = 0;
     this.updateAim = 0;
     this.note = undefined;
     this.stack = [];
@@ -227,26 +201,24 @@ export class Hud {
     const contact = r.ground || r.grabbed;
     if (t > this.updateAim || this.last !== contact) {
       this.last = contact;
-      if (contact || !this.aim) this.aim = nextRoof(run, yaw);
+      this.aimId = contact ? (nextRoof(run, yaw)?.id ?? 0) : 0;
       this.updateAim = t + 0.35;
     }
-    if (this.aim && contact && s.markers && !minimal) {
-      const a = Math.atan2(this.aim.x - r.x, r.z - this.aim.z) - yaw;
+    const aim = run.sim.byId.get(this.aimId);
+    if (aim && contact && s.markers && !minimal) {
+      const a = Math.atan2(aim.x - r.x, r.z - aim.z) - yaw;
       this.travel = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
       h.compass.style.setProperty('--dir', a - Math.PI / 4 + 'rad');
       show(h.compass, this.travel > 0.75);
-      const climb =
-        this.aim.kind === KIND.ROPE || this.aim.kind === KIND.PIPE || this.aim.kind === KIND.LADDER;
-      const top = climb
-        ? Math.max(this.aim.y - this.aim.h + 0.5, Math.min(this.aim.y, r.y + 1.6))
-        : this.aim.y + 0.51;
-      project.set(this.aim.x, top, this.aim.z).project(camera);
+      const climb = aim.kind === KIND.ROPE || aim.kind === KIND.PIPE || aim.kind === KIND.LADDER;
+      const top = climb ? Math.max(aim.y - aim.h + 0.5, Math.min(aim.y, r.y + 1.6)) : aim.y + 0.51;
+      project.set(aim.x, top, aim.z).project(camera);
       const visible =
         project.z > -1 &&
         project.z < 1 &&
         Math.abs(project.x) < 0.93 &&
         Math.abs(project.y) < 0.8 &&
-        Math.hypot(r.x - this.aim.x, r.z - this.aim.z) > 2.4;
+        Math.hypot(r.x - aim.x, r.z - aim.z) > 2.4;
       show(h.waypoint, visible);
       h.waypoint.style.left = 50 * (1 + project.x) + '%';
       h.waypoint.style.top = 50 * (1 - project.y) + '%';
@@ -272,13 +244,21 @@ export class Hud {
       msg = k(action) + ' ' + text;
     } else if (falling) msg = k('grip') + ' Reach for a ledge';
 
-    if (!msg && r.ground && !run.custom && this.aim) {
+    if (!msg && r.ground && !run.custom && aim) {
       const tile = run.sim.byId.get(r.ground);
       const shortcut = tile && shaftTip(tile);
       if (shortcut) msg = k(shortcut[0]) + ' ' + shortcut[1];
       if (tile && tile.zone > 0 && tile.zone % 2 === 0 && tile.tag === 5 && tile.route === 0)
         msg = 'Blue arrows lead to a side street';
       if (tile?.route === 5 && tile.tag > 0 && tile.tag < 5) msg = 'Land on the blue envelope for a stamp';
+      if (tile && tile.route === 0 && tile.tag === 10 && tile.zone % 12 === 7)
+        msg = 'Gold route · ' + landmarks[landmarkIndex(tile.zone)].name;
+      if (tile?.route === 6) {
+        if (tile.tag === 5) msg = k('grip') + ' Climb the ladder for a gold seal';
+        else if (tile.kind === KIND.TOWER) msg = k('duck') + ' Roll as you land on the gold route';
+        else if (tile.tag > 5) msg = 'Follow gold back to the main route';
+        else msg = 'Reach the signal roof for a gold seal';
+      }
     }
     if (touch && !run.started) msg = 'Drag the stick to move · swipe to look';
     const intro = !touch && !minimal && (!run.started || r.path < 2.3);

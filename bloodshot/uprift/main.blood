@@ -57,6 +57,7 @@ priv fn film() -> bloodshot.Scene<Studio> fails { bloodshot.Error } {
     let studio = Studio {}
     courier(mut studio,mut bank)
     kit(mut studio,mut bank)
+    landmarks(mut studio,mut bank)
     let seq = bloodshot.Seq.new()
     let _ = seq.beat("Signal")
     seq.seek(bloodshot.ms(4000))

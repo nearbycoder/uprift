@@ -211,6 +211,7 @@ pub fn chart(index: u32, biome: u32, seed: u32, mut out: [Body]) -> u32 {
     for arm in 0..4u64 { c.district(mut out,mut n,arm) }
     c.shaft(mut out,mut n)
     if j%2 == 1 { c.side_street(mut out,mut n) }
+    if j%12 == 6 { c.landmark(mut out,mut n) }
     for i in 0..n { out[i].id += c.zone*100.0 }
     n.to_u32()
 }

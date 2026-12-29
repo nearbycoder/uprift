@@ -11,6 +11,8 @@ Run commands at the repository root after `npm ci`. The prebuilt WASM is suffici
 | `npx playwright install chromium` | Browser for local interaction tests |
 | `npm run test:browser` | Launch, move, jump, pause, resume, guide and demonstration |
 | `npm run test:controls` | Keyboard, mouse, virtual gamepad, menus, live drawing, remapping, disconnection and multi-touch |
+| `npm run test:landmarks` | Renders each district’s seventh sector and verifies its signal house, fork altitude and active body count |
+| `npm run test:seeds` | Exercises every 2027 UTC Daily Climb and four 360-sector Endless routes through the same WebAssembly simulation |
 | `npm run test:lessons` | Replay chapters, real-time practice, Xbox bumpers, instant replay takeover, multi-touch and compact screens |
 | `npm run test:studio` | Visual pieces, undo, route validation, small screens, two-tab editing, previews and draft recovery |
 | `npm run test:site` | Responsive pages, media, gallery, embedded game, wardrobe and simulated community responses |
@@ -29,13 +31,20 @@ The browser probes use local Vite instances and isolated profiles. They never po
 
 [shortcuts.test.ts](../tests/shortcuts.test.ts) starts from each relay, tests the lift and archive branches with both grip settings and clears all 120 optional objectives with normal inputs. Each branch has to cross the real moving platforms. The archive line must find the letter and swing on a bar. [lessons.test.ts](../tests/lessons.test.ts) verifies the same movements from a chosen replay frame, including several identical midair retries.
 
+[landmarks.test.ts](../tests/landmarks.test.ts) checks the ten gold forks at four clock offsets with both exit choices and both grip settings. It also checks replay seeks, ladder handover, saved messages and importing the route in Studio. For camera checks run `ANGLE=fork npm run test:landmarks`, then repeat with `ANGLE=ladder` and `ANGLE=roof`. Add district indices with `node tools/check-landmarks.mjs 0 4 9` to inspect individual districts.
+
 The controller comparison in [input.test.ts](../tests/input.test.ts) runs at several render rates, including 30, 60, 120 and 240 Hz. Audio, browser event timing, hardware friction, gamepad drivers and display latency remain hardware concerns. A passing deterministic climb establishes a feasible route. It does not measure a first-time player's completion time.
+
+## Generated routes
+
+[check-seeds.mjs](../tools/check-seeds.mjs) starts each sector at its lower relay and makes 20 consecutive landings using the editor pilot. It uses ordinary inputs, moving platforms, live streaming, wind and manual grip. If one timing fails, the pilot tries up to five other approaches and reports the landing numbers for any unresolved sector. The default set includes 50,700 landings. Override the samples with `YEAR=2028 DEPTH=480 SEEDS=1,2,3 npm run test:seeds`. Use `SEEDS=""` to run the daily calendar alone.
 
 ## Measure before and after
 
 ~~~sh
 Q=1 W=1440 H=900 N=1050 OUT=yard node tools/profile.mjs
 Q=1 OUT=world node tools/streaming.mjs
+TOP=160 N=49 OUT=opening node tools/streaming.mjs
 GL=1 Q=0 OUT=low node tools/profile.mjs
 ~~~
 

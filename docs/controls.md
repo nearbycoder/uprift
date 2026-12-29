@@ -37,13 +37,16 @@ Use **Pause → Settings → Controls** to switch layouts and edit bindings. Set
 
 1. Move forward along the arrows and hold Grab as you reach the crates. At speed, the courier plants both hands and carries their momentum over. Approach slowly to try a safer vault.
 2. Take off near the edge. Hold Jump to keep rising. Ease off Sprint and use Slow to reduce your approach speed before a narrow landing.
+   If you come up short on a beam, use **Q + E** or **LT + X** in the air to plant on top. On touch, tap **Slow** and hold **Grab**. Tap Slow again when you want to run.
 3. If the next roof looks too high, hold Grab into it. Keep holding to pull up. Release and move sideways to shimmy, or tap Slide to drop.
 4. Follow the arrows around the turn. Run, jump and hold Grab at the yellow bar. Press Jump as you rise through the far side of the swing. The longer outside route also leads to the next roof.
 5. Climb the ladder, use Slow on the beam and ride the moving pads to 14 m. In The Ascent, this is the entrance to the rest of the city. In Signal Yard, it is the finish.
 
-Open **Move guide** and choose [Signal Yard](https://nearbycoder.github.io/uprift/play/?demo=yard), [Crane shortcut](https://nearbycoder.github.io/uprift/play/?demo=lift) or [Archive shortcut](https://nearbycoder.github.io/uprift/play/?demo=archive). Arrows or **LB / RB** step between moves. The input strip follows the current device and bindings.
+Open **Move guide** and choose [Signal Yard](https://nearbycoder.github.io/uprift/play/?demo=yard), [Crane shortcut](https://nearbycoder.github.io/uprift/play/?demo=lift), [Archive shortcut](https://nearbycoder.github.io/uprift/play/?demo=archive) or [Roof to roll](https://nearbycoder.github.io/uprift/play/?demo=signal-1). Arrows or **LB / RB** step between moves. The input strip follows the current device and bindings.
 
 Drag the replay slider to pause on a frame. Choose **Try here** to practice with the exact velocity, platform and grip from that frame. Move, jump or grab to start. **R**, **D-pad up** or **Retry** repeats the takeoff. **L**, **D-pad right** or **Replay** goes back to the recording. Your own instant replay works the same way. Practice actions never update progress or post a result. Speedrun time still includes time spent off the course.
+
+To practice a [signal roof](landmarks.md), open **Logbook → Districts**, choose a district and select **Practice this route**. Use Back to return to the same district.
 
 In Training, stand on a fixed surface and set an anchor before attempting a trick. Look for a projecting arc and a landing indicator. The forecast estimates the initial jump. A later wall catch, flip or change in steering can change the result.
 
@@ -72,6 +75,8 @@ Choose the mirrored layout, control size, opacity, camera swipe speed and outer-
 ## Comfort, storage and troubleshooting
 
 - In **Camera**, change sensitivity, shoulder offset, follow distance, field of view and vertical inversion. Turn off speed-sensitive FOV and motion blur, choose a steady horizon and reduce shake. In **Graphics**, turn off lightning flashes if appropriate.
+- **Camera → Follow route turns** is off by default. On assisted runs it gently rotates toward the next marked roof when you land. Manual look cancels the turn. Leaving the platform stops it, so steering stays under your control in the air.
+- **Align** works even with assistance off. Press **Z**, click the left stick or tap **Align**. In midair it uses the route from your takeoff. During a longer fall it looks for a lower platform within steering or grab range. It changes camera direction only.
 - **Gameplay** can hide guidance, turn on high contrast, simplify the HUD and show or hide the timer, altitude and falls. Changing quality reloads the game. Pause on a safe roof first.
 - For a black screen or a WebGPU failure, [try the light WebGL 2 build](https://nearbycoder.github.io/uprift/play/?gl&q=0). Check hardware acceleration, WebAssembly and current browser graphics support.
 - The browser may require a tap, click or key press before sound can begin. If it stays silent, check both the tab and the Audio settings.

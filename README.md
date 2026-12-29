@@ -17,7 +17,7 @@ UPRIFT is a playable open-source, third-person parkour game for modern browsers.
 3. Missed a landing? Steer back and hold Grab near a ledge. Tap **Slide** just before impact to roll. A fall can take you back to a street many districts below.
 4. In **The Ascent**, keep going past the relay. There are no district selection screens between the ground and the last delivery.
 
-**Try a move from a replay.** Choose [Signal Yard](https://nearbycoder.github.io/uprift/play/?demo=yard), the [crane](https://nearbycoder.github.io/uprift/play/?demo=lift) or the [archive](https://nearbycoder.github.io/uprift/play/?demo=archive). Use the chapter arrows or Xbox bumpers, then select **Try here**. Retry from that exact frame as many times as you like. The same controls work on your own instant replay.
+**Try a move from a replay.** Choose [Signal Yard](https://nearbycoder.github.io/uprift/play/?demo=yard), the [crane](https://nearbycoder.github.io/uprift/play/?demo=lift), the [archive](https://nearbycoder.github.io/uprift/play/?demo=archive) or a [rooftop drop at 3,000 m](https://nearbycoder.github.io/uprift/play/?demo=signal-10). Use the chapter arrows or Xbox bumpers, then select **Try here**. Retry from that exact frame as many times as you like. The same controls work on your own instant replay.
 
 | Action | Keyboard and mouse | Xbox layout | Touch |
 | --- | --- | --- | --- |
@@ -33,9 +33,9 @@ The [controls guide](docs/controls.md) covers remapping, precision, tricks and t
 
 ## What is in this build
 
-- **The climb** includes a 14 m playground and 120 connected 26 m sectors across ten districts. There are 120 optional contracts, 120 archives, 60 side-street stamps, timed machinery, moving vehicles, recovery routes and risky shortcuts.
+- **The climb** includes a 14 m playground and 120 connected 26 m sectors across ten districts. There are 120 optional contracts, 120 archives, 60 side-street stamps, [ten signal roofs](docs/landmarks.md), timed machinery, moving vehicles, recovery routes and risky shortcuts.
 - **Movement** has 79 named, testable movement events and transitions driven by a smaller set of physical states. Speed, approach direction, timing, surface geometry and held inputs determine the outcome.
-- **Couriers** share the same collision and performance profile. Ten runners have 254 selectable wardrobe, colour and animation choices combined across the equipment slots. Seventeen patches recognise play and exploration.
+- **Couriers** share the same collision and performance profile. Ten runners have 254 selectable wardrobe, colour and animation choices combined across the equipment slots. Nineteen patches recognise play and exploration.
 - **Modes** include The Ascent, Signal Yard, Free Runner, Speedrun, Iron Run, Endless Tower, Daily Climb, Ghost Race, Challenge Creator and Freestyle. Choose Adventure, Training or Merciless where allowed.
 - **Sound and pictures** include twenty original cues, generated effects, an adjustable camera, photo mode, instant replay, a launch film and eight movement demonstrations.
 - **Community** supports local records, file-based ghosts, seed and route links, three remixable featured routes, optional public GitHub submissions and opt-in Twitch voting. Public results are self-reported. See [data and services](docs/privacy.md).
@@ -85,6 +85,8 @@ npm run check
 npx playwright install chromium
 npm run test:browser
 npm run test:controls
+npm run test:lessons
+npm run test:landmarks
 npm run test:studio
 npm run test:site
 npm run build

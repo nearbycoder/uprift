@@ -42,6 +42,25 @@ function open(className: string, contents: string, label: string) {
   box.showModal();
   document.dispatchEvent(new CustomEvent('mediaopen'));
 }
+export function embedGame(src: string, name: string) {
+  open(
+    'frame',
+    '<div class="bar"><span class="mono">' +
+      esc(name) +
+      '</span><a href="' +
+      esc(src) +
+      '">Open full game ' +
+      icon('ArrowUpRight', 16) +
+      '</a></div><iframe title="UPRIFT — ' +
+      esc(name) +
+      '" src="' +
+      esc(src) +
+      '" allow="fullscreen; gamepad; autoplay"></iframe>',
+    'Play ' + name,
+  );
+  el<HTMLIFrameElement>('#content iframe').focus();
+}
+
 const shots = [
   ...regions.map((r, i) => [photoName(i), r.name]),
   ['skyward', 'Morning post'],
@@ -157,21 +176,7 @@ export function media() {
     const movie = el<HTMLVideoElement>('#content video');
     void movie.play().catch(() => {});
   };
-  el('#demo').onclick = () => {
-    const src = play + '?mode=yard';
-    open(
-      'frame',
-      '<div class="bar"><span class="mono">Signal Yard</span><a href="' +
-        src +
-        '">Open full game ' +
-        icon('ArrowUpRight', 16) +
-        '</a></div><iframe title="UPRIFT — Signal Yard" src="' +
-        src +
-        '" allow="fullscreen; gamepad; autoplay"></iframe>',
-      'Play Signal Yard',
-    );
-    el<HTMLIFrameElement>('#content iframe').focus();
-  };
+  el('#demo').onclick = () => embedGame(play + '?mode=yard', 'Signal Yard');
   el('#credits').onclick = () => {
     open(
       'info',

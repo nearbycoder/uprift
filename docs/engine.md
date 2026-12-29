@@ -19,8 +19,11 @@ To change the contract, edit Blood first and run `npm run engine`. Keep existing
 ## World and collision
 
 - The first roof is at zero. The playground ends at 14 m. Twelve 26 m sectors form a district. Ten districts put the summit at 3,134 m. A sector is a streaming unit in the same coordinate space as the rest of the climb.
-- [Blood world functions](../engine/src/world) construct the yard, three-dimensional routes, side streets and contracts from a seed. [Atlas](../worlds/atlas.ts) supplies positions, district identity and weather. [Shops](../worlds/shops.ts) holds the side-street correspondence.
+- [Blood world functions](../engine/src/world) construct the yard, three-dimensional routes, side streets, signal roofs and contracts from a seed. [Atlas](../worlds/atlas.ts) supplies positions, district identity and weather. [Shops](../worlds/shops.ts) holds the side-street correspondence.
 - The active window normally spans two sectors below, the current one and one above. Vertical hysteresis limits reloads while a runner jumps across a boundary. On a fall the window moves back down. A second window of lighter scenery extends the sight line.
+- The campaign starts with the yard and the first two sectors resident. This prepares the first side street and its materials before the player jumps from the crane. Standalone yard modes load only the yard.
+- The [route camera](../game/movement/route-camera.ts) resolves the last support by ID during a jump. It estimates horizontal reach at each lower deck during a fall. Automatic turns begin only on a new marked landing, require assistance and stop on takeoff or manual look.
+- A moving platform transforms each handhold, the start of a vault or mantle and its destination separately. This keeps contact points fixed relative to a rotating or orbiting support throughout the move.
 - Each body has a persistent numeric identity and a dense memory slot. Movement, pose, collision and rendering identify objects by ID across slot changes. [Batch](../engine/rendering/batch.ts) reuses instance buffers and binds moving pieces to the new slots. Scenery and render instances stay separate from collision state.
 - The broad phase rejects by active altitude and local horizontal bounds. The narrow phase uses oriented, sloped support surfaces and swept tests. The courier interacts with analytical decks, beams, walls, rails and cables. Distant scenery is decorative. The exported collision kit is for authoring and interchange.
 - [Motion](../engine/src/physics/platform.blood) is deterministic from the simulation clock except for stateful breakaways and switched bridges. The replay snapshot includes those states. [Forecast](../engine/src/physics/forecast.blood) copies up to 128 nearby bodies, runs the same solver for up to 192 ticks and leaves play untouched.
@@ -44,6 +47,8 @@ The renderer builds its own scene, instancing, material, atmosphere, water, weat
 Performance mode uses the smaller meshes, less expensive water and reduced effects. Balanced adds shadows, material maps, reflection, fog and bloom. Cinematic increases quality and adds screen-space ambient occlusion. Rendering choices do not change physics.
 
 [Blood animation](../engine/src/animation) computes limb targets, IK, style and constrained impact recovery. [Skin](../engine/animation/skin.ts) assembles joint-local Bloodshot parts into a skinned athlete. [Rig](../engine/animation/rig.ts) applies the pose and contacts. [Streamer](../engine/animation/streamer.ts) handles fabric follow-through. The visual ragdoll response leaves gameplay collision and recovery under controller authority.
+
+[Ladder pose](../engine/src/animation/ladder.blood) computes hand and foot contacts at the interpolated runner height. Each mesh segment has nine rungs spaced at one third of a metre before the renderer scales it to the support. The pose uses the same spacing and locks the target to the rung during stance. A catch leaves room for both hands within the stringers.
 
 ## Replay, audio and storage
 

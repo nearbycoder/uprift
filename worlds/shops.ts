@@ -1,4 +1,4 @@
-import { PER_REGION } from './atlas.ts';
+import { PER_REGION, streetTag } from './atlas.ts';
 import type { Body } from '../engine/abi.ts';
 
 // One sequence of six postmarks per district, ordered from street to sky.
@@ -136,6 +136,6 @@ export function postmark(zone: number) {
 export function nextInStreet(items: Body[], b: Body) {
   return (
     items.find(n => n.zone === b.zone && n.route === 5 && n.tag === b.tag + 1) ??
-    items.find(n => n.zone === b.zone && n.route === 0 && n.tag === 10)
+    items.find(n => n.zone === b.zone && n.route === 0 && n.tag === streetTag(b.zone, 10))
   );
 }

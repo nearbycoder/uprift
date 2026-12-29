@@ -1,5 +1,6 @@
 import { KIND, MOTION, type Body } from '../engine/abi.ts';
 import type { Simulation } from '../engine/runtime.ts';
+import { nextInLandmark } from './landmarks.ts';
 import { nextInStreet } from './shops.ts';
 import { layer, PER_REGION, CAMPAIGN_SEED, ROOT, RISE } from './atlas.ts';
 
@@ -39,11 +40,17 @@ export class Stream {
     }
     return items;
   }
+  private windowAt(altitude: number) {
+    // The yard and opening sector share a window. Build the first shop,
+    // its signage and render pipelines on entry, before the player reaches
+    // the exposed moving platform. A standalone yard still loads only -1.
+    return Math.min(this.spec.count - 1, Math.max(0, layer(altitude + 4)));
+  }
   sync() {
-    this.center = Math.max(-1, Math.min(this.spec.count - 1, layer(this.sim.runner.y + 4)));
+    this.center = this.windowAt(this.sim.runner.y);
   }
   load(altitude: number, force = false) {
-    const j = Math.max(-1, Math.min(this.spec.count - 1, layer(altitude + 4)));
+    const j = this.windowAt(altitude);
     if (!force && (this.center === j || (j === this.center - 1 && altitude > this.center * RISE + ROOT - 8)))
       return false;
     this.center = j;
@@ -63,6 +70,7 @@ export class Stream {
   }
   next(b: Body) {
     if (b.kind === KIND.GOAL) return undefined;
+    if (b.route === 6) return nextInLandmark(this.sim.bodies, b);
     if (b.route === 5) return nextInStreet(this.sim.bodies, b);
     if (b.tag === (b.zone > 0 ? 20 : 14)) return this.sim.byId.get((b.zone + 1) * 100 + 1);
     if (b.zone > 0) return this.sim.byId.get(b.zone * 100 + b.tag + 1);

@@ -3,6 +3,7 @@ import { Simulation, STEP, type Obstacle } from '../engine/runtime.ts';
 import { Journal } from '../engine/replay/history.ts';
 import { Trace } from '../engine/replay/trace.ts';
 import { anchor, band, layer, HEIGHT, PER_REGION, regions, jetstream, nameOf } from '../worlds/atlas.ts';
+import { landmarks, landmarkIndex, nextInLandmark } from '../worlds/landmarks.ts';
 import { nextInStreet, postmark } from '../worlds/shops.ts';
 import { Stream } from '../worlds/stream.ts';
 import { bracket, layout, rules, validMode, type Options } from './modes/catalog.ts';
@@ -30,11 +31,13 @@ const idle: SessionEvents = { notify() {}, saved() {}, finish() {} };
 const EMPTY = { path: 0, climbed: 0, lost: 0, falls: 0, recoveries: 0, near: 0 };
 function nextYaw(sim: Simulation, b: Body) {
   const next =
-    b.route === 5
-      ? nextInStreet(sim.bodies, b)
-      : b.zone
-        ? sim.byId.get(b.zone * 100 + b.tag + 1)
-        : sim.bodies.find(n => n.zone === 0 && n.tag === b.tag + 1 && n.route === 0);
+    b.route === 6
+      ? nextInLandmark(sim.bodies, b)
+      : b.route === 5
+        ? nextInStreet(sim.bodies, b)
+        : b.zone
+          ? sim.byId.get(b.zone * 100 + b.tag + 1)
+          : sim.bodies.find(n => n.zone === 0 && n.tag === b.tag + 1 && n.route === 0);
   const dst = next ?? sim.byId.get((b.zone + 1) * 100 + 1);
   return dst ? Math.atan2(dst.x - b.x, b.z - dst.z) : 0;
 }
@@ -81,6 +84,8 @@ export class Run {
   readonly spawn: Place;
   point = origin;
   previous = 0;
+  // Unlike previous, the last support survives takeoff for midair Align.
+  takeoffSupport = 0;
   serial = 0;
   elapsed = 0;
   started = false;
@@ -195,6 +200,7 @@ export class Run {
     const r = this.sim.runner;
     this.sim.spawn(point, { fx: Math.sin(point.yaw), fz: -Math.cos(point.yaw), ...extra });
     this.sim.tick({ unlocked: this.unlocked });
+    this.takeoffSupport = r.ground || r.grabbed;
     this.previous = 0;
     this.current = point;
     this.journal.rewind();
@@ -236,6 +242,9 @@ export class Run {
     this.save();
   }
   save() {
+    // Include the last landing and its awards even if the player closes
+    // the tab before the next periodic metric update.
+    if (this.started && !this.done) this.flush();
     const p = this.profile;
     if (
       !this.done &&
@@ -288,6 +297,14 @@ export class Run {
     if (b.kind === KIND.COUNTER && full && b.zone > 0 && collect(p, 'stamps', b.zone)) {
       const stamp = postmark(b.zone);
       this.notify(stamp.name, stamp.note, 'ping');
+    }
+    if (b.kind === KIND.TOWER && b.route === 6 && full && b.zone > 0) {
+      const index = landmarkIndex(b.zone);
+      if (collect(p, 'seals', index)) {
+        const record = landmarks[index];
+        this.notify(record.name, record.note, 'win');
+        this.save();
+      }
     }
     if (b.kind === KIND.ARCHIVE && b.zone > 0) {
       if (full && collect(p, 'finds', b.zone))
@@ -367,6 +384,7 @@ export class Run {
       unlocked: this.bridge ? -this.sector : this.unlocked,
     };
     this.journal.append(s, keys);
+    if (r.ground || r.grabbed) this.takeoffSupport = r.ground || r.grabbed;
     s.tick(keys);
     if (!this.custom) this.stream.load(r.y);
     if (this.sector) s.measure();

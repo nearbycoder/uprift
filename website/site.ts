@@ -1,10 +1,11 @@
 import { createElement, Images, TabletSmartphone } from 'lucide';
 import { el, esc, icon, mark, two, type SymbolName } from '../game/ui/dom.ts';
+import { landmarks } from '../worlds/landmarks.ts';
 import { regions } from '../worlds/atlas.ts';
 import { cast, categories, colors } from '../game/characters/wardrobe.ts';
 import { modes } from '../game/modes/catalog.ts';
 import { buttons, base, mod, photo, photoName, play, repo, toggle } from './globals.ts';
-import { media, gallery } from './media.ts';
+import { media, gallery, embedGame } from './media.ts';
 import { techniques } from './techniques.ts';
 import { controller } from './controller.ts';
 import { community } from './community.ts';
@@ -92,6 +93,21 @@ function world() {
       '</h3><p>' +
       esc(r.story) +
       '</p>';
+    const landmark = landmarks[index];
+    const launch = el<HTMLAnchorElement>('#signal-lesson');
+    launch.href = play + '?demo=signal-' + (index + 1);
+    launch.innerHTML =
+      icon('Play', 16) +
+      '<span>Try ' +
+      esc(landmark.name) +
+      '</span><small>' +
+      landmark.fork.toLocaleString('en-US') +
+      ' m</small>';
+    launch.onclick = e => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+      e.preventDefault();
+      embedGame(launch.href, landmark.name);
+    };
     if (rail.scrollWidth > rail.clientWidth) {
       const focus = keys[index];
       rail.scrollLeft = focus.offsetLeft - keys[0].offsetLeft + (focus.clientWidth - rail.clientWidth) * 0.5;

@@ -72,7 +72,7 @@ export class PadMenu {
     this.last = '';
     this.all = controls(root);
     const match = this.choice && this.all.find(b => b.dataset.act === this.choice);
-    const recent = match || this.all[this.index];
+    const recent = match || this.all[this.index] || this.all.find(b => b === document.activeElement);
     const focus =
       this.all.find(b => b.classList.contains('primary')) ??
       this.all.find(b => b.closest('.controls-tabs') && b.classList.contains('active')) ??

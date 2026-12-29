@@ -8,7 +8,7 @@ await browse(async (browser, url) => {
   const errors = log(page);
   await launch(page, url + 'play/?studio&new&q=' + q + (process.env.GL ? '&gl' : ''), 'play');
   const report = await page.evaluate(
-    async frames => {
+    async ({ frames, height }) => {
       const { sim, app, view } = lab;
       cancelAnimationFrame(app.raf);
       const stream = app.run.stream,
@@ -29,7 +29,7 @@ await browse(async (browser, url) => {
       for (let j = 0; j <= frames; j++) {
         const now = await next(),
           begin = performance.now();
-        const y = 3134 * (j / frames);
+        const y = height * (j / frames);
         const r = sim.runner;
         r.y = y;
         r.time += 1 / 60;
@@ -61,7 +61,7 @@ await browse(async (browser, url) => {
       }
       return { backend: view.backend, rows };
     },
-    Number(process.env.N ?? 625),
+    { frames: Number(process.env.N ?? 625), height: Number(process.env.TOP ?? 3134) },
   );
   assert.deepEqual(errors, []);
   writeFileSync('build/' + label + '.json', JSON.stringify(report, null, 1));

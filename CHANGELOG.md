@@ -1,5 +1,17 @@
 # Changelog
 
+## Signal roofs
+
+- Take a gold fork to one of ten district landmarks. A seal on each roof unlocks part of a letter in **Logbook → Districts**.
+- Try any of the ten routes in a playable replay. Launch it from the website’s district showcase or in the Logbook. The guide includes a lesson on rolling out of the drop.
+- Hands and feet follow the actual ladder rungs in both directions. Approaching the edge of a ladder leaves room for a two-handed catch.
+- Hold Precision and Grab in the air to land on a narrow beam. Handholds, facing and landing positions stay attached while a platform rotates.
+- Align now uses the launch route in midair and looks for a reachable lower platform during a fall. Assisted runs have an optional **Follow route turns** camera setting.
+- Improved the Studio test runner’s takeoffs near raised roofs. A new release check attempts 50,700 manual-grip landings across Daily and Endless courses.
+- The campaign loads the first side street on entry to avoid a hitch at the last crane in Signal Yard.
+- Offline downloads now check file integrity and retry missing files. A failed update leaves the previous download usable.
+- Adjusted shadow filtering on WebGL for more consistent edges across drivers.
+
 ## Local route library
 
 - Open several designs from **My routes**. Templates, imported routes and shared challenges start in preview. Changes create a new local remix.

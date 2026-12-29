@@ -936,6 +936,31 @@ output {
 .patch strong {
   font-size: 22px;
 }
+.signal-link {
+  display: inline-flex;
+  gap: 0.46rem;
+  align-items: center;
+  padding: 0.5rem 0.56rem 0.5rem 0;
+  border: 0;
+  border-radius: 0.38rem;
+  font-size: 0.875rem;
+  color: var(--cream, #f7f7ec);
+  background: transparent;
+}
+.signal-link:is(:hover, :focus-visible) {
+  color: #f4c785;
+}
+.patch .signal-note {
+  margin-top: 0.68em;
+}
+.patch .signal-note strong {
+  font: inherit;
+  font-weight: 750;
+  color: #f4c785;
+}
+.patch .signal-note.opened {
+  color: #fff4df;
+}
 .lesson p,
 .patch p {
   margin: 5px 0 2px;

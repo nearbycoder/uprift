@@ -172,3 +172,52 @@ test('the active ragdoll responds to impact direction, settles and scrubs withou
   run(s, 84, {});
   assert.equal(r.mode, STATE.GROUND);
 });
+
+test('climbing plants opposite palms and soles on the actual rungs, in both directions', async () => {
+  for (const h of [2.85, 3, 4.7, 7.9, 11.95]) {
+    const sim = await lab([{ kind: KIND.LADDER, x: 0, y: h, z: 0, w: 1.43, d: 0.14, h }]);
+    const gap = h / (9 * Math.ceil(h / 3)),
+      r = sim.runner;
+    Object.assign(r, { mode: STATE.CLIMB, ground: 0, grabbed: 1, z: 0.35 });
+    const planted = [0, 0, 0, 0];
+    for (const sign of [-1, 1])
+      for (let j = 0; j <= 180; j++) {
+        r.y = 0.03 + ((h - 1.9) * (sign === 1 ? j : 180 - j)) / 180;
+        r.vy = 3.35 * sign;
+        const pose = sim.sample(r);
+        const contacts = sim.limbs.map((l, k) => {
+          const hand = k < 2;
+          Object.assign(l, {
+            sx: (k % 2 ? 1 : -1) * (hand ? 0.194 : 0.097),
+            sy: pose.pelvis + (hand ? 0.42 : 0),
+            sz: hand ? -0.038 : 0,
+          });
+          return Math.abs(l.z + (hand ? 0.306 : 0.202)) < 1e-8;
+        });
+        sim.solve();
+        assert.ok(contacts[0] || contacts[1]);
+        assert.ok(contacts[2] || contacts[3]);
+        for (let k = 0; k < 4; k++) {
+          if (!contacts[k]) continue;
+          const l = sim.limbs[k];
+          const at = r.y + l.y + (k < 2 ? 0.067 : -0.126);
+          const n = Math.round((h - at) / gap - 0.3);
+          close(at, h - (n + 0.3) * gap, 0.002);
+          planted[k]++;
+        }
+      }
+    assert.ok(planted.every(n => n >= 100));
+  }
+});
+
+test('catching a ladder from the edge leaves space for both hands on the rails', async () => {
+  for (const w of [0.7, 1.14, 1.43])
+    for (const side of [-1, 1]) {
+      const s = await lab([{ kind: KIND.LADDER, x: 0, y: 5, z: 0, w, d: 0.14, h: 5 }]);
+      s.spawn({ x: w * 0.5 * side, y: 0.18, z: 0.59 });
+      run(s, 14, { z: -1, forward: 1, grip: 1 });
+      assert.equal(s.runner.mode, STATE.CLIMB);
+      s.sample(s.runner);
+      for (const hand of s.limbs.slice(0, 2)) assert.ok(Math.abs(s.runner.x + hand.x) < w * 0.44);
+    }
+});

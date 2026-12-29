@@ -740,6 +740,27 @@ section {
   gap: 0.76em;
   font-weight: 750;
 }
+#signal-lesson {
+  margin-top: 1rem;
+  border: 1px solid #ffbe6352;
+  border-radius: 0.35rem;
+  padding: 0.62rem 0.88rem;
+  width: fit-content;
+  text-decoration: none;
+  color: #ffd492;
+  background: #ffba4209;
+}
+#signal-lesson small {
+  border-left: 1px solid currentColor;
+  padding-left: 0.8em;
+  font:
+    600 0.75rem 'IBM Plex Mono',
+    monospace;
+}
+#signal-lesson:is(:hover, :focus-visible) {
+  background: #ffbd64;
+  color: var(--ink);
+}
 #gallery-launch {
   background: none;
   color: var(--cloud);

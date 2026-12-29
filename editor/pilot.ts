@@ -25,8 +25,23 @@ export function pilot(sim: Simulation, target: Body, wait = 0, margin = 0.73): P
     );
   }
   const go = !support || wait <= 0;
-  const jump = !!support && go && d > 1.8 && edge < margin && (r.vx * x + r.vz * z > 3.5 || edge < 0.32);
+  // A raised roof can be closer than the takeoff edge. Check both faces
+  // in local space and jump before the capsule stops against the wall.
+  const ahead = r.vx * x + r.vz * z;
+  const inset = Math.max(
+    Math.abs(dx * target.cos_y - dz * target.sin_y) - target.w / 2,
+    Math.abs(dz * target.cos_y + dx * target.sin_y) - target.d / 2,
+  );
+  const close = target.y - r.y > sim.params.step && inset < sim.params.radius + Math.max(0.06, ahead / 38);
+  const jump = !!support && go && d > 1.8 && (close || (edge < margin && (ahead > 3.5 || edge < 0.32)));
+  const plant =
+    r.mode === STATE.AIR &&
+    target.kind === KIND.BEAM &&
+    r.y < target.y - 0.12 &&
+    (r.vy < 2 || target.y - r.y > 1.15) &&
+    d < 3.35;
   const hold =
+    plant ||
     (r.mode === STATE.AIR && target.kind !== KIND.BEAM && d > 1.9 && r.y < target.y - 0.12) ||
     r.mode === STATE.HANG ||
     r.mode === STATE.CLIMB;
@@ -43,6 +58,6 @@ export function pilot(sim: Simulation, target: Body, wait = 0, margin = 0.73): P
       (r.mode === STATE.CLIMB && r.y >= target.y - 0.36)
     ),
     sprint: +sprint,
-    walk: +(r.mode === STATE.AIR && r.y > target.y + 0.1 && d < 2.9),
+    walk: +(plant || (r.mode === STATE.AIR && r.y > target.y + 0.1 && d < 2.9)),
   };
 }

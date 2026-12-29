@@ -11,9 +11,10 @@
       "bloodshot/uprift/gardens.blood": "a3103f78ac40bc7322939cf02cb5d803420414eece9b53c84f232c7b88d68bed",
       "bloodshot/uprift/hair.blood": "b9a224f32de9ce6955f344fa0dd337d51cae28c7fd23a58fe3f1aa1cd08f97a6",
       "bloodshot/uprift/jacket.blood": "b2fbe0e9d05bf6a284b83b9cf5d0763473fd9894656e584eb00da740778f9950",
-      "bloodshot/uprift/kit.blood": "ebc7fa9535bde45a761dfb9020f56f986aa199ab34970d80157af614d77c3c8b",
+      "bloodshot/uprift/kit.blood": "41641d212e8d61d3e28372047b2151203f1c5b836f86992cee31789eba693959",
+      "bloodshot/uprift/landmarks.blood": "c31347e099248efef54c92dbcf55996e6ecbe7f4caf1b05f8ea95944d2459549",
       "bloodshot/uprift/lift.blood": "b6be6036077fd75425fe9394e298a1d3e1e6688a0d11d40e7f1aa4a188f80efe",
-      "bloodshot/uprift/main.blood": "9f39e0eda1295a5fb33c2601e1f380dda4627c04d328bb11056f7a8732cf5c54",
+      "bloodshot/uprift/main.blood": "bd4538bbe8ee3decafa7753a1ee36688650bf97d62e36188b0337f4a1232f532",
       "bloodshot/uprift/millinery.blood": "ab2a4d504656465730823189471e0a5e537be26e6718b524a4aebaac7cb40255",
       "bloodshot/uprift/sleeves.blood": "a3fda82b95a2721d7819e730ef377c65593e1def0421b8d27842de998ab41a05",
       "bloodshot/uprift/tailor.blood": "fa893ceb49e0f774ba8e541b355ae4e9c263d4dc43af86ada871f0ab51f1299c",
@@ -31,15 +32,15 @@
     "outputs": {
       "public/models/runner.glb": "7efb2c1b1df9ac691a88f76be154f44d36a63f4d8a5885065e68055c79eff28e",
       "public/models/runner-low.glb": "c0914fc6697f59711ada451a36785ed54967fdb8bdb6e2987741d97ce84203a4",
-      "public/models/yard.glb": "c69282e1f4fd48f6eac5706cd23e67e4f8fa28f8de4e562d10da4768086f6634",
-      "public/models/yard-low.glb": "027a4259c60260e59c31c715afd965d8b96c82f367c46128789c5831522b221b",
-      "assets/generated/modules.json": "cade3a6f3e2c8752a65a57733feec86fa45890ea070292a462ccc9b63939625c"
+      "public/models/yard.glb": "7c1253e1ce4d51d9e20ad58ad518e0714fde437ea4fdc9a3a456d61cd182bd05",
+      "public/models/yard-low.glb": "50e0954390f18cf9c9a2b46563b1eeb5f49add44fda37e74e735da205c2913f2",
+      "assets/generated/modules.json": "82d748e3fb359ce8dee205efad18bc376d39e69d3018d3963413f9f72ddbf59a"
     }
   },
   "collision": {
     "inputs": {
       "public/models/runner.glb": "7efb2c1b1df9ac691a88f76be154f44d36a63f4d8a5885065e68055c79eff28e",
-      "public/models/yard.glb": "c69282e1f4fd48f6eac5706cd23e67e4f8fa28f8de4e562d10da4768086f6634",
+      "public/models/yard.glb": "7c1253e1ce4d51d9e20ad58ad518e0714fde437ea4fdc9a3a456d61cd182bd05",
       "tools/collision.mjs": "8b40e3fa7b590bf75dcb21db9d8bb4164a483cf5d5070c0a458c5f5f8f43c8f7",
       "tools/check-glb.mjs": "91decd556bcb2633a53bf6c8a78c9b62962e54a9156b7a77e4f88c668cd2449b"
     },
@@ -50,12 +51,12 @@
       "gltf-validator": "2.0.0-dev.3.10"
     },
     "outputs": {
-      "assets/generated/collision.glb": "b72f49b2e11a54ebcc533d339e5239e3bb83c63ee60da42b8fa5d91d87f613a4"
+      "assets/generated/collision.glb": "43c1c527f09ed37584955c479551ef426b4b04c95c5b30282dbb9ec21481fc41"
     }
   },
   "thumbnails": {
     "inputs": {
-      "public/models/yard.glb": "c69282e1f4fd48f6eac5706cd23e67e4f8fa28f8de4e562d10da4768086f6634",
+      "public/models/yard.glb": "7c1253e1ce4d51d9e20ad58ad518e0714fde437ea4fdc9a3a456d61cd182bd05",
       "tools/thumbnails.mjs": "165b4084f6398e5ebd280940538cf88f5678965821ddac642ae538e2c7b43c53"
     },
     "versions": {
@@ -69,7 +70,7 @@
       "public/parts/crate.webp": "41c49e25a1d8bb7897a93f51ab26e9f02df7b99c7a2c45ab027ea325e002ffb9",
       "public/parts/drum.webp": "8ada3a3f5bd93a32f44254ed1c59af81a5fd148588b97fefe0e3125758f5b49c",
       "public/parts/truss.webp": "0b1d77faca3768bf8ff278c7f267e7aa1e1241ebb373725a63280263044b2fe0",
-      "public/parts/ladder.webp": "68c02e8309564808599471d210767f906c555ad463670b8fda0849114261d63d",
+      "public/parts/ladder.webp": "eb05d9708346caaf271107a7649c404988f753f88d3825e1b67a0dc3406f8e4b",
       "public/parts/tower.webp": "5628baaa29d6c858f8367bf4dfa000dc50b51796ef4b5bcea72eae21b75f0b16",
       "public/parts/aerial.webp": "0d9043e9c5236178f82b62a052fb9799ee7f90026e16212b7672a818948d3b62",
       "public/parts/tank.webp": "0becb1276766452032378a98e02507abad5d67142c27a47709d9c2b48cb04add",
@@ -82,7 +83,13 @@
       "public/parts/dish.webp": "d58c14c3f1646c35b2ccf41553503255b1c11f94ebc8b5100887d99d96dc8bae",
       "public/parts/wing.webp": "88bdc9db04c839c4f88d943de3c3e49185bccf418957941c078511064d3bcf0a",
       "public/parts/kiosk.webp": "06af236df9cf77c73374ba0c165bc9aa066dee7811aefde95cbd938d0645bb6a",
-      "assets/generated/library.webp": "e424ca818735ca463b6ba8a0d200e5a4484a5f86a3b3b1f513d90d275d607666"
+      "public/parts/dial.webp": "e656c1f34889b79cac0061e513f166ec9398b8afdebd3fcb9ba535f341c727ec",
+      "public/parts/chime.webp": "7dc129527c0647c1102b29e31c307c086c8782ce870283759fcc0c7796fd8f18",
+      "public/parts/marquee.webp": "9ada8568e7160dc2e8a59a31ebe51854ecaab8012b582097ddcf3a0e1c39632e",
+      "public/parts/cupola.webp": "1352475b43d6954c722f99b6f4024aa10ac2de6bb127f28be90f2dc07a52fb6d",
+      "public/parts/beacon.webp": "8a5dba5d68324fd66726eeaf14d80485a498fe1c768f8fd545808b593970b611",
+      "public/parts/letter.webp": "e33cd6e0b4a9558db3cbdbe80e757a1099781a22a5ad72fa7ae3adb7f985931f",
+      "assets/generated/library.webp": "5d2f2d577ce0a17e699c47188eda5149b93eec644359f2c47967f2c8ff2f0847"
     }
   },
   "surfaces": {

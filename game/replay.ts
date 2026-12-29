@@ -6,7 +6,7 @@ import type { Input, Binding } from '../engine/input/controls.ts';
 import type { Run } from './session.ts';
 import { Stream } from '../worlds/stream.ts';
 import { layer } from '../worlds/atlas.ts';
-import { demonstration, titles, type Chapter, type Lesson } from './movement/lessons.ts';
+import { demonstration, titleFor, type Chapter, type Lesson } from './movement/lessons.ts';
 import { Rehearsal } from './movement/rehearsal.ts';
 import { prompt, movePrompt, xbox } from './ui/prompts.ts';
 import { moves } from './ui/hud.ts';
@@ -77,7 +77,7 @@ export class Playback {
       this.running,
       this.speed,
       !!this.lens,
-      this.lesson ? titles[this.lesson] : undefined,
+      this.lesson ? titleFor(this.lesson) : undefined,
     );
   }
   private chapter() {

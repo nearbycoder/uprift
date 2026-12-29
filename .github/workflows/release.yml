@@ -39,6 +39,8 @@ jobs:
           git diff --exit-code -- engine/abi.ts public/uprift.wasm
       - name: Validate bundles, run simulation tests and climb the campaign
         run: npm run check
+      - name: Test a year of UTC Daily Climbs and four long Endless routes
+        run: npm run test:seeds
       - name: Build the browser release
         run: npm run build
       - name: Test production gameplay using Chromium with software WebGL

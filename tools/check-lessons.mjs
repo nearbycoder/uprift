@@ -159,6 +159,42 @@ await browse(async (browser, url) => {
   await shot(page, 'lesson-lift');
   await click('back');
   await page.locator('#overlay[data-screen=moves]').waitFor();
+  await click('demo/signal-1');
+  await page.locator('.transport').waitFor();
+  await click('playback');
+  await scrub(6.66);
+  await shot(page, 'lesson-signal-climb');
+  await click('try-here');
+  await ready();
+  await level(2);
+  await playing();
+  await level(2, false);
+  await tap(12);
+  await ready();
+  await tap(15);
+  await page.locator('[data-scrub]').waitFor();
+  await tap(1);
+  await page.waitForSelector('#overlay[data-screen=moves]');
+  await page.waitForFunction(() => document.activeElement?.dataset.act === 'demo/signal-1');
+  await press('Escape');
+  await page.waitForSelector('#overlay[data-screen=play]', { state: 'attached' });
+  await press('Escape');
+  await click('log');
+  await click('log/Districts');
+  assert.equal(await page.locator('.signal-link').count(), 10);
+  await shot(page, 'signal-journal');
+  await click('demo/signal-10');
+  await click('playback');
+  await scrub(9.28);
+  await check(page);
+  await shot(page, 'lesson-signal-fleet');
+  await click('back');
+  await page.waitForSelector('#overlay[data-screen=log]');
+  await page.waitForFunction(() => document.activeElement?.dataset.act === 'demo/signal-10');
+  assert.ok(await page.locator('.dialog').evaluate(e => e.scrollTop > 0));
+  console.log(
+    'Signal roof takeover, gamepad retry, district journal and return to the selected entry passed.',
+  );
   await page.close();
   console.log('Archive, crane, instant replay, keyboard and Xbox takeovers, retry and return passed.');
   if ((process.env.BROWSER || 'chromium') === 'chromium') {

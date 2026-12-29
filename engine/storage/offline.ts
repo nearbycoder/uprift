@@ -1,5 +1,7 @@
 // The offline copy is optional and limited to the /play/ scope. Do not
 // uninstall a registration that belongs to the host or a different game.
+const failedCheck =
+  'A game file could not be verified. Check the connection and available storage, then try again.';
 const scope = () => new URL(import.meta.env.BASE_URL + 'play/', location.origin).href;
 const script = () => scope() + 'worker.js';
 export function canStore() {
@@ -38,7 +40,7 @@ export class Offline {
       this.problem =
         failed === 'storage'
           ? 'There isn’t enough browser storage. Free some space and try again.'
-          : 'A game file could not be verified. Check the connection and try again in a moment.';
+          : failedCheck;
       return;
     }
     if (total > 0 && count <= total) {
@@ -59,6 +61,9 @@ export class Offline {
           resolve();
         } else if (worker.state === 'redundant') {
           worker.removeEventListener('statechange', check);
+          // Chromium may dispatch statechange ahead of the final error
+          // message. Always report failed installation, even in that order.
+          this.problem ||= failedCheck;
           reject(Error('Offline installation failed.'));
         }
       };

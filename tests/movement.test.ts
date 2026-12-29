@@ -39,6 +39,59 @@ test('running vault to mantle to buffered long jump', async () => {
   close(s.runner.flow, 0);
 });
 
+test('airborne precision and grab plant on a beam, ordinary grab still vaults it', async () => {
+  const s = await lab([{ id: 3, x: 0, y: 3, z: -1, w: 4, h: 0.6, d: 0.64, kind: KIND.BEAM }]);
+  for (const assist of [0, 1]) {
+    for (const walk of [0, 1]) {
+      s.spawn({ x: 0, y: 2.37, z: 0 }, { vy: -0.35, vz: -6.5, speed: 6.5, mode: STATE.AIR, fz: -1 });
+      const r = s.tick({ ...forward, grip: 1, walk, assist });
+      assert.equal(r.cue, walk ? MOVE.MANTLE : MOVE.KONG);
+      assert.equal(r.mode, walk ? STATE.MANTLE : STATE.VAULT);
+      run(s, 80, { walk, assist });
+      if (walk) {
+        assert.equal(r.ground, 3);
+        assert.equal(r.action, MOVE.BALANCE);
+        close(r.z, -1, 0.05);
+      } else {
+        assert.equal(r.ground, 0);
+        assert.ok(r.z < -2.5);
+      }
+    }
+  }
+});
+
+test('moving beams keep both the handhold and landing fixed in deck space', async () => {
+  for (const motion of [MOTION.X, MOTION.TURN, MOTION.SWAY, MOTION.ORBIT]) {
+    const s = await lab([
+      { id: 9, x: 4, y: 3, z: -4, w: 4, h: 0.6, d: 0.64, kind: KIND.BEAM, motion, amp: 1, period: 3 },
+    ]);
+    const b = s.byId.get(9)!;
+    const local = (x: number, z: number) => [
+      (x - b.x) * b.cos_y - (z - b.z) * b.sin_y,
+      (z - b.z) * b.cos_y + (x - b.x) * b.sin_y,
+    ];
+    s.spawn(
+      { x: b.x + 0.46, y: b.y - 0.63, z: b.z + 1 },
+      { vy: -0.35, vz: -6.5, speed: 6.5, mode: STATE.AIR, fz: -1 },
+    );
+    const r = s.tick({ ...forward, grip: 1, walk: 1, assist: 0 });
+    assert.equal(r.mode, STATE.MANTLE);
+    const expected = () => [
+      ...local(r.contact_x, r.contact_z),
+      ...local(r.ax, r.az),
+      ...local(r.bx, r.bz),
+      r.fx * b.cos_y - r.fz * b.sin_y,
+    ];
+    const hold = expected();
+    for (let j = 0; j < 100 && !r.ground; j++) {
+      s.tick({ walk: 1 });
+      expected().forEach((value, i) => close(value, hold[i], 1e-7));
+    }
+    assert.equal(r.ground, 9);
+    close(local(r.x, r.z)[1], 0, 0.05);
+  }
+});
+
 test('support loss has finite coyote time and falling is continuous', async () => {
   const s = await lab([{ ...floor, d: 5 }]);
   while (s.runner.ground) s.tick(sprint);

@@ -3,6 +3,7 @@ import { KIND, type Runner, type Body } from '../engine/abi.ts';
 import type { Simulation } from '../engine/runtime.ts';
 import { Batch, type Surfaces } from '../engine/rendering/batch.ts';
 import { course, type Finish } from './architecture.ts';
+import { distantHouse } from './signals.ts';
 import { climates } from './climate.ts';
 import { Vista } from './scenery.ts';
 import { layer, PER_REGION, ROOT, RISE } from './atlas.ts';
@@ -11,13 +12,17 @@ import type { Stream } from './stream.ts';
 // Proxy decks preserve the far silhouette for a look up, a long fall or
 // photo mode. A proxy has no collider. It is replaced by the complete
 // authored kit well before it comes within reach.
-function silhouettes(surface: Surfaces, items: Body[], kit: Finish) {
+function silhouettes(surface: Surfaces, items: Body[], kit: Finish, theme: number) {
   const b = new Batch(surface, false);
   for (const part of items) {
     if (part.kind === KIND.FAN || part.kind === KIND.BAR || part.off) continue;
     const { w, d, h, kind: k } = part;
     if (Math.max(w, d) < 0.4) continue;
     b.current = part;
+    if (k === KIND.TOWER) {
+      distantHouse(b, part, theme);
+      continue;
+    }
     const hue =
       k === KIND.BEAM || k === KIND.CRANE
         ? kit.rail
@@ -90,7 +95,7 @@ export class Landscape {
           );
           this.near.receive(tile.full);
         } else {
-          tile.proxy ??= silhouettes(this.surface, tile.items, kit);
+          tile.proxy ??= silhouettes(this.surface, tile.items, kit, stream.zone(j));
           this.distant.receive(tile.proxy);
         }
       }

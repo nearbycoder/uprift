@@ -1,10 +1,16 @@
 namespace uprift
 
+// Leave room on either side for the two palms, including an off-axis catch.
+pub fn Body.ladder_offset(b: Body, x: f64) -> f64 {
+    let space = hi(0.0,b.w*0.44-0.248)
+    limit(x,-space,space)
+}
+
 pub fn latch(mut r: Runner, i: Controls, b: Body, p: Tuning) {
     let rope = b.kind == KIND_ROPE
     let swinging = b.kind == KIND_BAR || (rope && i.walk == 0.0 && (r.speed >= 2.0 || i.sprint > 0.0))
     let hand = b.local(r.x,r.z)
-    let along = if b.kind == KIND_BAR || b.kind == KIND_LADDER { limit(hand.x,-b.w*0.45,b.w*0.45) } else { 0.0 }
+    let along = if b.kind == KIND_LADDER { b.ladder_offset(hand.x) } else if b.kind == KIND_BAR { limit(hand.x,-b.w*0.45,b.w*0.45) } else { 0.0 }
     let pivot = b.rotate(along,0.0)
     r.ax = b.x + pivot.x
     r.az = b.z + pivot.z

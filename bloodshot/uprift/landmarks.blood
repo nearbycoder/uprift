@@ -1,0 +1,174 @@
+/// The old city's public buildings are stranded one at a time around the
+/// stair. The same railway clock, bell and brasswork appear in several of
+/// them. All pivots are in metres. Facades look towards local +Z.
+namespace bloodshot.uprift
+
+priv fn station_clock(mut s: Studio, mut g: bloodshot.Geometry3D) {
+    let enamel = bloodshot.Mesh3D {}
+    let case = bloodshot.Mesh3D {}
+    let ink = bloodshot.Mesh3D {}
+    let gold = rgb(232,163,65)
+    // Four nested, spun profiles, with a rolled lip around the white dial.
+    tube(mut case,v(0.0,0.0,-0.193),v(0.0,0.0,0.017),1.111,1.099)
+    tube(mut enamel,v(0.0,0.0,0.014),v(0.0,0.0,0.074),0.973,0.963)
+    for i in 0..24u64 {
+        let theta = i.to_f32()*0.2617994
+        let edge = theta+0.2617994
+        let sn = theta.sin()
+        let cs = theta.cos()
+        case.push_strut(v(sn*1.026,cs*1.026,0.073),v(edge.sin()*1.026,edge.cos()*1.026,0.073),0.094,0.101)
+        let l = if i%6 == 0 { 0.676 } else if i%2 == 0 { 0.752 } else { 0.862 }
+        let w = if i%6 == 0 { 0.076 } else if i%2 == 0 { 0.052 } else { 0.029 }
+        ink.push_strut(v(l*sn,l*cs,0.082),v(0.913*sn,0.913*cs,0.082),w,0.024)
+    }
+    ink.push_strut(v(0.109,-0.061,0.131),v(-0.454,0.324,0.131),0.105,0.032)
+    ink.push_strut(v(-0.108,-0.08,0.169),v(0.611,0.372,0.169),0.053,0.025)
+    tube(mut case,v(0.0,0.0,0.081),v(0.0,0.0,0.229),0.123,0.087)
+    module_part(mut s,mut g,"dial__face",move enamel,rgb(253,239,201))
+    module_part(mut s,mut g,"dial__trim",move case,gold)
+    module_part(mut s,mut g,"dial__hand",move ink,rgb(30,43,61))
+}
+
+priv fn foundry_bell(mut s: Studio, mut g: bloodshot.Geometry3D) {
+    let bell = turned([
+        p(0.88,0.06),p(1.0,0.01),p(1.04,0.12),p(0.871,0.254),p(0.772,0.411),
+        p(0.693,0.68),p(0.631,1.17),p(0.573,1.33),p(0.407,1.41),p(0.235,1.46),
+        p(0.208,1.59),p(0.0,1.59),p(0.0,1.3),p(0.448,1.249),p(0.552,0.69),p(0.722,0.271),p(0.88,0.06)
+    ],1.0)
+    let iron = bloodshot.Mesh3D {}
+    let bands = bloodshot.Mesh3D {}
+    tube(mut iron,v(0.0,1.41,0.0),v(0.0,-0.074,0.0),0.066,0.092)
+    oval(mut iron,0.0,-0.05,0.0,0.228,0.255,0.228)
+    box3(mut iron,0.0,1.685,0.0,1.75,0.236,0.345,0.052)
+    for side in [-1.0f32,1.0f32] {
+        tube(mut iron,v(side*0.78,1.69,0.0),v(side*1.179,1.69,0.0),0.101,0.116)
+        box3(mut bands,side*0.391,1.694,0.0,0.114,0.293,0.396,0.026)
+    }
+    for i in 0..16u64 {
+        let a = i.to_f32()*0.3926991
+        let b = a+0.3926991
+        bands.push_strut(v(a.cos()*0.783,0.387,a.sin()*0.783),v(b.cos()*0.783,0.387,b.sin()*0.783),0.053,0.044)
+        bands.push_strut(v(a.cos()*0.657,1.087,a.sin()*0.657),v(b.cos()*0.657,1.087,b.sin()*0.657),0.043,0.045)
+    }
+    module_part(mut s,mut g,"chime__bronze",move bell,rgb(208,121,42))
+    module_part(mut s,mut g,"chime__hammer",move iron,steel())
+    module_part(mut s,mut g,"chime__bands",move bands,rgb(244,195,96))
+}
+
+// A bowed marquee with enamel fins and four rows of incandescent lamps.
+priv fn theatre(mut s: Studio, mut g: bloodshot.Geometry3D) {
+    let case = bloodshot.Mesh3D {}
+    let bulbs = bloodshot.Mesh3D {}
+    let frame = bloodshot.Mesh3D {}
+    let ink = bloodshot.Mesh3D {}
+    box3(mut case,0.0,0.0,0.29,3.82,1.06,0.72,0.114)
+    box3(mut bulbs,0.0,0.0,0.677,3.46,0.606,0.111,0.038)
+    for side in [-1.0f32,1.0f32] {
+        box3(mut frame,0.0,side*0.523,0.31,3.87,0.099,0.752,0.039)
+        for j in 0..15u64 {
+            let x=j.to_f32()*0.246-1.722
+            oval(mut bulbs,x,side*0.421,0.663,0.049,0.049,0.056)
+        }
+        for j in 0..3u64 {
+            let a = j.to_f32()
+            box3(mut frame,side*(1.802+0.109*a),0.133-0.086*a,0.24,0.089,1.48-0.23*a,0.714-0.085*a,0.021)
+            let x=side*(0.35+a*0.403)
+            ink.push_strut(v(x-0.131,0.176,0.748),v(x+0.082,-0.176,0.748),0.068,0.02)
+        }
+        ink.push_strut(v(side*0.208,-0.14,0.748),v(0.0,0.14,0.748),0.075,0.028)
+        box3(mut ink,side*1.46,0.0,0.75,0.263,0.056,0.031,0.0)
+    }
+    module_part(mut s,mut g,"marquee__paint",move case,rgb(202,50,68))
+    module_part(mut s,mut g,"marquee__bulbs",move bulbs,rgb(255,240,170))
+    module_part(mut s,mut g,"marquee__frame",move frame,rgb(244,153,66))
+    module_part(mut s,mut g,"marquee__ink",move ink,steel())
+}
+
+// Ribbed copper and green glass horticultural cupola.
+priv fn cloche(mut s: Studio, mut g: bloodshot.Geometry3D) {
+    let roof = turned([
+        p(0.0,0.0),p(0.97,0.0),p(0.97,0.512),p(0.83,0.892),p(0.569,1.165),p(0.23,1.288),p(0.0,1.288)
+    ],1.0)
+    let finial = turned([p(0.0,1.244),p(0.331,1.253),p(0.307,1.328),p(0.137,1.411),p(0.047,1.846),p(0.0,1.864)],1.0)
+    let ribs = bloodshot.Mesh3D {}
+    tube(mut ribs,v(0.0,0.0,0.0),v(0.0,0.098,0.0),1.103,1.058)
+    for j in 0..16u64 {
+        let a = j.to_f32()*0.3926991
+        let b = a+0.3926991
+        let x = a.cos()
+        let z = a.sin()
+        ribs.push_strut(v(x*0.978,0.039,z*0.978),v(x*0.978,0.521,z*0.978),0.041,0.041)
+        ribs.push_strut(v(x*0.978,0.512,z*0.978),v(x*0.832,0.904,z*0.832),0.051,0.042)
+        ribs.push_strut(v(x*0.832,0.89,z*0.832),v(x*0.577,1.174,z*0.577),0.049,0.042)
+        ribs.push_strut(v(x*0.577,1.167,z*0.577),v(x*0.22,1.307,z*0.22),0.049,0.042)
+        finial.push_strut(v(x*0.996,0.519,z*0.996),v(b.cos()*0.996,0.519,b.sin()*0.996),0.061,0.061)
+    }
+    oval(mut finial,0.0,1.806,0.0,0.082,0.115,0.082)
+    module_part(mut s,mut g,"cupola__glass",move roof,rgb(83,163,162))
+    module_part(mut s,mut g,"cupola__frame",move ribs,rgb(34,91,91))
+    module_part(mut s,mut g,"cupola__gold",move finial,rgb(219,161,84))
+}
+
+// An aviation beacon with vertical Fresnel ribs and a weather vane.
+priv fn storm_lamp(mut s: Studio,mut g: bloodshot.Geometry3D) {
+    let base = turned([
+        p(0.0,0.0),p(1.077,0.0),p(1.127,0.067),p(1.099,0.15),p(0.878,0.204),p(0.751,0.351),p(0.0,0.351)
+    ],1.0)
+    let visor = turned([
+        p(0.0,1.461),p(1.048,1.461),p(1.048,1.556),p(0.409,1.907),p(0.17,1.933),p(0.092,2.184),p(0.0,2.184)
+    ],1.0)
+    let lens = bloodshot.Mesh3D {}
+    for j in 0..7u64 {
+        let y=0.338+j.to_f32()*0.162
+        tube(mut lens,v(0.0,y,0.0),v(0.0,y+0.167,0.0),0.701,0.653)
+    }
+    for j in 0..8u64 {
+        let a=j.to_f32()*0.7853982
+        let x=a.cos()*0.73
+        let z=a.sin()*0.73
+        box3(mut base,x,0.94,z,0.065,1.366,0.065,0.0)
+    }
+    tube(mut base,v(0.0,2.16,0.0),v(0.0,2.665,0.0),0.023,0.011)
+    box3(mut visor,0.179,2.487,0.0,0.341,0.133,0.024,0.0)
+    module_part(mut s,mut g,"beacon__base",move base,steel())
+    module_part(mut s,mut g,"beacon__roof",move visor,rgb(219,65,54))
+    module_part(mut s,mut g,"beacon__lens",move lens,rgb(255,232,151))
+}
+
+// The final monument is a single piece of folded stationery, travelling
+// towards the ground. Each fold has a light side and a shadow side.
+priv fn crease(mut m: bloodshot.Mesh3D, a: bloodshot.V3, b: bloodshot.V3, c: bloodshot.V3, d: bloodshot.V3) {
+    let lo = bloodshot.UV3D { u:0.0,v:0.0 }
+    let hi = bloodshot.UV3D { u:1.0,v:1.0 }
+    m.push_quad([a,b,c,d],lo,hi)
+    m.push_quad([d,c,b,a],lo,hi)
+}
+
+priv fn stationery(mut s: Studio,mut g: bloodshot.Geometry3D) {
+    let paper=bloodshot.Mesh3D {}
+    let reverse=bloodshot.Mesh3D {}
+    let edge=bloodshot.Mesh3D {}
+    for side in [-1.0f32,1.0f32] {
+        let outer=v(1.72*side,0.522,-1.36)
+        let tail=v(0.141*side,-0.03,-0.804)
+        let point=v(0.019*side,0.162,2.291)
+        let tip=v(0.048*side,0.169,2.226)
+        crease(mut paper,tail,outer,tip,point)
+        crease(mut reverse,v(0.008*side,-0.671,-1.111),tail,point,v(0.001*side,0.145,2.262))
+        edge.push_strut(outer,tip,0.046,0.026)
+        edge.push_strut(tail,v(0.014*side,0.18,2.302),0.021,0.029)
+        crease(mut edge,v(1.166*side,0.356,-1.173),v(1.421*side,0.452,-1.251),v(0.887*side,0.375,0.43),v(0.751*side,0.338,0.527))
+    }
+    module_part(mut s,mut g,"letter__page",move paper,rgb(255,243,216))
+    module_part(mut s,mut g,"letter__fold",move reverse,rgb(158,187,196))
+    module_part(mut s,mut g,"letter__ink",move edge,rgb(235,83,46))
+}
+
+priv fn landmarks(mut s: Studio, mut g: bloodshot.Geometry3D) {
+    station_clock(mut s,mut g)
+    foundry_bell(mut s,mut g)
+    theatre(mut s,mut g)
+    cloche(mut s,mut g)
+    storm_lamp(mut s,mut g)
+    stationery(mut s,mut g)
+}

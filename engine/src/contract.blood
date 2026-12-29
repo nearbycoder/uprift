@@ -118,6 +118,7 @@ pub const KIND_ARCHIVE: f64 = 19.0
 pub const KIND_BRIDGE: f64 = 20.0
 pub const KIND_COUNTER: f64 = 21.0
 pub const KIND_KIOSK: f64 = 22.0
+pub const KIND_TOWER: f64 = 23.0
 
 pub const MOTION_FIXED: f64 = 0.0
 pub const MOTION_X: f64 = 1.0

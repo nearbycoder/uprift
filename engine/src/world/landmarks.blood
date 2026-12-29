@@ -1,0 +1,64 @@
+/// One open-air detour per district. Both ends belong to the same block as
+/// the main street. Roof 10 is the fork and roof 15 is the return. The
+/// landing at the apex also reaches a ladder to the district's signal roof.
+namespace uprift
+
+pub fn Chart.landmark(c: Chart, mut out: [Body], mut n: u64) {
+    let w = c.width
+    let d = c.depth
+    let t = c.theme
+    let roof = if t==1 { KIND_BEAM } else if t==3 { KIND_TURBINE }
+        else if t==4 || t==8 { KIND_BOULDER } else if t==5 { KIND_TRAM }
+        else if t>=7 { KIND_WING } else { KIND_DECK }
+    let mat = if t==4 { 6.0 } else if t==6 || t==9 { 7.0 }
+        else if t==1 || t==3 { 3.0 } else { 0.0 }
+    let deep = t==0 || t==2 || t==4 || t==8
+    let h = if deep { 7.4 } else if t==5 { 2.74 } else { 0.84 }
+    let lane = if t==1 { 2.4 } else if t==9 { 1.93 } else { 4.8 - c.difficulty*0.76 }
+    let upper = if t==0 || t==5 { 28.7 } else if t==1 || t==6 || t==7 { 31.4 }
+        else if t==2 || t==4 { 27.6 } else { 29.85 }
+    let front = d+24.0
+    let foot = 19.8
+    let width = if t==6 { 7.2 } else if t==2 || t==5 { 17.7 }
+        else if t==0 || t==1 { 12.8 } else { 15.8 }
+    let depth = if t==4 || t==6 { 7.2 } else { 5.5 }
+    let height = if deep { 26.0 } else if t==6 { 32.0 } else { 20.0 }
+    let outer = w + if t==2 || t==6 { 2.6 } else { 1.28 }
+    let inset = if t==4 || t==8 { 1.45 } else if t==1 { 0.46 } else { 0.0 }
+
+    c.place(mut out,mut n,block(roof,outer,14.52,d+6.0,4.68,h,4.7).paint(mat).line(6.0,1.0))
+    let second = block(roof,w*0.97+inset,15.65,d+11.68,lane,h,4.62).paint(mat).line(6.0,2.0)
+    if t==1 { second.kind=KIND_CRANE; second=second.ride(MOTION_X,1.09,5.62) }
+    else if t==2 { second=second.ride(MOTION_TILT,0.132,4.34) }
+    else if t==3 { second=second.ride(MOTION_TURN,1.0,9.77) }
+    else if t==5 { second=second.ride(MOTION_Z,1.1,5.95) }
+    else if t==6 { second=second.ride(MOTION_DRIFT,0.77,5.9) }
+    else if t==8 { second=second.ride(MOTION_LIFT,0.76,6.12) }
+    else if t==9 { second=second.ride(MOTION_FOLD,0.79,5.75) }
+    c.place(mut out,mut n,second)
+    c.place(mut out,mut n,block(roof,w*0.84,17.28,d+16.68,4.68,h,4.76).paint(mat).line(6.0,3.0))
+
+    let fourth = block(roof,w*0.68,18.62,d+19.57,4.43,h,4.49).paint(mat).line(6.0,4.0)
+    if t==3 { fourth=fourth.ride(MOTION_PISTON,0.83,5.14) }
+    else if t==4 { fourth=fourth.ride(MOTION_LIFT,0.79,4.65) }
+    else if t==5 { fourth=fourth.ride(MOTION_BELT,1.48,6.15) }
+    else if t==7 { fourth=fourth.ride(MOTION_ORBIT,0.84,6.37) }
+    else if t==9 { fourth=fourth.ride(MOTION_SWAY,1.13,5.7) }
+    c.place(mut out,mut n,fourth)
+    c.place(mut out,mut n,block(KIND_DECK,w*0.5,foot,d+20.54,6.0,4.67,6.92).paint(mat).line(6.0,5.0))
+    c.place(mut out,mut n,block(roof,w*0.32,20.56,d+19.57,4.43,h,4.57).paint(mat).line(6.0,6.0))
+
+    let seventh = block(roof,w*0.156,20.83,d+16.76,4.51,h,4.4).paint(mat).line(6.0,7.0)
+    if t==1 || t==6 { seventh=seventh.ride(MOTION_COLLAPSE,1.23,4.51) }
+    else if t==3 || t==7 { seventh=seventh.ride(MOTION_TURN,1.0,7.43) }
+    else if t==5 { seventh=seventh.ride(MOTION_X,1.25,5.16) }
+    else if t==8 || t==9 { seventh=seventh.ride(MOTION_ORBIT,0.93,6.23) }
+    c.place(mut out,mut n,seventh)
+    c.place(mut out,mut n,block(roof,w*0.025-inset,20.15,d+11.67,lane,h,4.59).paint(mat).line(6.0,8.0))
+    c.place(mut out,mut n,block(roof,w-outer,19.56,d+5.94,4.65,h,4.67).paint(mat).line(6.0,9.0))
+
+    let wall = block(KIND_TOWER,w*0.5,upper,front+depth*0.5,width,height,depth).turn(TAU*0.5)
+    c.place(mut out,mut n,wall.paint(mat).line(6.0,0.0))
+    let ladder = block(KIND_LADDER,w*0.5,upper+0.27,front-0.115,1.43,upper-foot+0.35,0.14)
+    c.place(mut out,mut n,ladder.line(6.0,0.0))
+}

@@ -29,14 +29,15 @@ import { Run, type Launch, type Notice } from './session.ts';
 import { readProfile, persist, type Profile } from './progression/profile.ts';
 import { difficulties, rules, validMode, type Options, type Difficulty } from './modes/catalog.ts';
 import { outfit, rank, categories, cost, cast } from './characters/wardrobe.ts';
-import { Hud, nextRoof } from './ui/hud.ts';
+import { Hud } from './ui/hud.ts';
+import { RouteCamera } from './movement/route-camera.ts';
 import { button, esc, el, logo, download, readFile, show, tool } from './ui/dom.ts';
 import { anchor } from '../worlds/atlas.ts';
 import { Studio } from '../editor/studio.ts';
 import { challenge } from './modes/featured.ts';
 import { unpack, type Route } from '../editor/route.ts';
 import { Playback } from './replay.ts';
-import type { Lesson } from './movement/lessons.ts';
+import { parseLesson, type Lesson } from './movement/lessons.ts';
 import { ControllerPanel } from './ui/gamepad.ts';
 import { PadMenu, padHelp } from './ui/stream.ts';
 import { filters, cameraPanel } from './ui/modes.ts';
@@ -106,13 +107,13 @@ class Game {
   private lastRespawn = 0;
   private lastSaveError = false;
   private hiddenControls = false;
-  private snap = 0;
+  private routeCamera = new RouteCamera();
   private currentOptions?: Launch;
 
   private raf = 0;
   private client = import.meta.env.VITE_TWITCH_CLIENT_ID || '';
   private previous: Screen = 'pause';
-  private manual = false;
+  private lessonOrigin?: { page: number; action: string };
   private lastPaint = 0;
   constructor(p: Profile, simulations: Simulation[], view: View) {
     this.profile = p;
@@ -300,6 +301,7 @@ class Game {
       this.lastRespawn = run.resets;
       const yaw = run.here.yaw;
       this.view.chase.reset(yaw);
+      this.routeCamera.reset();
       this.view.avatar.reset();
       this.lastBuild = -1;
     }
@@ -342,7 +344,6 @@ class Game {
     this.lastRespawn = 0;
     this.lastBuild = -1;
     this.hud.reset();
-    this.manual = false;
     this.lastImpact = 0;
     this.view.avatar.dress(outfit(this.profile.dress, this.profile.settings.trail));
     const ghost = args.ghost;
@@ -421,8 +422,7 @@ class Game {
       }
       if (o.mode === 'creator') this.display('editor');
       else if (query.has('demo')) {
-        const name = query.get('demo');
-        this.replay(name === 'archive' || name === 'lift' ? name : 'yard');
+        this.replay(parseLesson(query.get('demo')));
       } else if (query.has('modes')) this.display('modes');
       else if (query.has('controls')) {
         const scheme = query.get('controls');
@@ -644,17 +644,20 @@ class Game {
       this.display(this.run.done ? 'finish' : 'play');
       return;
     }
-    if (s === 'photo' || s === 'replay')
+    if (s === 'photo' || s === 'replay') {
+      const from = this.previous;
+      const restore = s === 'replay' ? this.lessonOrigin : undefined;
+      this.lessonOrigin = undefined;
       this.display(
-        this.run.done
-          ? 'finish'
-          : this.previous === 'play'
-            ? 'play'
-            : this.previous === 'moves'
-              ? 'moves'
-              : 'pause',
+        this.run.done ? 'finish' : from === 'play' || from === 'moves' || from === 'log' ? from : 'pause',
       );
-    else if (this.run.done) this.display('finish');
+      if (restore && this.screen === from) {
+        if (this.overlay.firstElementChild) this.overlay.firstElementChild.scrollTop = restore.page;
+        this.overlay
+          .querySelector<HTMLElement>('[data-act="' + restore.action + '"]')
+          ?.focus({ preventScroll: true });
+      }
+    } else if (this.run.done) this.display('finish');
     else if (s === 'moves' && this.moveOrigin === 'play') this.display('play');
     else this.display('pause');
   }
@@ -708,14 +711,7 @@ class Game {
     }
     if (k === 'view') p.firstPerson = !p.firstPerson;
     if (k === 'side') p.side *= -1;
-    if (k === 'align') {
-      const b = nextRoof(this.run, this.view.chase.yaw);
-      if (b) {
-        const r = this.sim.runner;
-        this.snap = Math.atan2(b.x - r.x, r.z - b.z);
-        this.manual = true;
-      }
-    }
+    if (k === 'align') this.routeCamera.align(this.run, this.view.chase.yaw);
     if (k === 'guide') this.display('moves');
     if (k === 'anchor') this.run.mark(this.view.chase.yaw);
     if (k === 'photo') this.display('photo');
@@ -749,6 +745,13 @@ class Game {
       this.message('Move through the course to record a replay.');
       return;
     }
+    this.lessonOrigin =
+      demo && (this.screen === 'log' || this.screen === 'moves')
+        ? {
+            page: this.overlay.firstElementChild?.scrollTop ?? 0,
+            action: demo === 'yard' ? 'demo' : 'demo/' + demo,
+          }
+        : undefined;
     this.display('replay');
     Object.assign(this.scratch.params, Tuning);
     this.playback = new Playback(this.scratch, this.run, this.view, this.overlay, demo);
@@ -848,7 +851,7 @@ class Game {
         this.display('log');
         return;
       case 'demo':
-        this.replay(value === 'archive' || value === 'lift' ? value : 'yard');
+        this.replay(parseLesson(value));
         return;
       case 'replay':
         this.replay();
@@ -1181,16 +1184,7 @@ class Game {
       if (this.screen === 'play') {
         const camera = view.chase;
         camera.rotate(input);
-        if (input.lookX) this.manual = false;
-        if (this.manual) {
-          const delta = this.snap - camera.yaw;
-          const signed = Math.atan2(Math.sin(delta), Math.cos(delta));
-          camera.yaw += signed * (1 - Math.exp(-step * 17));
-          if (Math.abs(signed) < 0.005) {
-            camera.yaw = this.snap;
-            this.manual = false;
-          }
-        }
+        camera.yaw = this.routeCamera.frame(run, camera.yaw, step, !!(input.lookX || input.lookY));
         const begin = performance.now();
         let ticks = 0;
         const alpha = this.clock.advance(dt, () => {

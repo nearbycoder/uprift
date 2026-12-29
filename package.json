@@ -22,6 +22,8 @@
     "format": "prettier --write \"{audio,editor,engine,game,shaders,tests,tools,website,worlds}/**/*.{ts,mjs,js,css}\" \"index.html\" \"play/index.html\" \"vite.config.ts\"",
     "format:check": "prettier --check \"{audio,editor,engine,game,shaders,tests,tools,website,worlds}/**/*.{ts,mjs,js,css}\" \"index.html\" \"play/index.html\" \"vite.config.ts\"",
     "test:controls": "node tools/check-input.mjs",
+    "test:landmarks": "node tools/check-landmarks.mjs",
+    "test:seeds": "node tools/check-seeds.mjs",
     "test:lessons": "node tools/check-lessons.mjs",
     "test:site": "node tools/check-site.mjs && node tools/check-portal.mjs && node tools/check-community.mjs",
     "test:studio": "node tools/check-studio.mjs",

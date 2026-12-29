@@ -1,5 +1,5 @@
 {
-  "source": "008bbe71b9e16eeb794fa3774e5738895d95453b5fdaea49b03be857b7f2cbbc",
+  "source": "afe29c40f3e846671a3244a500456989cb89092e63d49b999934fc31c306c4c9",
   "files": {
     "runner.glb": {
       "bytes": 3013396,
@@ -12,14 +12,14 @@
       "triangles": 59590
     },
     "yard.glb": {
-      "bytes": 525152,
-      "hash": "c69282e1f4fd48f6eac5706cd23e67e4f8fa28f8de4e562d10da4768086f6634",
-      "triangles": 13746
+      "bytes": 865380,
+      "hash": "7c1253e1ce4d51d9e20ad58ad518e0714fde437ea4fdc9a3a456d61cd182bd05",
+      "triangles": 26338
     },
     "yard-low.glb": {
-      "bytes": 398164,
-      "hash": "027a4259c60260e59c31c715afd965d8b96c82f367c46128789c5831522b221b",
-      "triangles": 8378
+      "bytes": 626564,
+      "hash": "50e0954390f18cf9c9a2b46563b1eeb5f49add44fda37e74e735da205c2913f2",
+      "triangles": 15106
     }
   },
   "modules": {
@@ -710,6 +710,115 @@
         3.1335,
         0,
         2.175
+      ]
+    },
+    "dial": {
+      "bundle": "yard",
+      "parts": [
+        "dial__face",
+        "dial__trim",
+        "dial__hand"
+      ],
+      "min": [
+        -1.12614,
+        -1.12614,
+        -0.193
+      ],
+      "max": [
+        1.12614,
+        1.12614,
+        0.236
+      ]
+    },
+    "chime": {
+      "bundle": "yard",
+      "parts": [
+        "chime__bronze",
+        "chime__hammer",
+        "chime__bands"
+      ],
+      "min": [
+        -1.179,
+        -0.305,
+        -1.04
+      ],
+      "max": [
+        1.179,
+        1.8405,
+        1.04
+      ]
+    },
+    "marquee": {
+      "bundle": "yard",
+      "parts": [
+        "marquee__paint",
+        "marquee__bulbs",
+        "marquee__frame",
+        "marquee__ink"
+      ],
+      "min": [
+        -2.0645,
+        -0.607,
+        -0.117
+      ],
+      "max": [
+        2.0645,
+        0.873,
+        0.823
+      ]
+    },
+    "cupola": {
+      "bundle": "yard",
+      "parts": [
+        "cupola__glass",
+        "cupola__frame",
+        "cupola__gold"
+      ],
+      "min": [
+        -1.103,
+        0,
+        -1.103
+      ],
+      "max": [
+        1.103,
+        1.921,
+        1.103
+      ]
+    },
+    "beacon": {
+      "bundle": "yard",
+      "parts": [
+        "beacon__base",
+        "beacon__roof",
+        "beacon__lens"
+      ],
+      "min": [
+        -1.127,
+        0,
+        -1.127
+      ],
+      "max": [
+        1.127,
+        2.665,
+        1.127
+      ]
+    },
+    "letter": {
+      "bundle": "yard",
+      "parts": [
+        "letter__page",
+        "letter__fold",
+        "letter__ink"
+      ],
+      "min": [
+        -1.76267,
+        -0.671,
+        -1.38153
+      ],
+      "max": [
+        1.76267,
+        0.5479,
+        2.30481
       ]
     }
   }

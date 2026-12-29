@@ -86,3 +86,19 @@ test('a route light keeps pointing at a live landing as its turntable rotates', 
   }
   root.dispose();
 });
+
+test('the yard loads its first street before the last jump and never reloads it in midair', async () => {
+  const sim = await lab(),
+    stream = new Stream(sim);
+  stream.load(0);
+  assert.ok(sim.byId.has(1) && sim.byId.has(201));
+  const initial = stream.revision;
+  for (let height = -9; height <= 35; height++) assert.equal(stream.load(height), false);
+  stream.sync();
+  assert.equal(stream.load(13.5), false);
+  assert.equal(stream.revision, initial);
+  assert.equal(stream.load(36), true);
+  const practice = new Stream(sim, { count: 0, seed: 0 });
+  practice.load(0, true);
+  assert.ok(sim.bodies.every(b => b.zone === 0));
+});

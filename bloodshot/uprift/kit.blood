@@ -104,7 +104,7 @@ priv fn truss(mut s: Studio, mut g: bloodshot.Geometry3D) {
         tube(mut rails,v(a,0.0,0.0),v(a,-3.0,0.0),0.044,0.044)
     }
     for j in 0..9u64 {
-        let y = -j.to_f32()*0.33-0.1
+        let y = -j.to_f32()/3.0-0.1
         tube(mut rails,v(-0.44,y,0.0),v(0.44,y,0.0),0.031,0.031)
     }
     module_part(mut s,mut g,"ladder__paint",move rails,pilot())

@@ -32,6 +32,8 @@ npm run assets:check
 4. [The thumbnail renderer](../tools/thumbnails.mjs) rasterizes orthographic colour and depth on the CPU, then produces transparent WebP tiles for Route Studio and the sheet above. [The sky program](../assets/source/sky) generates the clouds, normal map and packed surface channels. The data textures use lossless WebP.
 5. [The pipeline](../tools/pipeline.mjs) compares source, dependency and output digests with the [dependency manifest](../assets/generated/dependencies.json). It skips unchanged stages, validates GLBs with the Khronos validator and checks texture sizes. Commit edited sources, generated files and manifests together.
 
+[Landmark models](../bloodshot/uprift/landmarks.blood) include a railway clock, bell, marquee, greenhouse cupola, lantern and folded letter. The [signal house renderer](../worlds/signals.ts) instances them on a [playable detour](../engine/src/world/landmarks.blood). The middle of each façade is reserved for the ladder. Inspect the roof from its return direction as well as the approach before placing new ornament.
+
 ## Adding a kit piece
 
 Use a unique alphabetic `module__slot` name for each painted part. Work in metres, centre the mesh horizontally and document whether Y zero is its roof or its base. Keep hard fittings in a separate slot if they should retain different colours. Register the part through the existing kit or courier film functions.

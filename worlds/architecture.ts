@@ -1,7 +1,10 @@
 import { Batch, random, v, type Surfaces } from '../engine/rendering/batch.ts';
 import { KIND, MOTION, type Body } from '../engine/abi.ts';
 import { postOffice, postBlue, stamp } from './signs.ts';
+import { nextInLandmark, sealGold } from './landmarks.ts';
+import { seal, signalHouse } from './signals.ts';
 import { nextInStreet } from './shops.ts';
+import { streetTag } from './atlas.ts';
 const { abs, min, max, cos, sin, PI } = Math;
 export type Finish = {
   concrete: string;
@@ -146,9 +149,17 @@ function building(batch: Batch, b: Body, p: Finish, rand: () => number) {
   }
 }
 
-function structure(batch: Batch, b: Body, p: Finish, rand: () => number, theme: number) {
+function structure(batch: Batch, b: Body, p: Finish, rand: () => number, theme: number, bodies: Body[]) {
   const { w, h, d, kind: k } = b;
-  if (k === KIND.KIOSK) {
+  if (k === KIND.TOWER) {
+    signalHouse(
+      batch,
+      b,
+      p,
+      theme,
+      bodies.find(o => o.zone === b.zone && o.route === 6 && o.kind === KIND.LADDER),
+    );
+  } else if (k === KIND.KIOSK) {
     postOffice(batch, b, p, theme);
   } else if (k === KIND.COUNTER) {
     building(batch, b, p, rand);
@@ -356,7 +367,9 @@ function structure(batch: Batch, b: Body, p: Finish, rand: () => number, theme: 
   } else if (k === KIND.LADDER) {
     const steps = Math.ceil(h / 3);
     for (let j = 0; j < steps; j++)
-      batch.model('ladder', 0, (-h * j) / steps, 0, w, h / (3 * steps), 1, 0, { paint: p.rail });
+      batch.model('ladder', 0, (-h * j) / steps, 0, w, h / (3 * steps), 1, 0, {
+        paint: b.route === 6 ? sealGold : p.rail,
+      });
   } else if (k === KIND.BAR) {
     batch.tube(p.rail, v(-w / 2, -0.059, 0), v(w / 2, -0.059, 0), 0.078);
     for (const s of [-1, 1]) {
@@ -369,7 +382,7 @@ function structure(batch: Batch, b: Body, p: Finish, rand: () => number, theme: 
   }
 }
 
-function direction(batch: Batch, b: Body, next: Body, p: Finish, side = false) {
+function direction(batch: Batch, b: Body, next: Body, p: Finish, side?: string) {
   const turns = b.motion === MOTION.TURN || b.motion === MOTION.ORBIT || b.motion === MOTION.SWAY;
   if (turns) batch.bearing = next;
   const a = turns ? 0 : Math.atan2(b.ox - next.ox, b.oz - next.oz) - b.angle;
@@ -381,8 +394,14 @@ function direction(batch: Batch, b: Body, next: Body, p: Finish, side = false) {
     scale * 0.72;
   const x = -sin(a) * max(0, dist),
     z = -cos(a) * max(0, dist);
-  batch.box(p.shade, x, 0.043, z, scale * 1.04, 0.039, scale * 1.04, a);
-  batch.arrow(x, 0.071, z, scale * 0.809, a, side ? postBlue : marks);
+  if (side === sealGold) {
+    batch.box(p.shade, x, 0.043, z, scale * 1.133, 0.039, scale * 1.133, a);
+    batch.box('#ffac32', x, 0.066, z, scale, 0.015, scale, a, 'markBase');
+    batch.arrow(x, 0.083, z, scale * 0.76, a, '#18273b');
+  } else {
+    batch.box(p.shade, x, 0.043, z, scale * 1.04, 0.039, scale * 1.04, a);
+    batch.arrow(x, 0.071, z, scale * 0.809, a, side ?? marks);
+  }
   batch.bearing = undefined;
 }
 export function course(surface: Surfaces, bodies: Body[], p: Finish, continuation?: Body, theme = 0) {
@@ -390,7 +409,7 @@ export function course(surface: Surfaces, bodies: Body[], p: Finish, continuatio
   const rand = random(3277 + (bodies[0]?.zone ?? 0) * 719);
   for (const b of bodies) {
     batch.current = b;
-    structure(batch, b, p, rand, theme);
+    structure(batch, b, p, rand, theme, bodies);
     if (b.motion === MOTION.COLLAPSE || b.motion === MOTION.BELT) {
       for (const i of [-1, 0, 1]) {
         const warning = b.motion === MOTION.COLLAPSE;
@@ -418,13 +437,25 @@ export function course(surface: Surfaces, bodies: Body[], p: Finish, continuatio
         bodies.find(n => n.zone === b.zone + 1 && n.tag === 1 && n.route === 0) ??
         continuation;
       if (next) direction(batch, b, next, p);
-      if (b.tag === 5) {
+      if (b.tag === streetTag(b.zone, 5)) {
         const detour = bodies.find(n => n.zone === b.zone && n.route === 5 && n.tag === 1);
-        if (detour) direction(batch, b, detour, p, true);
+        if (detour) direction(batch, b, detour, p, postBlue);
+      }
+      if (b.tag === streetTag(b.zone, 10)) {
+        const golden = bodies.find(o => o.zone === b.zone && o.route === 6 && o.tag === 1);
+        if (golden) direction(batch, b, golden, p, sealGold);
+      }
+    } else if (b.route === 6 && (b.tag > 0 || b.kind === KIND.TOWER)) {
+      const next = nextInLandmark(bodies, b);
+      if (next) direction(batch, b, next, p, sealGold);
+      if (b.tag === 5) {
+        seal(batch, 1.89);
+        const ladder = bodies.find(n => n.zone === b.zone && n.route === 6 && n.kind === KIND.LADDER);
+        if (ladder) direction(batch, b, ladder, p, sealGold);
       }
     } else if (b.tag > 0 && b.route === 5) {
       const next = nextInStreet(bodies, b);
-      if (next) direction(batch, b, next, p, true);
+      if (next) direction(batch, b, next, p, postBlue);
     }
   }
   batch.current = undefined;

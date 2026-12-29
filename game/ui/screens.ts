@@ -9,6 +9,7 @@ import { cast, categories, cost, colors, itemCount, defaultOption, rank } from '
 import { difficulties, difficultyText, modes, modeName, type Options } from '../modes/catalog.ts';
 import { medals, board, type Profile, type Settings } from '../progression/profile.ts';
 import type { Run } from '../session.ts';
+import { landmarks } from '../../worlds/landmarks.ts';
 import { counters, postmark } from '../../worlds/shops.ts';
 import { regions } from '../../worlds/atlas.ts';
 import { button, esc, icon, key, label, logo, mark, time, tool, two, type SymbolName } from './dom.ts';
@@ -309,9 +310,11 @@ export function settings(
       range('Camera shake', 'shake', s.shake, 0, 1, 0.05) +
       yes('First person', 'firstPerson') +
       yes('Invert vertical look', 'invert') +
+      yes('Follow route turns', 'followTurns') +
       yes('Steady horizon', 'steady') +
       yes('Speed-sensitive FOV', 'dynamicFov') +
-      yes('Motion blur', 'motionBlur', quality === 0);
+      yes('Motion blur', 'motionBlur', quality === 0) +
+      '<p>Follow route turns eases the camera toward the next roof on assisted landings. Looking around cancels the turn.</p>';
   if (tab === 'Graphics')
     content =
       '<small>Quality preset</small><div class="tabs">' +
@@ -558,6 +561,7 @@ export function logbook(run: Run, which: string) {
     ['Archives', p.finds.length + ' / 120'],
     ['Trials', p.trials.length + ' / 120'],
     ['Stamps', p.stamps.length + ' / 60'],
+    ['Signal roofs', p.seals.length + ' / 10'],
     ['Top sector', m.bestRoute || '—'],
     ['Play time', time(m.play, 0)],
     ['Speedrun', m.speed ? time(m.speed) : '—'],
@@ -599,7 +603,19 @@ export function logbook(run: Run, which: string) {
           r.start +
           ' m</strong><p>' +
           esc(p.story.includes(r.index) ? r.story : 'A letter is waiting.') +
-          '</p></div></div>',
+          '</p><p class="signal-note' +
+          (p.seals.includes(r.index) ? ' opened' : '') +
+          '"><strong>' +
+          esc(landmarks[r.index].name) +
+          '</strong> · ' +
+          esc(
+            p.seals.includes(r.index)
+              ? landmarks[r.index].note
+              : 'Look for a gold arrow at ' + landmarks[r.index].fork.toLocaleString('en-US') + ' m.',
+          ) +
+          '</p>' +
+          button('demo/signal-' + (r.index + 1), 'Practice this route', 'Play', 'signal-link') +
+          '</div></div>',
       )
       .join('');
   if (which === 'Stamps')
@@ -708,6 +724,11 @@ export const techniques = [
         'Precision',
         'walk jump',
         'Brake in the air or take a short leap onto a rail. Keep holding through touchdown.',
+      ],
+      [
+        'Beam catch',
+        'walk grip',
+        'Hold both in the air to pull onto a narrow beam. Grab alone vaults across the far edge.',
       ],
     ],
   ],
@@ -863,6 +884,7 @@ export function guide(s: Settings, section: string, profile: Profile, device: So
     button('demo', 'Signal Yard', 'Play', 'btn soft') +
     button('demo/lift', 'Crane shortcut', 'Play', 'btn soft') +
     button('demo/archive', 'Archive shortcut', 'Play', 'btn soft') +
+    button('demo/signal-1', 'Roof to roll', 'Play', 'btn soft') +
     '</div></div><div class="buttons">' +
     button('practice', 'Train in the yard', 'Footprints', 'btn primary') +
     '</div></div>'

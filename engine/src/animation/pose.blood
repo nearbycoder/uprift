@@ -245,7 +245,7 @@ priv fn targets(mut arm: Limb, mut leg: Limb, r: Runner, h: Posture, s: f64, dri
 }
 
 @export("up_pose")
-pub fn pose(r: Runner, mut out: Posture, mut limbs: [Limb]) {
+pub fn pose(r: Runner, mut out: Posture, mut limbs: [Limb], bodies: [Body]) {
     if limbs.len() < 4 { return }
     let drive = limit(r.speed/6.8,0.0,1.0)
     let t = limit(r.age/hi(r.duration,0.001),0.0,1.0)
@@ -256,6 +256,10 @@ pub fn pose(r: Runner, mut out: Posture, mut limbs: [Limb]) {
         targets(mut arm,mut leg,r,out,if k == 0 { -1.0 } else { 1.0 },drive,t)
         limbs[k] = arm
         limbs[k+2] = leg
+    }
+    if r.mode==STATE_CLIMB {
+        let support = by_id(bodies,r.grabbed)
+        if support.kind==KIND_LADDER { ladder_pose(r,support,mut out,mut limbs) }
     }
     if r.mode==STATE_STUMBLE { impact_pose(r,mut out,mut limbs,t) }
 }

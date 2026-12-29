@@ -4,6 +4,9 @@ export const ROOT = 14,
   PER_REGION = 12,
   HEIGHT = ROOT + RISE * PER_REGION * 10;
 export const CAMPAIGN_SEED = 26527;
+// A sector copied into Studio (zone 0) has an extra starting pad at tag 1.
+// The detours keep their own numbering in both versions of the route.
+export const streetTag = (zone: number, roof: number) => roof + (zone === 0 ? 1 : 0);
 export const anchor = (index: number) => ({ x: 2.7, y: ROOT + index * RISE, z: 7.33 });
 export const layer = (height: number) => Math.floor((height - ROOT) / RISE);
 export const band = (height: number) => Math.max(0, Math.min(9, Math.floor(layer(height) / PER_REGION)));

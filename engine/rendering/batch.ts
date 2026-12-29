@@ -228,6 +228,7 @@ export class Surfaces {
     mats.set('flat', new T.MeshBasicMaterial({ color: new T.Color(3.4, 3.4, 3.4) }));
     mats.set('leaf', leafMaterial());
     mats.set('paint', new T.MeshLambertMaterial({ vertexColors: true }));
+    mats.set('markBase', new T.MeshBasicMaterial());
     mats.set('mark', new T.MeshBasicMaterial({ map: marks(), alphaTest: 0.48 }));
     for (let j = 0; j < 2; j++) mats.set('facade' + j, new T.MeshLambertMaterial({ map: facadeMap(j) }));
     mats.set('glass', new T.MeshLambertMaterial({ transparent: true, opacity: 0.58, depthWrite: false }));

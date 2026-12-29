@@ -42,6 +42,7 @@ export const config = () => ({
   flashes: true,
   profile: false,
   autorun: false,
+  followTurns: false,
   minimal: false,
   captions: true,
   trajectory: true,
@@ -78,6 +79,7 @@ export const blank = () => ({
   trials: [] as number[],
   sprints: [] as number[],
   stamps: [] as number[],
+  seals: [] as number[],
   story: [] as number[],
   looked: false,
 });
@@ -133,10 +135,12 @@ export function decodeProfile(raw: string | null): Profile {
           ),
         ) as Record<string, number>;
     }
-    for (const k of ['moves', 'finds', 'trials', 'sprints', 'story', 'stamps'] as const) {
+    for (const k of ['moves', 'finds', 'trials', 'sprints', 'story', 'stamps', 'seals'] as const) {
       const a = o[k];
       if (Array.isArray(a))
-        base[k] = Array.from(new Set(a.filter(n => Number.isInteger(n) && n >= 0 && n < 10000)));
+        base[k] = Array.from(
+          new Set(a.filter(n => Number.isInteger(n) && n >= 0 && n < (k === 'seals' ? 10 : 10000))),
+        );
     }
     if (Array.isArray(o.achievements))
       base.achievements = o.achievements.filter(k => typeof k === 'string' && k.length < 80);
@@ -207,6 +211,8 @@ export const medals = [
     p => new Set(p.stamps.map(n => Math.floor((n - 1) / 12))).size >= 10,
   ],
   ['Philatelist', 'Collect every postmark.', p => p.stamps.length === 60],
+  ['High sign', 'Collect a gold seal on a signal roof.', p => p.seals.length > 0],
+  ['Blue thread', 'Read all ten messages from the signal roofs.', p => p.seals.length === 10],
   ['Rooftop library', 'Discover 20 distinct techniques.', p => p.moves.length >= 20],
   ['Across the grain', 'Reach an archive under the outside road.', p => p.finds.length >= 1],
   ['Parcel express', 'Beat three local challenges.', p => p.trials.length >= 3],
@@ -234,7 +240,7 @@ export function award(p: Profile) {
 }
 export function collect(
   p: Profile,
-  k: 'moves' | 'finds' | 'trials' | 'story' | 'sprints' | 'stamps',
+  k: 'moves' | 'finds' | 'trials' | 'story' | 'sprints' | 'stamps' | 'seals',
   id: number,
 ) {
   if (p[k].includes(id)) return false;

@@ -31,7 +31,9 @@ priv fn context(mut r: Runner, i: Controls, p: Tuning, q: Probe, bodies: [Body])
         return true
     }
     if q.vault.id != 0.0 && (i.grip != 0.0 || i.jump > 0.0 || auto && i.sprint > 0.0 && !air && r.speed > 4.15) && r.vy > -3.0 && (!air || i.grip > 0.0) {
-        if begin_vault(mut r,i,q.vault,p,bodies) { return true }
+        if precision_plant(r,i) {
+            if begin_mantle(mut r,i,q.vault,p,bodies) { return true }
+        } else if begin_vault(mut r,i,q.vault,p,bodies) { return true }
     }
     if q.ledge.id != 0.0 {
         let k = q.ledge.contact(r.x,r.z)
@@ -70,7 +72,7 @@ pub fn simulate(mut r: Runner, i: Controls, p: Tuning, mut bodies: [Body]) {
         }
     }
     let q = sense(r,i,p,bodies)
-    hint(mut r,q,p)
+    hint(mut r,q,p,i)
     if r.mode == STATE_VAULT || r.mode == STATE_MANTLE { warp(mut r,i,p,bodies) }
     else if r.mode == STATE_HANG { hang(mut r,i,p,bodies) }
     else if r.mode == STATE_SWING { swing_step(mut r,i,p,bodies) }

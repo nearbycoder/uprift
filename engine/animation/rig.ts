@@ -123,6 +123,7 @@ export class Athlete {
     const grounded = mode === STATE.GROUND;
     const swing = mode === STATE.SWING;
     const caught = swing || mode === STATE.HANG || mode === STATE.CLIMB;
+    const ladder = mode === STATE.CLIMB && sim.byId.get(r.grabbed)?.kind === KIND.LADDER;
     const placing = mode === STATE.VAULT || mode === STATE.MANTLE;
     const amount = first ? 1 : smooth(dt, caught || placing ? 38 : grounded ? 33 : 24);
     const h = this.posture;
@@ -214,7 +215,7 @@ export class Athlete {
       const f = this.filtered[j];
       const blend = first
         ? 1
-        : arm && caught
+        : ladder || (arm && caught)
           ? 1
           : arm && placing
             ? smooth(dt, 65)

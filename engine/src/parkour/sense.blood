@@ -34,7 +34,7 @@ pub fn sense(r: Runner, i: Controls, p: Tuning, bodies: [Body]) -> Probe {
                 if i.x*d.nx + i.z*d.nz > 0.25 && r.vy > -4.0 { continue }
                 let u = b.local(r.x,r.z)
                 let side = b.rotate(0.0,sign(u.z))
-                let edge = b.rotate(limit(u.x,-b.w*0.45,b.w*0.45),0.0)
+                let edge = b.rotate(b.ladder_offset(u.x),0.0)
                 if !clear_at(bodies,b.x+edge.x+side.x*(0.28+b.d*0.5),r.y,b.z+edge.z+side.z*(0.28+b.d*0.5),1.51,p.radius,b.id) { continue }
             }
             let hands = r.y + 1.65
@@ -88,7 +88,13 @@ pub fn sense(r: Runner, i: Controls, p: Tuning, bodies: [Body]) -> Probe {
     q
 }
 
-pub fn hint(mut r: Runner, q: Probe, p: Tuning) {
+// In the air a deliberate precision approach aims for the top of a narrow
+// obstacle. A dive or trick still asks to clear the far edge.
+pub fn precision_plant(r: Runner, i: Controls) -> bool {
+    r.mode == STATE_AIR && i.walk > 0.0 && i.dive == 0.0 && r.trick != MOVE_DIVE && i.trick == 0.0
+}
+
+pub fn hint(mut r: Runner, q: Probe, p: Tuning, i: Controls) {
     r.cue = 0.0
     r.target = 0.0
     r.feet = q.gap
@@ -111,7 +117,8 @@ pub fn hint(mut r: Runner, q: Probe, p: Tuning) {
             r.cue = MOVE_UNDERBAR
         } else if q.vault.id != 0.0 && r.vy > -3.0 {
             r.target = q.vault.id
-            r.cue = if r.speed > p.jog { MOVE_KONG } else { MOVE_SAFETY_VAULT }
+            r.cue = if precision_plant(r,i) { MOVE_MANTLE }
+                else if r.speed > p.jog { MOVE_KONG } else { MOVE_SAFETY_VAULT }
         } else if q.ledge.id != 0.0 {
             r.target = q.ledge.id
             r.cue = if r.ground == 0.0 { MOVE_LEDGE_GRAB } else { MOVE_MANTLE }

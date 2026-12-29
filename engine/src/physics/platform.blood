@@ -65,28 +65,39 @@ pub fn advance(mut b: Body, t: f64, contact: f64, unlocked: f64) {
     }
 }
 
+// A rotating support moves the hands, hips and landing point by different
+// distances. Apply the deck's rigid transform separately at each point.
+@inline priv fn Body.transport(b: Body, px: f64, pz: f64, c: f64, s: f64) -> V2 {
+    let x = px - (b.x - b.dx)
+    let z = pz - (b.z - b.dz)
+    V2 { x:px + (x*(c-1.0)+z*s+b.dx), z:pz + (z*(c-1.0)-x*s+b.dz) }
+}
+
 pub fn carry(mut r: Runner, b: Body) {
-    let x = r.x - (b.x - b.dx)
-    let z = r.z - (b.z - b.dz)
     let c = b.da.cos()
     let s = b.da.sin()
-    let dx = x*(c-1.0) + z*s + b.dx
-    let dz = z*(c-1.0) - x*s + b.dz
-    r.x += dx
+    let p = b.transport(r.x,r.z,c,s)
+    r.x = p.x
     r.y += b.dy
-    r.z += dz
+    r.z = p.z
     if r.grabbed == b.id {
-        r.contact_x += dx
-        r.contact_z += dz
+        let contact = b.transport(r.contact_x,r.contact_z,c,s)
+        let start = b.transport(r.ax,r.az,c,s)
+        let end = b.transport(r.bx,r.bz,c,s)
+        r.contact_x = contact.x
+        r.contact_z = contact.z
         r.vault_top += b.dy
-        r.ax += dx
+        r.ax = start.x
         r.ay += b.dy
-        r.az += dz
-        r.bx += dx
+        r.az = start.z
+        r.bx = end.x
         r.by += b.dy
-        r.bz += dz
+        r.bz = end.z
         let nx = r.nx*c + r.nz*s
         r.nz = r.nz*c - r.nx*s
         r.nx = nx
+        let fx = r.fx*c + r.fz*s
+        r.fz = r.fz*c - r.fx*s
+        r.fx = fx
     }
 }

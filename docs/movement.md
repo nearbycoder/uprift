@@ -9,6 +9,7 @@ The runner has eleven movement states and 79 non-idle events. A pose, a launch a
 | Keep speed over a crate | Sprint straight at it and hold Grab. Slow, lateral and oblique approaches produce different vaults. |
 | Stretch a gap | Sprint and hold Grab at takeoff. Jump from a fast slide for a lower, longer arc. |
 | Stop on a beam | Use Slow before launch to reduce horizontal speed. Keep holding as you arrive and steer along the beam. |
+| Catch a beam at the apex | Hold Precision and Grab in the air to pull onto the top. Grab alone carries you over a vaultable beam. |
 | Chain wall jumps | Jump along a wall while holding Grab or Jump. Press Jump again against the wall, turn toward another surface and reach again. |
 | Climb a high lip | Jump toward it and hold Grab near the apex. Keep pressing into the wall to mantle. Release Grab and move sideways to hang and shimmy. |
 | Launch away from a ledge | Steer away or hold Trick, then press Jump while hanging. |
@@ -27,6 +28,10 @@ Jump diagonally from a relay toward the narrow beam. Hold Grab and Slow on the c
 - On the [archive line](https://nearbycoder.github.io/uprift/play/?demo=archive), land on the pink rings to collect the letter. Stop near the centre. Jump straight up, steer toward the moving wing, catch the bar and launch to the collapsing deck. The pipe climbs back to the next relay.
 
 Flip early on an uphill jump. The first trick press estimates when the descending arc crosses the deck, including lift travel and slopes. It adjusts rotation without adding height or extending flight time. Very late rotations can still cause a stumble.
+
+## Signal roofs
+
+At the second corner of each district’s seventh sector, look for a gold tile with dark arrows. The fork passes a [signal house](landmarks.md). Its central ladder leads to a rooftop seal. Take the short route around the ladder to skip the drop, or run off the marked side of the roof and tap Slide just before landing. You can steer through the roll. The last gold tile leads to the main street.
 
 ## One simulation tick
 

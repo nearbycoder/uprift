@@ -180,7 +180,10 @@ export class Pool {
       for (const b of bodies) {
         if (
           wet
-            ? (b.kind !== KIND.BOULDER && b.kind !== KIND.DECK) || b.motion || b.w < 3.3
+            ? (b.kind !== KIND.BOULDER && b.kind !== KIND.DECK) ||
+              b.motion ||
+              b.w < 3.3 ||
+              (b.route === 6 && b.tag === 5)
             : b.id !== 1 || b.w !== 14
         )
           continue;

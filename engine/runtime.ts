@@ -31,7 +31,7 @@ interface Exports {
   ): number;
   up_yard(world: number, n: number): number;
   up_chart(index: number, biome: number, seed: number, world: number, n: number): number;
-  up_pose(runner: number, out: number, bones: number, n: number): void;
+  up_pose(runner: number, out: number, bones: number, n: number, world: number, count: number): void;
   up_style(
     runner: number,
     out: number,
@@ -191,6 +191,8 @@ export class Simulation {
       this.pose.ptr,
       this.arms[0].ptr,
       4,
+      this.start,
+      this.bodies.length,
     );
     this.wasm.up_style(
       r === this.runner ? this.player.ptr : this.staging.ptr,

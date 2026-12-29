@@ -37,6 +37,10 @@ await browse(async (browser, url) => {
     });
     assert.equal(img[1], 1920);
     assert.equal(img[2], 1080);
+    assert.equal(
+      await page.locator('#signal-lesson').getAttribute('href'),
+      new URL(url + 'play/?demo=signal-' + (j + 1)).pathname + '?demo=signal-' + (j + 1),
+    );
   }
   await click('#region-photo');
   assert.match(await page.locator('.gallery-caption strong').innerText(), /final horizon/i);
@@ -45,6 +49,17 @@ await browse(async (browser, url) => {
   await page.keyboard.press('ArrowLeft');
   await escape();
   console.log('All regions and gallery navigation passed.');
+  await click('#signal-lesson');
+  const district = page.frameLocator('#content iframe');
+  await district.locator('[data-act=try-here]').waitFor({ timeout: 60000 });
+  await district.locator('[data-act=playback]').click();
+  await district.locator('[data-act=chapter-next]').click();
+  await district.locator('[data-act=try-here]').click();
+  await district.locator('[data-practice-status]').waitFor();
+  assert.match(await page.locator('#lightbox .bar').innerText(), /paper fleet/i);
+  await click('#lightbox .close');
+  await page.waitForFunction(() => !document.querySelector('#lightbox iframe'));
+  console.log('All ten practice links and embedded Final Horizon takeover passed.');
   for (const device of ['keyboard', 'touch', 'gamepad']) {
     await click('[data-device="' + device + '"]');
     assert.ok(await page.locator('.combination kbd').count());

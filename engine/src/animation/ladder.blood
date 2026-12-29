@@ -1,0 +1,52 @@
+namespace uprift
+
+// The mesh contains nine rungs per three-metre module. The renderer fits
+// whole modules to the authored height. Keep left and right on opposite
+// counts, skipping a rung at running pace. An ascending and a descending
+// courier use the very same world-space contacts in reverse.
+priv fn rung(mut limb: Limb, r: Runner, b: Body, gap: f64, top: f64, side: f64, hand: bool) {
+    let center = if hand { 1.471 } else { 0.265 }
+    let stride = gap*4.0
+    let phase = if (side<0.0)==hand { 0.0 } else { 0.5 }
+    let steps = (r.y+center-top)/stride-phase
+    let lower = steps.floor()
+    let u = steps-lower
+    let t = ease((u-0.259)/0.482)
+    let lift = 4.0*t*(1.0-t)
+    let from = top + (lower+phase)*stride
+    let bottom = b.y-b.h+gap*0.7
+    let y = mix(limit(from,bottom,top),limit(from+stride,bottom,top),t)
+    let plane = -0.28-0.5*b.d
+    if hand {
+        limb.x = side*lo(0.197,b.w*0.299)
+        limb.y = y-r.y-0.067
+        limb.z = plane+0.044+0.139*lift
+        limb.pitch = 2.69-0.49*lift
+        limb.pole_y = -0.49
+        limb.pole_z = 1.27
+        limb.pole_x = side*(0.65+0.3*lift)
+    } else {
+        limb.x = side*lo(0.152,b.w*0.214)
+        limb.y = y-r.y+0.126+0.041*lift
+        limb.z = plane+0.148+0.145*lift
+        limb.pitch = 0.013-0.556*lift
+        limb.yaw = -0.074*side
+        limb.pole_x = side*2.54
+        limb.pole_z = -0.52
+    }
+}
+
+pub fn ladder_pose(r: Runner, b: Body, mut h: Posture, mut limbs: [Limb]) {
+    let pieces = hi(1.0,-(-b.h/3.0).floor())
+    let gap = b.h/(pieces*9.0)
+    let top = b.y-0.3*gap
+    let effort = ((r.y+1.471-top)*TAU/(gap*4.0)).sin()
+    h.twist = 0.097*effort
+    h.roll = -0.054*effort
+    h.neck = if r.vy<0.0 { -0.19 } else { 0.2 }
+    for j in 0..4u64 {
+        let limb=limbs[j]
+        rung(mut limb,r,b,gap,top,if j%2==0 { -1.0 } else { 1.0 },j<2)
+        limbs[j]=limb
+    }
+}

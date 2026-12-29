@@ -60,7 +60,7 @@ export function decode(source: string): Route {
         w: [0.05, 72],
         h: [0.05, 72],
         d: [0.05, 72],
-        kind: [0, KIND.KIOSK],
+        kind: [0, KIND.TOWER],
         motion: [0, MOTION.GATE],
         period: [0.18, 129],
         amp: [-35, 35],

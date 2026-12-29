@@ -4,9 +4,9 @@ UPRIFT is a playable first release. Priorities here reflect the biggest remainin
 
 ## Available in 0.1
 
-- A continuous climb from Signal Yard to 3,134 m with ten districts, marked roofs, moving machinery, cross routes, switches, lower catches and 60 side-street deliveries.
+- A continuous climb from Signal Yard to 3,134 m with ten districts, marked roofs, moving machinery, cross routes, switches, lower catches, ten signal houses and 60 side-street deliveries.
 - One shared parkour simulation for keyboard and mouse, Xbox-layout controllers and touch. The movement regression suite exercises 79 events and transitions.
-- A skinned courier cast, adaptive contact poses, a clothing and equipment collection, 17 achievement patches, 20 music cues and per-district weather.
+- A skinned courier cast, adaptive contact poses, a clothing and equipment collection, 19 achievement patches, 20 music cues and per-district weather.
 - The campaign, practice yard, timed and scored rules, free exploration, endless and daily courses, local ghost races, a route editor and three featured remixes.
 - Local saves and replays, self-reported community results, optional Twitch voting and a removable offline game download.
 
