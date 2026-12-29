@@ -3,6 +3,12 @@
 import assert from 'node:assert/strict';
 import { browse, launch, log, shot } from './browser.mjs';
 import { touchDriver } from './touch-driver.mjs';
+import { lab } from '../tests/harness.ts';
+import { demonstration } from '../game/movement/lessons.ts';
+// Re-record the expected cue sheet with the same release WASM. Changes to
+// a jump or platform can shift every later chapter in a demonstration.
+const sim = await lab();
+const sheets = new Map();
 await browse(async (browser, url) => {
   const errors = [];
   const path =
@@ -56,6 +62,18 @@ await browse(async (browser, url) => {
       e.value = '' + time;
       e.dispatchEvent(new Event('input', { bubbles: true }));
     }, at);
+  const cue = async (lesson, title, fraction) => {
+    if (!sheets.has(lesson)) sheets.set(lesson, demonstration(sim, lesson).chapters);
+    const sheet = sheets.get(lesson);
+    const index = sheet.findIndex(c => c.title === title);
+    assert.ok(index >= 0 && index + 1 < sheet.length, lesson + ' / ' + title);
+    const start = sheet[index].at;
+    await scrub(start + fraction * (sheet[index + 1].at - start));
+    await page.waitForFunction(
+      name => document.querySelector('[data-lesson-title]')?.textContent.endsWith(' · ' + name),
+      title,
+    );
+  };
   const check = async p => {
     const bad = await p.evaluate(() =>
       [
@@ -79,10 +97,7 @@ await browse(async (browser, url) => {
   };
   await launch(page, path, 'replay');
   await click('playback');
-  await scrub(7.58);
-  await page.waitForFunction(() =>
-    document.querySelector('[data-lesson-title]')?.textContent.includes('Updraft'),
-  );
+  await cue('archive', 'Updraft', 0.18);
   await shot(page, 'lesson-archive');
   await click('chapter-next');
   await page.waitForFunction(() =>
@@ -119,7 +134,7 @@ await browse(async (browser, url) => {
   await page.waitForFunction(() =>
     document.querySelector('[data-lesson-title]')?.textContent.includes('Updraft'),
   );
-  await scrub(9.87);
+  await cue('archive', 'Swing', 0.28);
   await shot(page, 'lesson-683');
   await page.waitForFunction(() => !!document.querySelector('[data-lesson-keys] .xbox'));
   if (!(await page.locator('[data-act=try-here]:focus').count()))
@@ -155,14 +170,14 @@ await browse(async (browser, url) => {
   await click('demo/lift');
   await page.locator('.transport').waitFor();
   await click('playback');
-  await scrub(6.87);
+  await cue('lift', 'Lift', 0.36);
   await shot(page, 'lesson-lift');
   await click('back');
   await page.locator('#overlay[data-screen=moves]').waitFor();
   await click('demo/signal-1');
   await page.locator('.transport').waitFor();
   await click('playback');
-  await scrub(6.66);
+  await cue('signal-1', 'Signal roof', 0.5);
   await shot(page, 'lesson-signal-climb');
   await click('try-here');
   await ready();
@@ -185,7 +200,7 @@ await browse(async (browser, url) => {
   await shot(page, 'signal-journal');
   await click('demo/signal-10');
   await click('playback');
-  await scrub(9.28);
+  await cue('signal-10', 'Signal roof', 0.84);
   await check(page);
   await shot(page, 'lesson-signal-fleet');
   await click('back');
