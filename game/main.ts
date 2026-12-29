@@ -36,6 +36,7 @@ import { Studio } from '../editor/studio.ts';
 import { challenge } from './modes/featured.ts';
 import { unpack, type Route } from '../editor/route.ts';
 import { Playback } from './replay.ts';
+import type { Lesson } from './movement/lessons.ts';
 import { ControllerPanel } from './ui/gamepad.ts';
 import { PadMenu, padHelp } from './ui/stream.ts';
 import { filters, cameraPanel } from './ui/modes.ts';
@@ -242,11 +243,13 @@ class Game {
       if (!document.hidden) this.view.dirty = true;
       this.before = 0;
       if (document.hidden) {
+        if (this.playback?.practicing) this.practice(false);
         if (this.screen === 'play') this.display('pause');
         this.run?.save();
       }
     });
     window.addEventListener('blur', () => {
+      if (this.playback?.practicing) this.practice(false);
       if (this.screen === 'play' && this.run?.started && !query.has('studio')) this.display('pause');
     });
     window.addEventListener('pagehide', () => {
@@ -254,6 +257,7 @@ class Game {
       this.channel.disconnect();
     });
     document.addEventListener('pointerlockchange', () => {
+      if (!document.pointerLockElement && this.playback?.practicing) this.practice(false);
       if (!document.pointerLockElement && this.screen === 'play' && this.run?.started) this.display('pause');
     });
     window.addEventListener('error', e => {
@@ -416,8 +420,10 @@ class Game {
         this.display('modes');
       }
       if (o.mode === 'creator') this.display('editor');
-      else if (query.has('demo')) this.replay(true);
-      else if (query.has('modes')) this.display('modes');
+      else if (query.has('demo')) {
+        const name = query.get('demo');
+        this.replay(name === 'archive' || name === 'lift' ? name : 'yard');
+      } else if (query.has('modes')) this.display('modes');
       else if (query.has('controls')) {
         const scheme = query.get('controls');
         this.tab = 'Controls';
@@ -555,6 +561,7 @@ class Game {
   }
   display(s: Screen) {
     const before = this.screen;
+    el('#hud').classList.remove('rehearsing');
     if (before === 'closet') this.view.avatar.reset();
     if (before === 'photo' || before === 'editor' || before === 'replay') {
       this.view.compose = undefined;
@@ -621,6 +628,10 @@ class Game {
   }
   back() {
     const s = this.screen;
+    if (this.playback?.practicing) {
+      this.practice(false);
+      return;
+    }
     if (s === 'play') {
       this.display('pause');
       return;
@@ -678,6 +689,15 @@ class Game {
     }
     if (this.screen === 'replay') {
       if (k === 'replay') this.back();
+      if (this.playback?.practicing) {
+        if (k === 'retry') this.practice(true);
+        if (k === 'view') p.firstPerson = !p.firstPerson;
+        if (k === 'side') p.side *= -1;
+        if (k === 'align') {
+          const r = this.scratch.runner;
+          this.view.chase.yaw = Math.atan2(r.fx, -r.fz);
+        }
+      }
       return;
     }
     if (this.screen !== 'play') return;
@@ -689,7 +709,7 @@ class Game {
     if (k === 'view') p.firstPerson = !p.firstPerson;
     if (k === 'side') p.side *= -1;
     if (k === 'align') {
-      const b = nextRoof(this.run);
+      const b = nextRoof(this.run, this.view.chase.yaw);
       if (b) {
         const r = this.sim.runner;
         this.snap = Math.atan2(b.x - r.x, r.z - b.z);
@@ -710,13 +730,26 @@ class Game {
     }
     this.start(this.run.options, { ghost: source?.ghost, custom: source?.custom, start: source?.start });
   }
-  private replay(demo = false) {
+  private practice(on: boolean) {
+    if (!this.playback) return;
+    this.playback.practice(on);
+    this.input.capture = on;
+    this.input.clear();
+    this.hud.touchControls.clear();
+    this.padMenu.reset();
+    const hud = el('#hud');
+    hud.classList.toggle('rehearsing', on);
+    this.hud.touchControls.sync(this.profile.settings, on && this.input.device === 'touch');
+    show(hud, on);
+    if (on) canvas.focus({ preventScroll: true });
+    else if (document.pointerLockElement) document.exitPointerLock();
+  }
+  private replay(demo?: Lesson) {
     if (!demo && this.run.journal.length < 10) {
       this.message('Move through the course to record a replay.');
       return;
     }
     this.display('replay');
-    this.scratch.params.gravity = Tuning.gravity;
     Object.assign(this.scratch.params, Tuning);
     this.playback = new Playback(this.scratch, this.run, this.view, this.overlay, demo);
   }
@@ -763,7 +796,7 @@ class Game {
       canvas.style.filter = filters[value] ?? 'none';
     }
     if (d.rate !== undefined && this.playback) this.playback.speed = n;
-    if (d.scrub !== undefined && this.playback) this.playback.seek(n);
+    if (d.scrub !== undefined && this.playback) this.playback.scrub(n);
     if (d.vote) {
       if (e.checked) this.poll.enabled.add(d.vote as Choice);
       else this.poll.enabled.delete(d.vote as Choice);
@@ -815,7 +848,7 @@ class Game {
         this.display('log');
         return;
       case 'demo':
-        this.replay(true);
+        this.replay(value === 'archive' || value === 'lift' ? value : 'yard');
         return;
       case 'replay':
         this.replay();
@@ -1067,6 +1100,13 @@ class Game {
         this.hiddenControls = !this.hiddenControls;
         this.paint();
         return;
+      case 'retry-practice':
+      case 'leave-practice':
+      case 'try-here':
+        this.practice(key !== 'leave-practice');
+        return;
+      case 'chapter-next':
+      case 'chapter-prev':
       case 'rewind':
       case 'playback':
       case 'free-camera':
@@ -1123,7 +1163,8 @@ class Game {
             input.controller.waitForRelease();
             this.paint();
           }
-        } else if (this.screen !== 'play') this.padMenu.tick(input, this.overlay, t, () => this.back());
+        } else if (this.screen !== 'play' && !this.playback?.practicing)
+          this.padMenu.tick(input, this.overlay, t, () => this.back());
       }
       const run = this.run;
       run.updateClock(now);
@@ -1199,6 +1240,7 @@ class Game {
           this.mixer.frame(this.sim.runner, run.zone, run.zone === 6 ? 0.86 : run.weather);
         }
       } else if (this.playback) {
+        if (this.playback.practicing) this.hud.touchControls.sync(s, input.device === 'touch');
         this.playback.draw(step, input);
         this.mixer.frame(this.scratch.runner, view.region, 0);
       } else if (this.screen === 'editor') {

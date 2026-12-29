@@ -21,7 +21,7 @@ export async function browse(body, name = process.env.BROWSER || 'chromium') {
       if (process.env.BUILD) {
         server = await preview({ preview: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
       } else {
-        server = await createServer({ server: { port: 0 }, logLevel: 'error' });
+        server = await createServer({ server: { port: 0, watch: null, hmr: false }, logLevel: 'error' });
         await server.listen();
       }
       url = server.resolvedUrls.local[0];

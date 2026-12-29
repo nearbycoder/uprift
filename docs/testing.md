@@ -11,6 +11,7 @@ Run commands at the repository root after `npm ci`. The prebuilt WASM is suffici
 | `npx playwright install chromium` | Browser for local interaction tests |
 | `npm run test:browser` | Launch, move, jump, pause, resume, guide and demonstration |
 | `npm run test:controls` | Keyboard, mouse, virtual gamepad, menus, live drawing, remapping, disconnection and multi-touch |
+| `npm run test:lessons` | Replay chapters, real-time practice, Xbox bumpers, instant replay takeover, multi-touch and compact screens |
 | `npm run test:studio` | Visual pieces, undo, route validation, cancellation and small screens |
 | `npm run test:site` | Responsive pages, media, gallery, embedded game, wardrobe and simulated community responses |
 | `npm run test:stream` | Simulated OAuth popup, read-only chat subscription, reconnects, revocation, votes, cancellation and ranked restrictions. No Twitch account required |
@@ -25,6 +26,8 @@ The browser probes use local Vite instances and isolated profiles. They never po
 ## Continuous climb proof
 
 [adventure.test.ts](../tests/adventure.test.ts) starts at Signal Yard and uses directional inputs, jump and grab through one ordinary Adventure session. It does not teleport between the 120 sectors. The test checks the position, single finish, stored result, accepted activities and trace. [routes.test.ts](../tests/routes.test.ts) checks individual sectors, neighbourhood eviction, side streets and a fall through the ten districts. [vocabulary.test.ts](../tests/vocabulary.test.ts) observes every movement event under stock physics.
+
+[shortcuts.test.ts](../tests/shortcuts.test.ts) starts from each relay, tests the lift and archive branches with both grip settings and clears all 120 optional objectives with normal inputs. Each branch has to cross the real moving platforms. The archive line must find the letter and swing on a bar. [lessons.test.ts](../tests/lessons.test.ts) verifies the same movements from a chosen replay frame, including several identical midair retries.
 
 The controller comparison in [input.test.ts](../tests/input.test.ts) runs at several render rates, including 30, 60, 120 and 240 Hz. Audio, browser event timing, hardware friction, gamepad drivers and display latency remain hardware concerns. A passing deterministic climb establishes a feasible route. It does not measure a first-time player's completion time.
 

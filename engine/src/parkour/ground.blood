@@ -132,7 +132,36 @@ pub fn ground_motion(mut r: Runner, i: Controls, p: Tuning, q: Probe, b: Body) {
     if r.buffer > 0.0 && q.ceiling > p.height { jump(mut r,i,p,b) }
 }
 
-pub fn air_motion(mut r: Runner, i: Controls, p: Tuning, q: Probe) {
+// Estimate the descending intersection with the landing deck, including
+// inclined surfaces and the motion of a lift. A high roof leaves less time
+// to rotate than a jump back to the takeoff height. The lower bound still
+// leaves a mistimed flip incomplete. This probe only runs on a trick press.
+priv fn flip_time(r: Runner, i: Controls, p: Tuning, q: Probe, bodies: [Body]) -> f64 {
+    let g = hi(1.0,p.gravity)
+    let horizon = (r.vy+(r.vy*r.vy+2.0*g*limit(q.gap,0.0,4.0)).sqrt())/g
+    let t = limit(horizon,0.0,0.92)
+    let goal = if i.walk>0.0 { p.walk } else if i.sprint>0.0 { p.sprint } else { p.jog }
+    let dir = unit(i.x,i.z)
+    let boost = limit(goal*lo(1.0,len(i.x,i.z))-r.vx*dir.x-r.vz*dir.z,0.0,p.air_control*0.26)
+    let vx = r.vx+boost*dir.x
+    let vz = r.vz+boost*dir.z
+    for b in bodies {
+        if !b.solid() || b.off>0.0 || b.y<r.y-3.0 || b.y>r.y+4.5 || !b.broad(r.x,r.z,13.0) { continue }
+        let disc = r.vy*r.vy+2.0*g*(r.y-b.y)
+        if disc<0.0 { continue }
+        let at = (r.vy+disc.sqrt())/g
+        if at<=0.0 || at>t+0.21 { continue }
+        let deck = b
+        if b.motion!=MOTION_FIXED { advance(mut deck,r.time+at,0.0,i.unlocked) }
+        let k = deck.contact(r.x+vx*at,r.z+vz*at)
+        if k.dist>p.radius+0.34 { continue }
+        let final_disc = r.vy*r.vy+2.0*g*(r.y-k.top)
+        if final_disc>=0.0 { t=lo(t,(r.vy+final_disc.sqrt())/g) }
+    }
+    limit(t*0.85,0.45,0.74)
+}
+
+pub fn air_motion(mut r: Runner, i: Controls, p: Tuning, q: Probe, bodies: [Body]) {
     if r.buffer > 0.0 && r.grace > 0.0 { jump(mut r,i,p,Body {}) }
     if i.dive > 0.0 && r.trick == 0.0 && r.age > 0.035 && r.takeoff != MOVE_LONG_JUMP {
         r.trick = MOVE_DIVE
@@ -147,8 +176,7 @@ pub fn air_motion(mut r: Runner, i: Controls, p: Tuning, q: Probe) {
             else if i.side.abs() > 0.5 { MOVE_SIDE_FLIP } else { MOVE_FRONT_FLIP }
         r.side = sign(i.side)
         r.trick_t = 0.0
-        let airtime = (r.vy+(r.vy*r.vy+2.0*p.gravity*limit(q.gap,0.0,4.0)).sqrt())/p.gravity
-        r.trick_rate = 1.0/limit(airtime*0.89,0.45,0.74)
+        r.trick_rate = 1.0/flip_time(r,i,p,q,bodies)
         record(mut r,r.trick,0.0,p)
         if r.trick == MOVE_BACKFLIP { r.vx -= i.aim_x*0.92; r.vz -= i.aim_z*0.92 }
     }

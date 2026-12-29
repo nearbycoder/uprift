@@ -19,6 +19,15 @@ The runner has eleven movement states and 79 non-idle events. A pose, a launch a
 
 See the [default bindings](controls.md). Touch supports simultaneous presses and several sliding combinations. Open the guide in play to see prompts for your current device.
 
+## Inside the tower
+
+Jump diagonally from a relay toward the narrow beam. Hold Grab and Slow on the cable, then jump toward the amber switch. Wait for the bridge to rise and transfer onto the rotor. Look toward one of the two routes and use Align to centre it.
+
+- On the [crane line](https://nearbycoder.github.io/uprift/play/?demo=lift), time a leap to the lowered load. Its far beam leads back to the tenth roof.
+- On the [archive line](https://nearbycoder.github.io/uprift/play/?demo=archive), land on the pink rings to collect the letter. Stop near the centre. Jump straight up, steer toward the moving wing, catch the bar and launch to the collapsing deck. The pipe climbs back to the next relay.
+
+Flip early on an uphill jump. The first trick press estimates when the descending arc crosses the deck, including lift travel and slopes. It adjusts rotation without adding height or extending flight time. Very late rotations can still cause a stumble.
+
 ## One simulation tick
 
 The entry point is [simulate](../engine/src/sim.blood). Native tests and the WebAssembly build use the same code. The clock advances in steps of 1/120 s.

@@ -1,5 +1,12 @@
 # Changelog
 
+## Shortcut lessons
+
+- Step through three playable lessons or take over a frame of your own replay. Practice a jump without replacing the original run. Xbox bumpers switch chapters.
+- Follow the inside route by looking toward the crane or the archive. Live challenge counts track progress to the next relay.
+- Cleared a rooftop obstruction around the moving wing. Tested both branches in every sector with manual and assisted grip.
+- Flip timing now accounts for raised landings and moving lifts. All 120 optional objectives have automated completion runs.
+
 ## Controller update
 
 - Redesigned the Xbox-layout settings to show the entire button map on short landscape displays. Choose an action, then tap a button on the illustration or press it on your gamepad.

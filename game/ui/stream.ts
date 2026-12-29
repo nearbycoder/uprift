@@ -152,7 +152,11 @@ export class PadMenu {
       const selected = tabs.findIndex(b => b.classList.contains('active'));
       const b = tabs.length
         ? tabs[(selected + next + tabs.length) % tabs.length]
-        : root.querySelector<HTMLElement>(next === 1 ? '[data-act=next]' : '[data-act=prev]');
+        : root.querySelector<HTMLElement>(
+            next === 1
+              ? '[data-act=next],[data-act=chapter-next]'
+              : '[data-act=prev],[data-act=chapter-prev]',
+          );
       if (b) {
         this.choice = b.dataset.act ?? '';
         b.click();

@@ -80,7 +80,7 @@ pub fn simulate(mut r: Runner, i: Controls, p: Tuning, mut bodies: [Body]) {
         if r.mode == STATE_WALL || r.mode == STATE_AIR { integrate(mut r,i,p,bodies) }
     } else if !context(mut r,i,p,q,bodies) {
         if r.mode != STATE_AIR { ground_motion(mut r,i,p,q,support) }
-        if r.mode == STATE_AIR { air_motion(mut r,i,p,q) }
+        if r.mode == STATE_AIR { air_motion(mut r,i,p,q,bodies) }
         let tuck = i.duck > 0.0 || r.mode == STATE_SLIDE || r.mode == STATE_ROLL || r.mode == STATE_STUMBLE || q.ceiling < p.height || r.trick == MOVE_TUCK
         r.duck = towards(r.duck,if tuck { 1.0 } else { 0.0 },DT*9.8)
         r.height = if tuck { p.crouch_height } else { p.height }

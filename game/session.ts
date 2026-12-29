@@ -46,16 +46,24 @@ export const returnPoint = (b: Body, sim: Simulation): Place => ({
 });
 export function trialText(t: Trial) {
   const n = Math.round(t.threshold);
+  if (t.started && t.objective === 0)
+    return t.timer > t.threshold
+      ? 'Time up · reach the relay'
+      : 'Reach relay · ' + Math.ceil(t.threshold - t.timer) + ' s left';
+  if (t.started && t.objective === 4 && t.meter > 0) return 'Fall recorded · reach the relay';
+  if (t.started && t.objective !== 0 && t.objective !== 4 && t.meter >= t.threshold)
+    return 'Goal met · reach the relay';
+  const count = Math.floor(t.meter);
   return (
     [
       'Reach the relay in ' + n + ' s',
-      'Build ' + Math.round(100 * t.threshold) + '% Flow',
-      'Chain ' + n + ' movements',
-      'Earn ' + n.toLocaleString('en-US') + ' style',
+      'Flow  ' + Math.floor(100 * t.meter) + ' / ' + Math.ceil(100 * t.threshold) + '%',
+      'Move chain  ' + count + ' / ' + n,
+      'Style  ' + count.toLocaleString('en-US') + ' / ' + n.toLocaleString('en-US'),
       'Reach the relay without a fall',
       'Find the pink archive',
-      'Land on ' + n + ' marked roofs',
-      'Complete ' + n + ' flips',
+      'Marked roofs  ' + count + ' / ' + n,
+      'Flips  ' + count + ' / ' + n,
     ][t.objective] || ''
   );
 }

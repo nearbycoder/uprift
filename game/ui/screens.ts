@@ -859,8 +859,11 @@ export function guide(s: Settings, section: string, profile: Profile, device: So
           '<span class="' + (profile.moves.includes(j + 1) ? 'earned' : '') + '">' + name + '</span>',
       )
       .join('') +
-    '</div></details><div class="buttons">' +
-    button('demo', 'Watch a yard run', 'Play', 'btn soft') +
+    '</div></details><div class="guide-demos"><small>Watch and try a line</small><div class="buttons">' +
+    button('demo', 'Signal Yard', 'Play', 'btn soft') +
+    button('demo/lift', 'Crane shortcut', 'Play', 'btn soft') +
+    button('demo/archive', 'Archive shortcut', 'Play', 'btn soft') +
+    '</div></div><div class="buttons">' +
     button('practice', 'Train in the yard', 'Footprints', 'btn primary') +
     '</div></div>'
   );

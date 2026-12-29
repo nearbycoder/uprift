@@ -19,6 +19,13 @@ export class Journal {
   get duration() {
     return this.length / HZ;
   }
+  // At a seek point the runner has already consumed the previous tick.
+  // This is the input for the next step, including any active switch.
+  controlsAt(seconds: number): Readonly<Partial<Controls>> {
+    if (!this.length) return {};
+    const tick = Math.max(0, Math.min(this.length - 1, Math.round(seconds * HZ)));
+    return this.strips[Math.floor(tick / HZ)].inputs[tick % HZ];
+  }
   rewind() {
     this.total = 0;
     this.strips = [];

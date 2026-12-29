@@ -1,5 +1,5 @@
 import type { Source } from '../../engine/input/pad.ts';
-import { button, icon, key, tool, time } from './dom.ts';
+import { button, icon, key, tool, time, esc } from './dom.ts';
 import { top, range } from './screens.ts';
 import type { Lens } from '../../engine/rendering/lens.ts';
 export const filters: Record<string, string> = {
@@ -60,15 +60,29 @@ export function replayPanel(
   playing: boolean,
   speed: number,
   free: boolean,
-  demo = false,
+  title?: string,
 ) {
   return (
+    (free
+      ? ''
+      : '<div class="lesson-tape">' +
+        (title ? tool('chapter-prev', 'Previous move', 'ChevronLeft') : '') +
+        '<div class="lesson-copy"><small data-lesson-title></small><span data-lesson-tip></span></div><div data-lesson-keys></div>' +
+        (title ? tool('chapter-next', 'Next move', 'ChevronRight') : '') +
+        '</div>') +
     '<div class="transport"><div class="bar"><small>' +
     icon('Video', 15) +
-    (demo ? 'Signal Yard  /  Demonstration' : 'Instant replay') +
-    '</small>' +
+    (title ? esc(title) : 'Instant replay') +
+    '</small><div class="buttons">' +
+    button(
+      'try-here',
+      'Try here',
+      'Footprints',
+      'btn primary',
+      'title="Practice from this frame without changing your run"',
+    ) +
     tool('back', 'Return', 'X') +
-    '</div><input aria-label="Replay position" data-scrub type="range" min="0" max="' +
+    '</div></div><input aria-label="Replay position" data-scrub type="range" min="0" max="' +
     to +
     '" step="0.0083333" value="' +
     at +

@@ -17,6 +17,8 @@ UPRIFT is a playable open-source, third-person parkour game for modern browsers.
 3. Missed a landing? Steer back and hold Grab near a ledge. Tap **Slide** just before impact to roll. A fall can take you back to a street many districts below.
 4. In **The Ascent**, keep going past the relay. There are no district selection screens between the ground and the last delivery.
 
+**Try a move from a replay.** Choose [Signal Yard](https://nearbycoder.github.io/uprift/play/?demo=yard), the [crane](https://nearbycoder.github.io/uprift/play/?demo=lift) or the [archive](https://nearbycoder.github.io/uprift/play/?demo=archive). Use the chapter arrows or Xbox bumpers, then select **Try here**. Retry from that exact frame as many times as you like. The same controls work on your own instant replay.
+
 | Action | Keyboard and mouse | Xbox layout | Touch |
 | --- | --- | --- | --- |
 | Move and look | WASD and mouse | Left and right sticks | Move stick and swipe the view |

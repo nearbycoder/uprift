@@ -114,6 +114,16 @@ priv fn Chart.roof(c: Chart, node: u64) -> Body {
     }
     if arm%2 == 0 && node != 20 { b.yaw = if arm == 0 { -TAU*0.25 } else { TAU*0.25 } }
     if arm == 1 { b.yaw = TAU*0.5 }
+    // Keep the return street outside the swept volume of the archive wing.
+    // Inward bends used to bury the wing inside the 17th roof on some
+    // charts. Reserve room for the entire turn/orbit, including the runner.
+    if arm == 3 {
+        let turning = b.motion == MOTION_TURN
+        let travel = if b.motion == MOTION_X || b.motion == MOTION_DRIFT { b.amp } else { 0.0 }
+        let extent = if turning { len(b.w,b.d)*0.5 } else { b.w*0.5+travel }
+        let limit_x = if k == 4 { 3.51 } else if k == 1 { 2.57 } else { 1.97 }
+        b.x = lo(b.x,limit_x-extent)
+    }
     b.line(0.0,node.to_f64())
 }
 

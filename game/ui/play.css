@@ -1813,3 +1813,196 @@ body:has([data-screen='closet']) #game:active {
 .studio [data-act='ed/verify'] {
   color: var(--lime);
 }
+
+/* Replay chapters and practice share gameplay bindings and leave the
+   camera, landing and both touch zones clear. */
+.guide-demos {
+  margin: 16px 0;
+  padding: 14px 0;
+  border-block: 1px solid var(--edge);
+}
+.guide-demos small {
+  color: var(--lime);
+  margin-bottom: 10px;
+}
+.guide-demos .btn {
+  min-height: 37px;
+  padding: 9px 13px;
+  font-size: 16px;
+  flex: 1 1 auto;
+}
+#hud.rehearsing > :not(#touch) {
+  display: none;
+}
+.lesson-tape,
+.practice-bar {
+  display: flex;
+  position: absolute;
+  gap: 14px;
+  align-items: center;
+  top: max(var(--pad), env(safe-area-inset-top));
+  width: min(610px, 94%);
+  border-radius: 8px;
+  background: var(--glass);
+  backdrop-filter: blur(12px);
+  padding: 11px 14px;
+  pointer-events: auto;
+}
+.lesson-copy,
+.practice-bar > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+  font: 650 12px/1.42 var(--body);
+}
+.lesson-copy small,
+.practice-bar small {
+  color: var(--lime);
+  font-size: 10px;
+}
+.lesson-copy span:empty {
+  display: none;
+}
+.lesson-tape .tool {
+  width: 32px;
+  height: 36px;
+  flex: none;
+}
+[data-lesson-keys],
+.lesson-direction {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--lime);
+}
+[data-lesson-keys] {
+  max-width: 42%;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+[data-lesson-keys] kbd:not(.xbox) {
+  background: var(--cloud);
+  color: var(--ink);
+  text-shadow: none;
+}
+[data-lesson-keys] kbd.glass-key {
+  display: flex;
+  gap: 4px;
+  font-size: 11px;
+}
+.lesson-direction i {
+  display: grid;
+  place-items: center;
+}
+.practice-bar {
+  max-width: 470px;
+}
+.practice-bar .btn {
+  min-height: 39px;
+  font-size: 17px;
+  padding: 6px 13px;
+  gap: 8px;
+}
+.practice-bar .btn kbd:not(.xbox) {
+  color: var(--ink);
+  background: var(--cloud);
+}
+.transport [data-act='try-here'] {
+  padding: 4px 13px;
+  gap: 6px;
+  font-size: 16px;
+}
+.transport .bar {
+  flex-wrap: nowrap;
+}
+.transport > .bar:first-child small {
+  font-size: 10px;
+  letter-spacing: 0.035em;
+}
+@media (max-width: 610px) {
+  .lesson-tape,
+  .practice-bar {
+    gap: 7px;
+    padding: 9px;
+    width: calc(100% - 24px);
+  }
+  .lesson-copy,
+  .practice-bar > div:first-child {
+    font-size: 11px;
+  }
+  .lesson-tape .tool {
+    width: 27px;
+  }
+  .lesson-tape:has([data-act='chapter-next']) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .lesson-tape:has([data-act='chapter-next']) .lesson-copy {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .lesson-tape:has([data-act='chapter-next']) .tool {
+    grid-row: 1 / span 2;
+  }
+  .lesson-tape:has([data-act='chapter-next']) [data-lesson-keys] {
+    grid-column: 2;
+    grid-row: 2;
+    max-width: none;
+    justify-content: flex-start;
+    min-height: 24px;
+  }
+  .practice-bar .btn {
+    padding: 6px 9px;
+    font-size: 15px;
+    gap: 5px;
+  }
+  .transport > .bar:first-child small {
+    font-size: 9px;
+  }
+  .transport [data-act='try-here'] {
+    padding: 4px 8px;
+    font-size: 15px;
+  }
+  .transport [data-act='try-here'] span {
+    display: inline;
+  }
+  .transport .bar .buttons {
+    flex-wrap: nowrap;
+  }
+}
+@media (max-width: 356px) {
+  .transport > .bar:first-child small svg,
+  .transport [data-act='try-here'] svg,
+  .practice-bar .btn svg {
+    display: none;
+  }
+  .practice-bar .btn {
+    padding: 6px;
+  }
+}
+@media (max-height: 510px) {
+  #overlay[data-screen='replay'] {
+    --pad: 9px;
+  }
+  .lesson-tape,
+  .practice-bar {
+    padding: 6px 10px;
+    gap: 9px;
+  }
+  .lesson-copy {
+    font-size: 11px;
+  }
+  .transport {
+    padding: 6px 12px 7px;
+  }
+  .transport input[type='range'] {
+    margin: 3px 0;
+  }
+  .transport .btn,
+  .transport .tool,
+  .transport select {
+    height: 30px;
+  }
+}

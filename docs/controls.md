@@ -41,7 +41,11 @@ Use **Pause → Settings → Controls** to switch layouts and edit bindings. Set
 4. Follow the arrows around the turn. Run, jump and hold Grab at the yellow bar. Press Jump as you rise through the far side of the swing. The longer outside route also leads to the next roof.
 5. Climb the ladder, use Slow on the beam and ride the moving pads to 14 m. In The Ascent, this is the entrance to the rest of the city. In Signal Yard, it is the finish.
 
-Open **Move guide** to watch the rooftop line. In Training, stand on a fixed surface and set an anchor before attempting a trick. Look for a projecting arc and a landing indicator. The forecast estimates the initial jump. A later wall catch, flip or change in steering can change the result.
+Open **Move guide** and choose [Signal Yard](https://nearbycoder.github.io/uprift/play/?demo=yard), [Crane shortcut](https://nearbycoder.github.io/uprift/play/?demo=lift) or [Archive shortcut](https://nearbycoder.github.io/uprift/play/?demo=archive). Arrows or **LB / RB** step between moves. The input strip follows the current device and bindings.
+
+Drag the replay slider to pause on a frame. Choose **Try here** to practice with the exact velocity, platform and grip from that frame. Move, jump or grab to start. **R**, **D-pad up** or **Retry** repeats the takeoff. **L**, **D-pad right** or **Replay** goes back to the recording. Your own instant replay works the same way. Practice actions never update progress or post a result. Speedrun time still includes time spent off the course.
+
+In Training, stand on a fixed surface and set an anchor before attempting a trick. Look for a projecting arc and a landing indicator. The forecast estimates the initial jump. A later wall catch, flip or change in steering can change the result.
 
 ## Xbox controller
 
