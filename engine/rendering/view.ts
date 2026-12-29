@@ -2,6 +2,7 @@ import { asset as fileURL } from '../storage/asset.ts';
 import { loadPaving, Pool } from '../../shaders/materials.ts';
 import { FinishPass } from '../../shaders/finish.ts';
 import * as T from 'three/webgpu';
+import { PCFShadowFilter } from 'three/tsl';
 import { Library } from './library.ts';
 import { Surfaces, v } from './batch.ts';
 import { Chase, type CameraSettings } from './camera.ts';
@@ -84,7 +85,11 @@ export class View {
       ? 'WebGPU'
       : 'WebGL 2';
     this.renderer.shadowMap.enabled = this.quality > 0;
-    this.renderer.shadowMap.type = T.PCFShadowMap;
+    // WebGL implementations can treat a filtered depth comparison as a
+    // nearest sample. Request nearest explicitly there and use the disk of
+    // comparison taps for soft shadows on both backends.
+    const gl = this.backend === 'WebGL 2';
+    this.renderer.shadowMap.type = gl ? T.BasicShadowMap : T.PCFShadowMap;
     this.materials = new Surfaces(this.library, maps);
     this.landscape = new Landscape(this.materials, this.quality);
     this.scene.add(this.landscape.root);
@@ -95,6 +100,7 @@ export class View {
       this.finish = new FinishPass(this.renderer, this.scene, this.chase.camera, maps.channels, this.quality);
     this.weather = new Weather(this.scene, this.quality);
     this.clouds = new Atmosphere(this.scene, atlas, this.quality);
+    if (gl && this.quality) Object.assign(this.clouds.sun.shadow, { filterNode: PCFShadowFilter });
     this.avatar = new Athlete(this.library, outfit);
     this.scene.add(this.avatar.root);
     this.size.observe(this.canvas);

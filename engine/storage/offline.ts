@@ -30,9 +30,17 @@ export class Offline {
       this.onUpdate();
     } catch {}
   }
+  private problem = '';
   private report = (e: MessageEvent) => {
     if (e.data?.type !== 'uprift-offline' || e.origin !== location.origin || this.state !== 'working') return;
-    const { count, total } = e.data;
+    const { count, total, failed } = e.data;
+    if (failed) {
+      this.problem =
+        failed === 'storage'
+          ? 'There isn’t enough browser storage. Free some space and try again.'
+          : 'A game file could not be verified. Check the connection and try again in a moment.';
+      return;
+    }
     if (total > 0 && count <= total) {
       this.message = 'Saving game files · ' + Math.round((100 * count) / total) + '%';
       this.onUpdate();
@@ -72,6 +80,7 @@ export class Offline {
     if (this.state !== 'ready' && this.state !== 'saved') return;
     const previous = this.state;
     this.state = 'working';
+    this.problem = '';
     this.message = previous === 'saved' ? 'Removing offline files…' : 'Saving game files…';
     this.onUpdate();
     navigator.serviceWorker.addEventListener('message', this.report);
@@ -80,7 +89,8 @@ export class Offline {
       else await this.install();
     } catch {
       this.state = previous;
-      this.message = 'Offline storage is unavailable. Check your connection and browser storage space.';
+      this.message =
+        this.problem || 'Offline storage is unavailable. Check your connection and browser storage space.';
     } finally {
       navigator.serviceWorker.removeEventListener('message', this.report);
       this.onUpdate();

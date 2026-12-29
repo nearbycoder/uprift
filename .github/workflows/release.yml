@@ -52,6 +52,7 @@ jobs:
           npm run test:browser
           npm run test:release
           npm run test:lessons
+          npm run test:offline
           node tools/check-site.mjs
       - name: Upload the verified browser game
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

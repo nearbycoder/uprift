@@ -2,6 +2,44 @@ import assert from 'node:assert/strict';
 import { browse, launch, log, shot } from './browser.mjs';
 process.env.BUILD = '1';
 await browse(async (browser, root) => {
+  if (!process.env.UPRIFT_URL && browser.browserType().name() === 'chromium') {
+    // Corrupt one response on purpose. The browser's integrity check should
+    // reject it, retries should be bounded and no partial game should survive.
+    const staging = await browser.newContext(),
+      probe = await staging.newPage();
+    let attempts = 0;
+    await staging.route('**/audio/19.mp3?*', async route => {
+      if (!route.request().serviceWorker()) return route.continue();
+      attempts++;
+      if (attempts <= 3)
+        return route.fulfill({ status: 200, contentType: 'audio/mpeg', body: 'stale release' });
+      if (attempts === 4) return route.abort('failed');
+      return route.continue();
+    });
+    await launch(probe, root + 'play/?mode=yard&q=0', 'play');
+    await probe.keyboard.press('Escape');
+    await probe.locator('[data-act=settings]:visible').first().click();
+    const toggle = probe.locator('[data-act=offline]:visible');
+    await toggle.click();
+    await probe.waitForFunction(
+      () => document.querySelector('#offline p')?.textContent.includes('could not be verified'),
+      undefined,
+      { timeout: 30000 },
+    );
+    assert.equal(attempts, 3);
+    assert.ok(
+      await probe.evaluate(async () => !(await caches.keys()).some(key => key.startsWith('uprift-offline-'))),
+    );
+    await toggle.click();
+    await probe.waitForFunction(
+      () => document.querySelector('#offline button')?.textContent === 'Remove offline copy',
+      undefined,
+      { timeout: 30000 },
+    );
+    assert.equal(attempts, 5);
+    console.log('Refused stale files, discarded the partial copy and recovered from a dropped request.');
+    await staging.close();
+  }
   const page = await browser.newPage({ viewport: { width: 1270, height: 830 } });
   const context = page.context(),
     errors = log(page),

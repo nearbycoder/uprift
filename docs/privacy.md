@@ -14,7 +14,7 @@ No account is needed. The game and site download their code and assets, includin
 
 These stores are scoped to the site in this browser profile. They do not automatically transfer between devices. Storage restrictions and eviction can make data temporary. Export a ghost or route file before clearing site data. Removing an offline copy under Gameplay deletes the game cache only. Clearing the site's browser data also removes settings and runs.
 
-The offline copy is optional. It registers a worker scoped to the play page, caches a list of first-party game resources and updates through the browser's worker lifecycle. Site pages, scores, Twitch authorisation and player files stay outside this cache. The game can be opened from the play page offline after installation finishes.
+The offline copy is optional. It registers a worker scoped to the play page, caches a list of first-party game resources and updates through the browser's worker lifecycle. Before putting a new file in storage, the browser checks its contents against the release manifest. A failed download gets two retries. Incomplete updates leave a previous offline copy intact. Site pages, scores, Twitch authorisation and player files stay outside this cache. The game can be opened from the play page offline after installation finishes.
 
 ## What leaves the browser
 
