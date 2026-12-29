@@ -1,5 +1,10 @@
 # Changelog
 
+## Local route library
+
+- Open several designs from **My routes**. Templates, imported routes and shared challenges start in preview. Changes create a new local remix.
+- Keep the previous saved version when an old tab edits a project or storage fills up. Download session-only changes before closing the tab.
+
 ## Shortcut lessons
 
 - Step through three playable lessons or take over a frame of your own replay. Practice a jump without replacing the original run. Xbox bumpers switch chapters.

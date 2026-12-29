@@ -2006,3 +2006,73 @@ body:has([data-screen='closet']) #game:active {
     height: 30px;
   }
 }
+
+.studio .studio-shelf-tools {
+  border-block: 1px solid var(--edge);
+  margin: 3px 0 6px;
+  padding: 3px 0;
+}
+.studio-shelf-tools [aria-expanded='true'],
+.draft-row [aria-current] b {
+  color: var(--lime);
+}
+.draft-shelf {
+  max-height: min(234px, 42dvh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding-right: 3px;
+}
+.draft-row,
+.draft-confirm {
+  border-bottom: 1px solid var(--edge);
+  padding: 8px 0;
+}
+.draft-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.draft-row > button:first-child {
+  min-width: 0;
+  flex: 1;
+  gap: 2px;
+  align-items: stretch;
+  flex-direction: column;
+  text-align: left;
+  padding: 4px;
+}
+.draft-row b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 700 13px var(--body);
+}
+.draft-row span {
+  color: var(--mute);
+  font: 500 10px var(--mono);
+}
+.draft-row button:hover {
+  color: var(--lime);
+}
+.draft-confirm strong {
+  overflow-wrap: anywhere;
+}
+.studio [data-act='ed/confirm-remove'],
+.studio .storage-alert {
+  color: #ff996c;
+}
+
+body[data-layer='editor'] #toast {
+  width: max-content;
+  max-width: min(42vw, 440px);
+  left: calc(50% + min(175px, 24vw));
+  pointer-events: none;
+}
+@media (max-width: 610px) {
+  body[data-layer='editor'] #toast {
+    bottom: calc(45dvh + 14px);
+    left: 50%;
+    padding: 10px 14px;
+    max-width: 92%;
+  }
+}

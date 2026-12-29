@@ -1,6 +1,14 @@
 # Route Studio
 
-[Open the editor](https://nearbycoder.github.io/uprift/play/?mode=creator) or pause a shared challenge and select **Edit route**. Changes are local. Download a copy before replacing a favourite draft.
+[Open the editor](https://nearbycoder.github.io/uprift/play/?mode=creator) or pause a shared challenge and select **Edit route**. Changes stay on this device unless you share them.
+
+## My routes
+
+**My routes** lists saved designs with titles, piece counts and dates. Choose a title to reopen it. The editor restores the last saved design when you visit without a shared link. Older single drafts stay accessible.
+
+Templates, imported files and links open in **Preview**. The first edit saves a separate project. **Save route** keeps a preview unchanged. **Save a copy** duplicates the open project before you experiment. Undo and redo apply to the current design. If a second tab edits an older version, its next edit saves a separate copy.
+
+The trash button asks you to confirm before deleting a draft. Clearing site data also removes saved designs. If storage is full or unavailable the editor marks the project **Session only**. Download the route before closing the tab. The downloaded JSON can be imported in another browser.
 
 ## Build a delivery
 

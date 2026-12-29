@@ -7,7 +7,7 @@ No account is needed. The game and site download their code and assets, includin
 | Local store | What it holds |
 | --- | --- |
 | Browser local storage, `uprift.player.v1` | Settings, input mappings, outfit, campaign return point, totals, discoveries, achievements and up to 400 results |
-| Browser local storage, `uprift.studio.1` | The current Route Studio draft |
+| Browser local storage, `uprift.studio.1`, `uprift.studio.2.*` and `uprift.studio.current` | Original and new Route Studio projects and the last opened local route |
 | IndexedDB, `uprift-v1` | The latest eligible ghost, including its timing and poses |
 | Memory in the play tab | Short replay journal, live control state, current trial, open editor history and any active chat session |
 | Browser cache storage, when enabled | The downloaded game, fonts, kit thumbnails and music for offline use |

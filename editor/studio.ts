@@ -6,6 +6,7 @@ import { transform, v } from '../engine/rendering/batch.ts';
 import type { View } from '../engine/rendering/view.ts';
 import { HZ } from '../engine/runtime.ts';
 import { Playtest } from './playtest.ts';
+import { Drafts, type Project } from './drafts.ts';
 import { bearings, pieces, place } from './kit.ts';
 import type { Input } from '../engine/input/controls.ts';
 import { Lens } from '../engine/rendering/lens.ts';
@@ -33,7 +34,6 @@ const fields = [
   'phase',
   'tag',
 ] as const;
-const projectKey = 'uprift.studio.1';
 const descriptors = [
   'X',
   'Top Y',
@@ -83,6 +83,10 @@ export class Studio {
   private info = '';
   private jumpInfo = '';
   private draft?: { body: string; url: string; copy: string };
+  private library = new Drafts();
+  private shelf = false;
+  private entries: Project[] = [];
+  private deleting?: Project;
   private display = true;
   private showKit = false;
   private heading = 0;
@@ -103,12 +107,8 @@ export class Studio {
     this.sim = sim;
     this.check = check;
     this.toast = toast;
-    this.route = start ?? example(sim);
-    if (!start)
-      try {
-        const src = localStorage.getItem(projectKey);
-        if (src) this.route = decode(src);
-      } catch {}
+    this.route = start ?? this.library.resume() ?? example(sim);
+    if (!this.library.active) this.library.preview(this.route);
     this.analysis = survey(this.route);
     this.lens = new Lens(view.chase, sim.runner);
     this.lens.pitch = 0.67;
@@ -127,11 +127,17 @@ export class Studio {
   get design() {
     return decode(encode(this.route));
   }
-  import(data: Route) {
-    this.snapshot();
+  import(data: Route, preview = true) {
     this.route = decode(encode(data));
+    if (preview) this.library.preview(this.route);
+    this.past = [];
+    this.future = [];
+    this.shelf = false;
+    this.deleting = undefined;
+    this.draft = undefined;
     this.focus = 0;
     this.reset();
+    el('.studio', this.root).scrollTop = 0;
   }
   open(recording?: Trace) {
     this.view.compose = this.lens.apply;
@@ -263,10 +269,70 @@ export class Studio {
     this.sim.tick({});
     this.view.build(this.sim, 0);
     this.clearLine();
+    const was = this.library.status;
+    const updated = this.library.save(this.route);
+    if (updated === 'temporary' && was !== 'temporary')
+      this.toast('Browser storage unavailable. Download the route before leaving.');
+    if (updated === 'conflict')
+      this.toast('Another tab changed this route. Your edits are in a separate copy.');
     this.select(center);
-    try {
-      localStorage.setItem(projectKey, encode(this.route));
-    } catch {}
+  }
+  private projects() {
+    const status = this.library.status;
+    const head =
+      '<div class="buttons studio-shelf-tools">' +
+      button('ed/drafts', 'My routes', 'Layers2', 'bare', 'aria-expanded="' + this.shelf + '"') +
+      button('ed/keep', status === 'preview' ? 'Save route' : 'Save a copy', 'Save', 'bare') +
+      '</div>';
+    const warning =
+      status === 'temporary'
+        ? '<p class="storage-alert">Session only. Download this route before closing the tab.</p>'
+        : '';
+    if (!this.shelf) return head + warning;
+    this.entries = this.library.list();
+    const list = this.entries
+      .map(d => {
+        const active = d.id === this.library.active;
+        const meta = d.temporary
+          ? 'Session only'
+          : d.updated
+            ? new Date(d.updated).toLocaleDateString()
+            : 'Original';
+        const title = d.title || 'Untitled route';
+        if (this.deleting?.id === d.id)
+          return (
+            '<div class="draft-confirm"><strong>Delete “' +
+            esc(this.deleting.title || 'Untitled route') +
+            '”?</strong><div class="buttons">' +
+            button('ed/cancel-remove', 'Keep', undefined, 'bare') +
+            button('ed/confirm-remove', 'Delete draft', 'Trash2', 'bare') +
+            '</div></div>'
+          );
+        return (
+          '<div class="draft-row"><button data-act="ed/open-' +
+          d.id +
+          '" ' +
+          (active ? 'aria-current="true"' : '') +
+          '><b>' +
+          esc(title) +
+          '</b><span>' +
+          (active ? 'Open · ' : '') +
+          d.count +
+          ' pieces · ' +
+          esc(meta) +
+          '</span></button>' +
+          tool('ed/remove-' + d.id, 'Delete ' + title, 'Trash2') +
+          '</div>'
+        );
+      })
+      .join('');
+    return (
+      head +
+      warning +
+      '<section class="draft-shelf" aria-label="Local routes">' +
+      (list || '<p>Your edits save here on this device. Open a shared link to start a separate remix.</p>') +
+      '</section>'
+    );
   }
   private paint() {
     if (this.draft && this.draft.body !== encode(this.route)) this.draft = undefined;
@@ -322,7 +388,12 @@ export class Studio {
     const scroll = el<HTMLElement>('.studio', this.root)?.scrollTop ?? 0;
     this.root.innerHTML =
       '<div class="studio">' +
-      top('Route studio', 'Creator   /   Local draft', 'close-editor') +
+      top(
+        'Route studio',
+        'Creator   /   ' +
+          { preview: 'Preview', saved: 'Saved locally', temporary: 'Session only' }[this.library.status],
+        'close-editor',
+      ) +
       '<div class="buttons studio-actions">' +
       button('ed/test', 'Run', 'Play', 'btn primary') +
       tool('ed/undo', 'Undo', 'Undo2') +
@@ -334,6 +405,7 @@ export class Studio {
       '<label>Title<input data-ed="title" maxlength="44" value="' +
       esc(this.route.title) +
       '"></label>' +
+      this.projects() +
       '<div class="buttons">' +
       button('ed/blank', 'Blank', 'Plus', 'bare') +
       button('ed/yard', 'Yard', 'Boxes', 'bare') +
@@ -450,6 +522,43 @@ export class Studio {
     }
   }
   async action(act: string) {
+    if (act === 'drafts') {
+      this.shelf = !this.shelf;
+      this.deleting = undefined;
+      this.paint();
+      return;
+    }
+    if (act === 'keep') {
+      const route = this.design;
+      if (this.library.active) route.title = (route.title || 'Untitled route').slice(0, 37) + ' · copy';
+      const saved = this.library.save(route, true);
+      this.import(route, false);
+      this.toast(
+        saved === 'temporary'
+          ? 'Session copy only. Download before leaving.'
+          : 'Saved this route on your device.',
+      );
+      return;
+    }
+    if (act.startsWith('open-')) {
+      this.import(this.library.open(act.slice(5)), false);
+      return;
+    }
+    if (act.startsWith('remove-') || act === 'cancel-remove' || act === 'confirm-remove') {
+      if (act === 'confirm-remove' && this.deleting) {
+        const d = this.deleting;
+        this.deleting = undefined;
+        try {
+          this.library.remove(d);
+        } finally {
+          this.paint();
+        }
+        return;
+      }
+      this.deleting = act === 'cancel-remove' ? undefined : this.entries.find(d => d.id === act.slice(7));
+      this.paint();
+      return;
+    }
     if (act === 'kit') {
       this.showKit = !this.showKit;
       this.paint();
@@ -544,11 +653,12 @@ export class Studio {
     }
     if ((act === 'copy' || act === 'add') && this.route.items.length >= 180)
       throw Error('This route already contains 180 pieces.');
-    this.snapshot();
     if (act === 'generate' || act === 'blank' || act === 'yard') {
-      this.route = example(this.sim, act, Math.floor(Math.random() * 100000));
-      this.focus = 0;
-    } else if (act === 'copy' || act === 'add') {
+      this.import(example(this.sim, act, Math.floor(Math.random() * 100000)));
+      return;
+    }
+    this.snapshot();
+    if (act === 'copy' || act === 'add') {
       const r = this.route;
       const newBox =
         act === 'copy'
