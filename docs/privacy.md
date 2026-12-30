@@ -2,7 +2,7 @@
 
 ## Playing alone
 
-No account is needed. The game and site download their code and assets, including the fonts, from the site host. The project has no analytics SDK, advertising or background score submission. The site's host can see ordinary web requests. The public release is served by [GitHub Pages](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+No account is needed. The game and site download their code and assets, including the fonts, from the site host. The one exception is a script from bloodhog.com on the website, not in the game. With it, the website counts visitors, page views and clicks on Play. For that it stores nothing in your browser. It keeps the page, the site you came from, your country and your kind of browser and device. The server turns your IP address and full browser name into a code that changes every day, and keeps neither of them. The game has no analytics SDK, advertising or background score submission. The site's host can see ordinary web requests. The public release is served by [GitHub Pages](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 
 | Local store | What it holds |
 | --- | --- |
