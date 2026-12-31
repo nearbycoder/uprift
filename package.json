@@ -17,7 +17,7 @@
     "test:engine": "tools/blood test",
     "assets": "bash tools/assets.sh",
     "assets:check": "bash tools/assets.sh --check",
-    "setup": "bash tools/setup.sh --wasm && bash tools/build-wasm.sh --install",
+    "setup": "bash tools/install-blood.sh && bash tools/build-wasm.sh --install",
     "test:browser": "node tools/smoke.mjs",
     "format": "prettier --write \"{audio,editor,engine,game,shaders,tests,tools,website,worlds}/**/*.{ts,mjs,js,css}\" \"index.html\" \"play/index.html\" \"vite.config.ts\"",
     "format:check": "prettier --check \"{audio,editor,engine,game,shaders,tests,tools,website,worlds}/**/*.{ts,mjs,js,css}\" \"index.html\" \"play/index.html\" \"vite.config.ts\"",

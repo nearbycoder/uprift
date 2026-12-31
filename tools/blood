@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
-bin="$root/.tools/bloodshot/.toolchain/blood-0.0.23-f3fc22cb0/bin/blood"
+bin="$root/.tools/blood-0.0.28/blood"
 if [[ -n "${BLOOD_BIN:-}" ]]; then bin=$BLOOD_BIN
-elif [[ ! -x "$bin" ]]; then bin=$(command -v blood || echo "$HOME/.blood/bin/blood")
+elif [[ ! -x "$bin" ]]; then bash "$root/tools/install-blood.sh" >&2
 fi
+export BLOOD_TOOLCHAIN=local
+version=$("$bin" -V)
+[[ "$version" == "blood 0.0.28" || "$version" == "blood 0.0.28 "* ]] || { echo "Expected Blood 0.0.28, got $version" >&2; exit 1; }
 cd "$root/engine"
 exec "$bin" "$@"

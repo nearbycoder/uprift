@@ -8,12 +8,12 @@ For normal game development run `npm ci` and `npm run dev`. The browser uses the
 
 | Dependency | Revision used |
 | --- | --- |
-| [Blood](https://blood-lang.org/) | 0.0.23 with the [source snapshot selected by Bloodshot](https://github.com/anomalyco/blood/tree/f3fc22cb0beab5bef698feaf274a7d472deb61af) |
+| [Blood for asset generation](https://blood-lang.org/) | 0.0.23 with the [source snapshot selected by Bloodshot](https://github.com/anomalyco/blood/tree/f3fc22cb0beab5bef698feaf274a7d472deb61af) |
 | [Bloodshot](https://github.com/anomalyco/bloodshot/tree/c3226e3b375bb0b9acabe508093c81f6b97066c8) | c3226e3b375bb0b9acabe508093c81f6b97066c8 |
 | [wgpu-native](https://github.com/gfx-rs/wgpu-native/releases/tag/v29.0.1.1) | 29.0.1.1 for the Linux native export |
 | glTF Transform, meshoptimizer, sharp and Three.js | Exact versions in [package-lock.json](../package-lock.json) |
 
-The tested authoring host is Linux x86-64. Read the [native prerequisites](https://github.com/anomalyco/bloodshot/blob/c3226e3b375bb0b9acabe508093c81f6b97066c8/docs/setup.md#linux-headless) for the pinned revision. They include a compatible C compiler, development headers for the media, window and graphics libraries, Vulkan and fonts. The lightweight engine setup only needs the compiler path and its prerequisites.
+The tested authoring host is Linux x86-64. Read the [native prerequisites](https://github.com/anomalyco/bloodshot/blob/c3226e3b375bb0b9acabe508093c81f6b97066c8/docs/setup.md#linux-headless) for the pinned revision. They include a compatible C compiler, development headers for the media, window and graphics libraries, Vulkan and fonts. The separate [engine setup](../README.md#change-the-blood-engine) installs Blood 0.0.28.
 
 ~~~sh
 npm ci
@@ -22,7 +22,7 @@ npm run assets
 npm run assets:check
 ~~~
 
-[Setup](../tools/setup.sh) stages the pinned checkout and its toolchain under `.tools`. On Linux x86-64 it fetches and checks the wgpu-native archive if a local `WGPU_HOME` was not supplied. Use `npm run assets -- --force` for a full clean regeneration. `BLOOD_BIN` overrides the compiler wrapper for the WASM commands. For reproducible results keep the pinned compiler.
+[Setup](../tools/setup.sh) stages the pinned checkout and its toolchain under `.tools`. On Linux x86-64 it fetches and checks the wgpu-native archive if a local `WGPU_HOME` was not supplied. Use `npm run assets -- --force` for a full clean regeneration. Leave `BLOOD_BIN` unset for asset builds so the sky and paving generators use Bloodshot’s pinned compiler.
 
 ## How the kit is built
 

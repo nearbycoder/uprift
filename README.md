@@ -57,7 +57,7 @@ Open the printed local address for the site or append `play/` to launch the game
 
 ### Change the Blood engine
 
-Use Bash, Git, curl, tar and a C toolchain. The setup downloads Blood and a checksum-verified Clang and LLD pair from [WASI SDK 35](https://github.com/WebAssembly/wasi-sdk/releases/tag/wasi-sdk-35) for the browser target. This native setup is only needed to change the engine.
+Use Bash, curl, tar and Clang 16 or newer. The setup verifies the SHA-256 checksums for [Blood 0.0.28](https://github.com/anomalyco/blood/releases/tag/v0.0.28) and the Clang and LLD pair from [WASI SDK 33](https://github.com/WebAssembly/wasi-sdk/releases/tag/wasi-sdk-33) for the browser target. This native setup is only needed to change the engine.
 
 ~~~sh
 npm run setup
@@ -66,7 +66,7 @@ npm run engine
 npm run check
 ~~~
 
-The installer uses a [pinned Bloodshot checkout](https://github.com/anomalyco/bloodshot/tree/c3226e3b375bb0b9acabe508093c81f6b97066c8) to install Blood 0.0.23. It leaves the native toolchain under the ignored `.tools` directory. The browser needs only the output. See [engine architecture](docs/engine.md) and [movement](docs/movement.md).
+The [engine installer](tools/install-blood.sh) keeps Blood under the ignored `.tools` directory. Bloodshot has its own compiler for asset generation. The browser needs only the output. See [engine architecture](docs/engine.md) and [movement](docs/movement.md).
 
 ### Build the artwork
 

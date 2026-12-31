@@ -15,7 +15,7 @@ The fonts are self-hosted via Fontsource. Exact packages and transitive dependen
 
 ## Development tools
 
-The project uses Vite, TypeScript, Prettier, Playwright, sharp, glTF Transform, meshoptimizer, Khronos glTF Validator, FFmpeg, [WASI SDK](https://github.com/WebAssembly/wasi-sdk/releases/tag/wasi-sdk-35) and wgpu-native. Contributors install these separately. The browser release contains their outputs. Bloodshot's native build and its example assets remain outside the game distribution. Its dependencies and notices are described in the [pinned upstream repository](https://github.com/anomalyco/bloodshot/blob/c3226e3b375bb0b9acabe508093c81f6b97066c8/THIRD-PARTY-NOTICES.md).
+The project uses Vite, TypeScript, Prettier, Playwright, sharp, glTF Transform, meshoptimizer, Khronos glTF Validator, FFmpeg, [WASI SDK](https://github.com/WebAssembly/wasi-sdk/releases/tag/wasi-sdk-33) and wgpu-native. Contributors install these separately. The browser release contains their outputs. Bloodshot's native build and its example assets remain outside the game distribution. Its dependencies and notices are described in the [pinned upstream repository](https://github.com/anomalyco/bloodshot/blob/c3226e3b375bb0b9acabe508093c81f6b97066c8/THIRD-PARTY-NOTICES.md).
 
 ## Services and names
 

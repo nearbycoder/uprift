@@ -6,12 +6,12 @@ cd "$(dirname "$0")/.."
 install_sdk() {
   local arch digest out name stage
   case "$(uname -sm)" in
-    'Linux x86_64') arch=x86_64-linux; digest=92848e3c1e3ba924d88489232ab916af7e7ff143ae9dd5f0e437ee0ba4e88d72 ;;
-    'Linux aarch64') arch=arm64-linux; digest=9f80f1cf1a9fcbcd205a9ac1f0a73b3e979b1f21a91838969429a4fd6401c76d ;;
-    'Darwin arm64') arch=arm64-macos; digest=257b6c4cf1fa06006418c59e7c53a5ccf7d7020a8f18698ddef5550c17db3109 ;;
-    *) echo "For this host, set BLOOD_CC and BLOOD_WASM_LD to Clang and LLD 23." >&2; exit 1 ;;
+    'Linux x86_64') arch=x86_64-linux; digest=0ba8b5bfaeb2adf3f29bab5841d76cf5318ab8e1642ea195f88baba1abd47bce ;;
+    'Linux aarch64') arch=arm64-linux; digest=4f98ee738c7abb45c81a94d1461fc53cc569d1cd01498951c8184d841a027844 ;;
+    'Darwin arm64') arch=arm64-macos; digest=85c997a2665ead91673b5bb88b7d0df3fc8900df3bfa244f720d478187bbdc78 ;;
+    *) echo "For this host, set BLOOD_CC and BLOOD_WASM_LD to Clang and LLD 22." >&2; exit 1 ;;
   esac
-  name="wasi-sdk-35.0-$arch"
+  name="wasi-sdk-33.0-$arch"
   out="$PWD/.tools/wasm-kit/$name"
   if [[ ! -x "$out/bin/clang" || ! -x "$out/bin/wasm-ld" ]]; then
     mkdir -p .tools/wasm-kit
@@ -21,7 +21,7 @@ install_sdk() {
       trap 'rm -rf -- "$stage"' EXIT
       echo "Downloading the pinned WebAssembly tools from WebAssembly/wasi-sdk..."
       curl -fsSL --proto '=https' --tlsv1.2 --retry 3 \
-        "https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-35/$name.tar.gz" -o sdk.tar.gz
+        "https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-33/$name.tar.gz" -o sdk.tar.gz
       if command -v sha256sum >/dev/null; then
         echo "$digest  sdk.tar.gz" | sha256sum -c -
       else
